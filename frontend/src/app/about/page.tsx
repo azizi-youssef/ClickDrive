@@ -176,13 +176,13 @@ export default async function AboutPage() {
           className="pointer-events-none absolute -start-40 bottom-0 h-80 w-80 rounded-full bg-brand/15 blur-3xl"
         />
 
-        <div className="relative mx-auto grid max-w-[1240px] items-center gap-12 px-4 pb-16 pt-12 sm:px-6 sm:pb-20 sm:pt-16 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 lg:px-8 lg:pb-28 lg:pt-24">
+        <div className="page-container hero-pt relative grid items-center gap-12 pb-12 sm:pb-16 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 lg:pb-20">
           <div className="max-w-xl">
             <SectionEyebrow tone="dark">{c.heroEyebrow}</SectionEyebrow>
 
             <h1
               id="hero-title"
-              className="mt-5 text-balance text-[40px] font-extrabold leading-[1.02] tracking-[-0.03em] sm:text-6xl lg:text-[68px]"
+              className="mt-5 text-balance text-display"
             >
               {c.heroTitle} {c.heroAccent}
             </h1>
@@ -226,7 +226,7 @@ export default async function AboutPage() {
       </section>
 
       {/* ═══ 2. PROBLÈME / SOLUTION ════════════════════════════════════════ */}
-      <section aria-labelledby="story-title" className="mx-auto max-w-[1240px] px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
+      <section aria-labelledby="story-title" className="page-container section-y">
         <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
           <div>
             <SectionEyebrow>{c.storyEyebrow}</SectionEyebrow>
@@ -247,7 +247,7 @@ export default async function AboutPage() {
 
           {/* Explication visuelle : avant / avec ClickDrive */}
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="rounded-3xl border border-slate-200 bg-white p-6">
+            <div className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-6">
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">{c.without.label}</p>
               <p className="mt-2 text-lg font-extrabold">{c.without.title}</p>
               <ol className="mt-5 space-y-2.5" aria-label={c.without.aria}>
@@ -290,7 +290,7 @@ export default async function AboutPage() {
 
       {/* ═══ 3. AVANTAGES ══════════════════════════════════════════════════ */}
       <section aria-labelledby="benefits-title" className="border-y border-slate-200/80 bg-white">
-        <div className="mx-auto max-w-[1240px] px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
+        <div className="page-container section-y">
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div className="max-w-2xl">
               <SectionEyebrow>{c.benefitsEyebrow}</SectionEyebrow>
@@ -303,19 +303,19 @@ export default async function AboutPage() {
             </div>
           </div>
 
-          <ul className="mt-12 grid gap-4 sm:grid-cols-2 xl:grid-cols-4 xl:gap-5">
+          <ul className="mt-12 grid gap-4 sm:grid-cols-2 sm:gap-6 xl:grid-cols-4">
             {c.benefits.map((benefit, index) => {
               const Icon = BENEFIT_ICONS[index] ?? Search;
               return (
                 <li
                   key={benefit.title}
-                  className="group relative flex flex-col rounded-3xl border border-slate-200 bg-canvas p-6 transition-colors duration-base hover:border-ink/20 hover:bg-white motion-reduce:transition-none"
+                  className="group relative flex flex-col rounded-3xl border border-slate-200 bg-canvas p-5 sm:p-6 transition-colors duration-base hover:border-ink/20 hover:bg-white motion-reduce:transition-none"
                 >
                   <div className="flex items-center justify-between">
                     <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-ink text-white transition-colors duration-base group-hover:bg-action motion-reduce:transition-none">
                       <Icon className="h-5 w-5" aria-hidden="true" />
                     </span>
-                    <span className="text-xs font-bold tabular-nums text-slate-300" aria-hidden="true">
+                    <span className="text-xs font-bold tabular-nums text-slate-500" aria-hidden="true">
                       0{index + 1}
                     </span>
                   </div>
@@ -329,7 +329,7 @@ export default async function AboutPage() {
       </section>
 
       {/* ═══ 4. PARCOURS EN 3 ÉTAPES ═══════════════════════════════════════ */}
-      <section aria-labelledby="steps-title" className="mx-auto max-w-[1240px] px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
+      <section aria-labelledby="steps-title" className="page-container section-y">
         <div className="max-w-2xl">
           <SectionEyebrow>{c.stepsEyebrow}</SectionEyebrow>
           <h2
@@ -361,7 +361,7 @@ export default async function AboutPage() {
                 >
                   {index + 1}
                 </span>
-                <div className="min-w-0 flex-1 rounded-3xl border border-slate-200 bg-white p-6 lg:mt-6 lg:w-full">
+                <div className="min-w-0 flex-1 rounded-3xl border border-slate-200 bg-white p-5 sm:p-6 lg:mt-6 lg:w-full">
                   <Icon className="h-5 w-5 text-brand lg:mx-auto" aria-hidden="true" />
                   <h3 className="mt-3 text-lg font-extrabold">{step.title}</h3>
                   <p className="mt-2 text-sm leading-7 text-slate-600">{step.description}</p>
@@ -391,7 +391,7 @@ export default async function AboutPage() {
           aria-hidden="true"
           className="pointer-events-none absolute -end-32 top-0 h-96 w-96 rounded-full bg-brand/15 blur-3xl"
         />
-        <div className="relative mx-auto max-w-[1240px] px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
+        <div className="relative page-container section-y">
           <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
             <div className="max-w-2xl">
               <SectionEyebrow tone="dark">{c.localEyebrow}</SectionEyebrow>
@@ -408,7 +408,7 @@ export default async function AboutPage() {
           </div>
 
           {/* Mobile : carrousel horizontal — tablette : 2 colonnes — desktop : 4 colonnes */}
-          <ul className="-mx-4 mt-10 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4">
+          <ul className="-mx-4 mt-10 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4">
             {DESTINATIONS.map((config, index) => {
               const destination = { ...config, ...c.destinations[index] };
               const Icon = destination.icon;
@@ -463,19 +463,19 @@ export default async function AboutPage() {
       </section>
 
       {/* ═══ CTA FINAL : voyageurs et agences ══════════════════════════════ */}
-      <section aria-labelledby="cta-title" className="mx-auto max-w-[1240px] px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
+      <section aria-labelledby="cta-title" className="page-container section-y">
         <h2 id="cta-title" className="sr-only">
           {c.ctaSr}
         </h2>
 
-        <div className="grid gap-5 md:grid-cols-[1.3fr_1fr]">
+        <div className="grid gap-4 sm:gap-6 md:grid-cols-[1.3fr_1fr]">
           <div className="relative overflow-hidden rounded-3xl bg-action p-8 text-white sm:p-10">
             <div aria-hidden="true" className="absolute -end-20 -top-24 h-64 w-64 rounded-full bg-white/10 blur-3xl" />
             <div className="relative">
               <p className="text-balance text-2xl font-extrabold leading-tight sm:text-3xl">
                 {c.ctaTitle}
               </p>
-              <p className="mt-3 max-w-md text-base leading-7 text-white/85">
+              <p className="mt-3 max-w-md text-base leading-7 text-white/95">
                 {c.ctaText}
               </p>
               <Link

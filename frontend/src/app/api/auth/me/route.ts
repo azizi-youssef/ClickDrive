@@ -9,7 +9,7 @@ import {
 export async function GET() {
   const auth = await getServerAuth();
   if (!auth) {
-    return NextResponse.json({ success: false, error: 'Non authentifié' }, { status: 401 });
+    return NextResponse.json({ success: false, authenticated: false }, { status: 200 });
   }
 
   return NextResponse.json({

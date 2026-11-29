@@ -73,11 +73,11 @@ export function BottomNav() {
       aria-label={strings.navigation}
       data-hidden={typing || undefined}
       className={cn(
-        'fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-14px_rgba(11,18,32,0.22)] backdrop-blur-xl lg:hidden',
+        'fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/95 pb-[env(safe-area-inset-bottom,0px)] shadow-[0_-8px_24px_-14px_rgba(11,18,32,0.22)] backdrop-blur-xl lg:hidden',
         'transition-transform duration-fast ease-out motion-reduce:transition-none data-hidden:translate-y-full'
       )}
     >
-      <ul className="mx-auto grid h-16 max-w-lg grid-cols-4 px-1">
+      <ul className="mx-auto grid h-16 max-w-lg grid-cols-4 px-1.5">
         {DESTINATIONS.map((destination) => {
           const active = isActive(destination, pathname);
           const Icon = destination.icon;
@@ -87,9 +87,9 @@ export function BottomNav() {
                 href={destination.href}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'group flex min-h-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-semibold outline-none transition-colors',
+                  'group flex h-full min-h-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-semibold outline-none transition-colors',
                   'focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand',
-                  active ? 'text-ink' : 'text-slate-500 active:text-ink'
+                  active ? 'text-ink' : 'text-slate-600 hover:text-ink active:text-ink'
                 )}
               >
                 {/* Pastille de l'onglet actif : forme + couleur + graisse (jamais la couleur seule) */}
@@ -97,12 +97,14 @@ export function BottomNav() {
                   aria-hidden="true"
                   className={cn(
                     'flex h-8 w-14 items-center justify-center rounded-full transition-[background-color,transform] duration-fast motion-reduce:transition-none',
-                    active ? 'bg-brand/12 text-accent-text' : 'group-active:scale-(--motion-press) group-active:bg-slate-100'
+                    active
+                      ? 'bg-brand/12 text-accent-text ring-1 ring-brand/15'
+                      : 'group-active:scale-(--motion-press) group-active:bg-slate-100'
                   )}
                 >
                   <Icon className="h-5 w-5" strokeWidth={active ? 2.4 : 2} />
                 </span>
-                <span className={cn('max-w-full truncate px-1 leading-tight', active && 'font-extrabold')}>
+                <span className={cn('max-w-full truncate px-1 leading-tight', active && 'font-bold')}>
                   {strings[destination.label]}
                 </span>
               </Link>

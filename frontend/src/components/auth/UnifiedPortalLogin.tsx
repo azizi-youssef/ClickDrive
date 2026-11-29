@@ -548,8 +548,10 @@ const loginStyles = `
     .cd-access { padding-inline: 14px; }
     .cd-card { padding: 22px 18px; border-radius: 20px; }
     .cd-logo img { width: 140px; }
-    .cd-back span, .cd-tab-extra { display: none; }
-    .cd-back { padding: 0 12px; }
+    .cd-tab-extra { display: none; }
+    /* Libellé masqué à l'écran mais conservé pour les lecteurs d'écran : le lien « Retour » ne reste pas sans nom */
+    .cd-back span { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .cd-back { position: relative; padding: 0 12px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .cd-spinner { animation-duration: 1.8s; }

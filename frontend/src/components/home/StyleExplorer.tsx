@@ -91,7 +91,7 @@ function CategoryCard({ category, kind, priority }: { category: CategorySummary;
     <Link
       href={href}
       // Nom lu = texte visible de la carte (WCAG 2.5.3 : la commande vocale « Économique » doit la trouver)
-      className="group relative flex h-full min-h-72 flex-col justify-end overflow-hidden rounded-3xl bg-ink text-white outline-none ring-offset-2 transition-shadow duration-base hover:shadow-[0_24px_48px_-24px_rgba(11,18,32,0.55)] focus-visible:ring-2 focus-visible:ring-brand sm:min-h-80"
+      className="group relative flex h-full min-h-64 flex-col justify-end overflow-hidden rounded-2xl bg-ink text-white outline-none ring-offset-2 transition-shadow duration-base hover:shadow-[0_24px_48px_-24px_rgba(11,18,32,0.55)] focus-visible:ring-2 focus-visible:ring-brand sm:min-h-72 sm:rounded-3xl lg:min-h-80"
     >
       {category.image ? (
         <Image
@@ -145,7 +145,7 @@ function CategoryCard({ category, kind, priority }: { category: CategorySummary;
 }
 
 function SkeletonCard() {
-  return <div className="min-h-72 animate-pulse rounded-3xl bg-slate-200 motion-reduce:animate-none sm:min-h-80" aria-hidden="true" />;
+  return <div className="min-h-64 animate-pulse rounded-2xl bg-slate-200 motion-reduce:animate-none sm:min-h-72 sm:rounded-3xl lg:min-h-80" aria-hidden="true" />;
 }
 
 /**
@@ -172,22 +172,22 @@ export function StyleExplorer({ vehicles, loading }: { vehicles: readonly Vehicl
       : { label: styles.carLabel, empty: styles.carEmpty, all: styles.allCars };
 
   return (
-    <section aria-labelledby={headingId} className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
-      <div className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+    <section aria-labelledby={headingId} className="page-container section-y">
+      <div className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between sm:gap-5">
         <div className="max-w-xl">
           <p className="section-header-eyebrow">
             <span className="h-3 w-3 rounded-full bg-brand" aria-hidden="true" />
             {styles.eyebrow}
           </p>
-          <h2 id={headingId} className="text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">
+          <h2 id={headingId} className="text-2xl font-black tracking-tight text-slate-950 sm:text-3xl lg:text-4xl">
             {styles.title}
           </h2>
-          <p className="mt-2 text-sm text-slate-600 sm:text-base">{styles.subtitle}</p>
+          <p className="mt-1.5 text-sm text-slate-600 sm:mt-2 sm:text-base">{styles.subtitle}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
           {/* Bascule voitures / motos */}
-          <div role="group" aria-label={styles.typeAria} className="inline-flex rounded-2xl bg-slate-100 p-1">
+          <div role="group" aria-label={styles.typeAria} className="inline-flex max-w-full rounded-2xl bg-slate-100 p-1">
             {(['CAR', 'MOTORCYCLE'] as const).map((type) => {
               const active = type === kind;
               const Icon = type === 'MOTORCYCLE' ? Motorbike : Car;
@@ -198,7 +198,7 @@ export function StyleExplorer({ vehicles, loading }: { vehicles: readonly Vehicl
                   aria-pressed={active}
                   onClick={() => setKind(type)}
                   className={cn(
-                    'inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-bold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand',
+                    'inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 text-sm font-bold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand sm:gap-2 sm:px-4',
                     active ? 'bg-white text-ink shadow-sm' : 'text-slate-600 hover:text-ink'
                   )}
                 >
@@ -245,10 +245,10 @@ export function StyleExplorer({ vehicles, loading }: { vehicles: readonly Vehicl
         </div>
       ) : (
         <ul
-          className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible lg:grid-cols-3 sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden"
+          className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible lg:grid-cols-3 sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden"
         >
           {current.available.map((category, index) => (
-            <li key={category.name} className="w-[78vw] max-w-sm shrink-0 snap-start sm:w-auto sm:max-w-none">
+            <li key={category.name} className="w-[78vw] max-w-sm shrink-0 snap-start sm:w-auto sm:max-w-none sm:max-lg:odd:last:col-span-2">
               <CategoryCard category={category} kind={kind} priority={index === 0} />
             </li>
           ))}

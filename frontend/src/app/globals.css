@@ -93,8 +93,8 @@
    Police : Plus Jakarta Sans auto-hébergée (layout.tsx → --font-sans,
    graisses 200 à 800 : font-black s'affiche en 800).
    Tailles fluides (rem + vw) : elles suivent le zoom du navigateur.
-     text-display   32 → 56 px   accroche du hero
-     text-h1        28 → 44 px   titre de page
+     text-display   28 → 56 px   accroche du hero (pages d'accueil, de présentation, de contact)
+     text-h1        28 → 44 px   titre de page de travail (catalogue, fiche véhicule)
      text-h2        24 → 36 px   titre de section
      text-h3        20 → 24 px   sous-section
      text-title     17 px        titre de carte (véhicule, agence)
@@ -107,7 +107,7 @@
    Arrondis : échelle standard de Tailwind (lg 8 px, xl 12 px, 2xl 16 px,
    3xl 24 px). Ne pas redéfinir --radius-* : ils pilotent rounded-*. */
 @theme {
-  --text-display: clamp(2rem, 1.35rem + 2.8vw, 3.5rem);
+  --text-display: clamp(1.75rem, 1.2rem + 2.9vw, 3.5rem);
   --text-display--line-height: 1.05;
   --text-display--letter-spacing: -0.035em;
   --text-display--font-weight: 800;
@@ -286,10 +286,66 @@
   }
 }
 
+/* ── 4. Mise en page : un conteneur, un rythme vertical ───────────
+   Échelle d'espacement de 4 px (4 · 8 · 12 · 16 · 24 · 32 · 48 · 64).
+   Conteneur unique pour l'en-tête, le pied de page et toutes les pages publiques : max-w-page
+   (80 rem = 1280 px), gouttières de 16 / 24 / 32 px (mobile / ≥ 640 / ≥ 1024). Le bandeau des
+   marques (BrandMarquee) en reprend la valeur dans --edge : à modifier ensemble.
+   Pages de lecture (CGV, confidentialité, mentions) : max-w-4xl.
+   Rythme (voir .section-y et .hero-pt dans les composants) :
+     section             40 → 56 → 64 px de padding vertical
+     haut d'un bandeau   32 → 48 → 64 px
+     grille de cartes    gap-4 sm:gap-6 (16 → 24 px) ; carte p-5 sm:p-6 (20 → 24 px) */
+@theme static {
+  --container-page: 80rem;
+}
+
 /* ================================================================
    COMPOSANTS — classes partagées (les utilitaires restent prioritaires)
    ================================================================ */
 @layer components {
+  /* Conteneur de page (en-tête, pied de page, sections) */
+  .page-container {
+    width: 100%;
+    max-width: var(--container-page);
+    margin-inline: auto;
+    padding-inline: 1rem;
+  }
+
+  @media (width >= 40rem) {
+    .page-container { padding-inline: 1.5rem; }
+  }
+
+  @media (width >= 64rem) {
+    .page-container { padding-inline: 2rem; }
+  }
+
+  /* Rythme vertical d'une section : 40 → 56 → 64 px */
+  .section-y {
+    padding-block: 2.5rem;
+  }
+
+  @media (width >= 40rem) {
+    .section-y { padding-block: 3.5rem; }
+  }
+
+  @media (width >= 64rem) {
+    .section-y { padding-block: 4rem; }
+  }
+
+  /* Haut d'un bandeau sombre (hero de page) : 32 → 48 → 64 px */
+  .hero-pt {
+    padding-top: 2rem;
+  }
+
+  @media (width >= 40rem) {
+    .hero-pt { padding-top: 3rem; }
+  }
+
+  @media (width >= 64rem) {
+    .hero-pt { padding-top: 4rem; }
+  }
+
   /* Bouton graphite (équivalent de <Button variant="dark">) */
   .btn-primary {
     display: inline-flex;
@@ -340,10 +396,11 @@
     gap: 0.5rem;
     margin-bottom: 0.75rem;
     color: var(--color-accent-text);
-    font-size: var(--text-overline);
+    /* 12 px (et non le jeton overline de 11 px) : lisible sur téléphone */
+    font-size: 0.75rem;
     font-weight: var(--text-overline--font-weight);
     line-height: var(--text-overline--line-height);
-    letter-spacing: 0.18em;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
   }
 
@@ -570,6 +627,21 @@
 @media (width < 64rem) {
   html:has(#cd-bottom-nav) {
     --cd-bottom-nav: calc(4rem + 1px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Téléphone couché (écran de 512 px de haut au plus) : le bandeau d'information et la navigation
+   inférieure laissaient 210 px de contenu sur 375 (44 % de l'écran pris par les barres fixes).
+   Ils disparaissent ; l'en-tête reste et son menu donne accès à toutes les pages. La réserve de
+   place en bas de page tombe à 0 avec la barre (voir --cd-bottom-nav plus haut). */
+@media (orientation: landscape) and (max-height: 32rem) {
+  #cd-bottom-nav,
+  [data-cd-utility-bar] {
+    display: none;
+  }
+
+  html:has(#cd-bottom-nav) {
+    --cd-bottom-nav: 0px;
   }
 }
 

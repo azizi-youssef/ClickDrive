@@ -301,7 +301,7 @@ export function CarDetailsClient({ slug, initialVehicle, alternativesPool, reque
       <div className="border-b border-slate-200/80 bg-white">
         <nav
           aria-label={c.breadcrumbAria}
-          className="mx-auto flex h-11 max-w-[1360px] items-center gap-1.5 overflow-hidden px-4 text-xs font-medium text-ink-secondary sm:px-6 lg:px-8"
+          className="mx-auto flex h-11 max-w-page items-center gap-1.5 overflow-hidden px-4 text-xs font-medium text-ink-secondary sm:px-6 lg:px-8"
         >
           <Link href="/" className="inline-flex h-11 shrink-0 items-center transition-colors hover:text-ink">{c.home}</Link>
           <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-300 rtl:rotate-180" aria-hidden="true" />
@@ -318,7 +318,7 @@ export function CarDetailsClient({ slug, initialVehicle, alternativesPool, reque
         </nav>
       </div>
 
-      <div className="mx-auto max-w-[1360px] px-4 pt-4 sm:px-6 sm:pt-6 lg:px-8 lg:pt-8">
+      <div className="page-container pt-4 sm:pt-6 lg:pt-8">
         {/* ── Grille unique. Mobile / tablette : photo d'abord, puis titre, infos clés, réservation et détails
             (l'ordre du DOM reste titre → photo pour les lecteurs d'écran). Desktop : titre sur toute la largeur,
             puis galerie + détails | réservation collante. ── */}
@@ -342,7 +342,7 @@ export function CarDetailsClient({ slug, initialVehicle, alternativesPool, reque
                 </span>
               </div>
   
-              <h1 className="text-[28px] font-extrabold leading-tight tracking-tight text-ink sm:text-4xl lg:text-[42px]">
+              <h1 className="text-h1 text-ink">
                 {vehicle.brand} {vehicle.model}{' '}
                 <span className="font-semibold text-ink-secondary">{vehicle.year}</span>
               </h1>
@@ -486,13 +486,14 @@ export function CarDetailsClient({ slug, initialVehicle, alternativesPool, reque
             {/* Caractéristiques */}
             <section aria-labelledby="specs-title" className="rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6">
               <SectionTitle id="specs-title" eyebrow={c.specsEyebrow} title={c.specsTitle} />
-              <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
                 {specs.map(({ icon: Icon, label, value }) => (
                   // dl > div > dt + dd : seule structure valide (l'icône, décorative, est placée dans le dt)
-                  <div key={label} className="relative min-w-0 rounded-xl bg-canvas p-3.5 ps-[3.875rem]">
+                  // Mobile : l'icône passe au-dessus du texte (à côté, la cellule ne laissait que 69 px et « Économique » se coupait en deux)
+                  <div key={label} className="relative min-w-0 rounded-xl bg-canvas p-3.5 sm:ps-[3.875rem]">
                     <dt className="text-xs font-medium text-ink-secondary">
                       <span
-                        className="absolute start-3.5 top-3.5 flex h-9 w-9 items-center justify-center rounded-lg bg-white text-accent-text shadow-[0_1px_2px_rgba(11,18,32,0.06)]"
+                        className="mb-2 flex h-9 w-9 items-center justify-center rounded-lg bg-white text-accent-text shadow-[0_1px_2px_rgba(11,18,32,0.06)] sm:absolute sm:start-3.5 sm:top-3.5 sm:mb-0"
                         aria-hidden="true"
                       >
                         <Icon className="h-4.5 w-4.5" />
@@ -659,7 +660,7 @@ export function CarDetailsClient({ slug, initialVehicle, alternativesPool, reque
                   <span className="h-px w-7 bg-current" aria-hidden="true" />
                   {c.similarEyebrow}
                 </p>
-                <h2 id="similar-title" className="mt-2 text-2xl font-extrabold tracking-tight text-ink">
+                <h2 id="similar-title" className="mt-2 text-h2 text-ink">
                   {c.similarTitle}
                 </h2>
                 <p className="mt-1 text-sm text-ink-secondary">{checkedFree ? c.similarTextFree : c.similarText}</p>
@@ -670,7 +671,7 @@ export function CarDetailsClient({ slug, initialVehicle, alternativesPool, reque
               </Link>
             </div>
             {/* Mobile : carrousel — tablette : 2 colonnes — desktop : 3 colonnes */}
-            <ul className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 xl:grid-cols-3">
+            <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 xl:grid-cols-3">
               {shownAlternatives.map((alt) => (
                 <li key={alt.id} className="w-[84%] shrink-0 snap-start sm:w-auto">
                   <VehicleCard
@@ -746,7 +747,7 @@ export function DetailSkeleton() {
   return (
     <div className="min-h-screen bg-canvas" role="status" aria-label={t.car.loadingVehicle}>
       <div className="h-11 border-b border-slate-200/80 bg-white" />
-      <div className="mx-auto max-w-[1360px] animate-pulse px-4 pt-8 sm:px-6 lg:px-8 motion-reduce:animate-none">
+      <div className="mx-auto max-w-page animate-pulse px-4 pt-8 sm:px-6 lg:px-8 motion-reduce:animate-none">
         <div className="h-5 w-32 rounded bg-slate-200" />
         <div className="mt-3 h-9 w-72 max-w-full rounded bg-slate-200" />
         <div className="mt-3 h-5 w-56 rounded bg-slate-200" />

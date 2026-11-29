@@ -594,13 +594,13 @@ export function BrandMarquee({
     <section
       ref={sectionRef}
       aria-labelledby={titleId}
-      // Marge de départ commune au titre et aux cartes (mêmes valeurs que le conteneur max-w-7xl)
+      // Marge de départ commune au titre et aux cartes (mêmes valeurs que le conteneur max-w-page : 80rem, voir « Mise en page » dans globals.css)
       className={cn(
-        'border-t border-[#E9EBEF] bg-white py-14 [--edge:1rem] sm:py-20 sm:[--edge:1.5rem] lg:[--edge:max(2rem,calc((100%-80rem)/2+2rem))]',
+        'border-t border-[#E9EBEF] bg-white section-y [--edge:1rem] sm:[--edge:1.5rem] lg:[--edge:max(2rem,calc((100%-80rem)/2+2rem))]',
         className
       )}
     >
-      <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 sm:flex-row sm:items-end sm:justify-between sm:px-6 lg:px-8">
+      <div className="mx-auto flex max-w-page flex-col gap-6 px-4 sm:flex-row sm:items-end sm:justify-between sm:px-6 lg:px-8">
         <div className="min-w-0 max-w-xl">
           <p className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.24em] text-[#17191D]">
             <span className="h-px w-6 bg-brand" aria-hidden="true" />
@@ -732,7 +732,7 @@ export function BrandMarquee({
 
       {/* Progression (décorative) ; sur mobile, précédée du bouton pause/lecture */}
       {state.thumb < 100 && (
-        <div dir="ltr" className="mx-auto mt-6 flex max-w-7xl items-center gap-4 px-4 sm:px-6 lg:px-8">
+        <div dir="ltr" className="mx-auto mt-6 flex max-w-page items-center gap-4 px-4 sm:px-6 lg:px-8">
           {pauseButton('sm:hidden')}
           <div aria-hidden="true" className="relative h-0.5 flex-1 overflow-hidden rounded-full bg-[#E9EBEF]">
             <div

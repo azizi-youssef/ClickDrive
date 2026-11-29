@@ -78,6 +78,12 @@ export interface UseRealtimeRefreshOptions {
    * Par défaut: true.
    */
   enabled?: boolean;
+  /**
+   * Ouvrir la connexion Supabase Realtime (WebSocket). Par défaut: true.
+   * false : ni client Supabase ni WebSocket chargés (pages publiques : moins de JavaScript et de batterie
+   * sur mobile) ; le polling, le retour sur l'onglet et la synchronisation multi-onglets restent actifs.
+   */
+  realtime?: boolean;
 }
 
 /**
@@ -96,6 +102,7 @@ export function useRealtimeRefresh({
   enableVisibilityRefresh = true,
   debounceMs = 350,
   enabled = true,
+  realtime = true,
 }: UseRealtimeRefreshOptions) {
   const [isConnected, setIsConnected] = useState(false);
   const [lastRefreshAt, setLastRefreshAt] = useState<Date | null>(null);
@@ -190,8 +197,10 @@ export function useRealtimeRefresh({
     let supabase: BrowserClient | null = null;
     let channel: ReturnType<BrowserClient['channel']> | null = null;
 
-    void import('./client').then(({ createClient }) => {
-      if (cancelled) return;
+    // Pages sans temps réel : aucun module Supabase téléchargé
+    (realtime ? import('./client') : Promise.resolve(null)).then((module) => {
+      if (cancelled || !module) return;
+      const { createClient } = module;
       supabase = createClient();
       if (!supabase) return;
       const channelName = `realtime_${tables.slice().sort().join('_')}_${Math.random().toString(36).slice(2, 7)}`;
@@ -249,6 +258,7 @@ export function useRealtimeRefresh({
     };
   }, [
     enabled,
+    realtime,
     tables,
     pollingIntervalMs,
     enableFocusRefresh,

@@ -150,7 +150,7 @@ export function LanguageSelector({ variant = 'navbar', className }: LanguageSele
         aria-expanded={isOpen}
         aria-label={`${currentLanguage.code.toUpperCase()} (${currentLanguage.nativeName}) — ${t.common.switchLanguage}`}
         className={cn(
-          'tap-44 inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition-all duration-fast',
+          'tap-44 inline-flex h-10 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold transition-all duration-fast',
           isOpen
             ? 'border-ink bg-slate-100 text-slate-900 shadow-xs'
             : 'border-slate-200/80 bg-white/80 text-slate-700 hover:border-slate-300 hover:bg-slate-50'
@@ -171,7 +171,7 @@ export function LanguageSelector({ variant = 'navbar', className }: LanguageSele
       {isOpen && (
         <div
           role="menu"
-          className="absolute right-0 top-full mt-2 w-48 overflow-hidden rounded-2xl border border-slate-200 bg-white p-1.5 shadow-[0_12px_40px_rgba(15,23,42,0.12)] z-50 motion-safe:animate-cd-dropdown"
+          className="absolute end-0 top-full mt-2 w-48 overflow-hidden rounded-2xl border border-slate-200 bg-white p-1.5 shadow-[0_12px_40px_rgba(15,23,42,0.12)] z-50 motion-safe:animate-cd-dropdown"
         >
           <div className="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-100">
             Langue / Language

@@ -18,6 +18,12 @@
       "runtimeExecutable": "npx",
       "runtimeArgs": ["next", "start", "frontend", "-p", "3001"],
       "port": 3001
+    },
+    {
+      "name": "frontend-prod-3003",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["next", "start", "frontend", "-p", "3003"],
+      "port": 3003
     }
   ]
 }

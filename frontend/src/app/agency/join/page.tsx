@@ -141,14 +141,14 @@ export default function AgencyJoinPage() {
           className="absolute -right-32 -top-40 h-[420px] w-[420px] rounded-full bg-brand/20 blur-[110px]"
         />
 
-        <div className="relative mx-auto max-w-7xl px-4 pb-16 pt-14 sm:px-6 sm:pb-20 sm:pt-20 lg:px-8">
+        <div className="page-container hero-pt relative pb-12 sm:pb-16 lg:pb-20">
           <div className="mx-auto max-w-3xl text-center">
             <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-4 py-2 text-xs font-semibold text-white/90">
               <Sparkles className="h-4 w-4 text-brand" />
               Programme partenaires ClickDrive
             </div>
 
-            <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl">
+            <h1 className="text-display text-white">
               Faites grandir votre agence avec ClickDrive.
             </h1>
 
@@ -196,7 +196,7 @@ export default function AgencyJoinPage() {
       </section>
 
       {/* MAIN CONTENT */}
-      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+      <section className="page-container section-y">
         {submitted ? (
           <div className="mx-auto max-w-2xl">
             <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl shadow-slate-900/[0.04]">
@@ -260,7 +260,7 @@ export default function AgencyJoinPage() {
                   Pourquoi ClickDrive ?
                 </span>
 
-                <h2 className="mt-3 text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">
+                <h2 className="mt-3 text-h2">
                   Votre activité mérite une meilleure visibilité.
                 </h2>
 
@@ -271,7 +271,7 @@ export default function AgencyJoinPage() {
                 </p>
               </div>
 
-              <div className="space-y-3">
+              <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-1">
                 {benefits.map((benefit) => {
                   const Icon = benefit.icon;
 
@@ -382,7 +382,7 @@ export default function AgencyJoinPage() {
                   </div>
 
                   {/* MANAGER + PHONE */}
-                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                       <label
                         htmlFor="join-contact-name"
@@ -576,7 +576,7 @@ export default function AgencyJoinPage() {
       {/* BOTTOM CTA */}
       {!submitted && (
         <section className="border-t border-slate-200 bg-white">
-          <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 py-8 sm:flex-row sm:px-6 lg:px-8">
+          <div className="page-container flex flex-col items-center justify-between gap-4 py-8 sm:flex-row">
             <div>
               <h2 className="text-sm font-bold text-ink">
                 Prêt à développer votre activité ?

@@ -502,7 +502,7 @@ function VehicleCardComponent({
           />
         </button>
 
-        <span className="pointer-events-none absolute bottom-3 start-3 z-10 inline-flex items-center gap-1 rounded-md bg-ink/75 px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.12em] text-white backdrop-blur-sm">
+        <span className="pointer-events-none absolute bottom-3 start-3 z-10 inline-flex items-center gap-1 rounded-md bg-ink/75 px-2 py-0.5 text-xs font-bold uppercase tracking-[0.1em] text-white backdrop-blur-sm">
           {isMoto && <Motorbike className="h-3.5 w-3.5" aria-hidden="true" />}
           {isMoto
             ? fmt(card.motoCategory, { category: categoryLabel(t, vehicle.category) })
@@ -512,7 +512,7 @@ function VehicleCardComponent({
 
       {/* ── Contenu ───────────────────────────────────────────────────── */}
       <div className="flex flex-1 flex-col p-4">
-        <p className="truncate text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">
+        <p className="truncate text-xs font-bold uppercase tracking-[0.12em] text-slate-500">
           {vehicle.brand}
         </p>
         <h3 className="mt-0.5 truncate text-title text-ink">

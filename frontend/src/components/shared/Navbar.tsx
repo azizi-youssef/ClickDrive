@@ -248,17 +248,6 @@ export function Navbar() {
       }
     })();
 
-    // supabase-js chargé à la demande (hors du bundle initial de chaque page).
-    // INITIAL_SESSION est émis dès l'abonnement : le profil vient d'être chargé ci-dessus (évite un 2e /api/auth/me)
-    let authSubscription: { data: { subscription: { unsubscribe: () => void } } } | null | undefined = null;
-    void import('@/lib/supabase/client').then(({ createClient }) => {
-      if (!active) return;
-      authSubscription = createClient()?.auth.onAuthStateChange((event: string) => {
-        if (event === 'INITIAL_SESSION') return;
-        void refreshAuthProfile();
-      });
-    });
-
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') {
         void refreshAuthProfile();
@@ -273,12 +262,33 @@ export function Navbar() {
     return () => {
       active = false;
       authRequest.current += 1;
-      authSubscription?.data.subscription.unsubscribe();
       window.removeEventListener('focus', refreshAuthProfile);
       window.removeEventListener('clickdrive:profile-updated', refreshAuthProfile);
       document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, [refreshAuthProfile, strings.sessionError]);
+
+  // Session : supabase-js chargé seulement pour un visiteur connecté (déconnexion ou expiration dans un autre
+  // onglet). Un visiteur anonyme ne télécharge ni le client ni sa connexion ; une connexion ouvre une autre page
+  // (portail de connexion), et le retour sur l'onglet relit déjà le profil.
+  const signedIn = Boolean(authProfile);
+  useEffect(() => {
+    if (!signedIn) return;
+    let active = true;
+    let authSubscription: { data: { subscription: { unsubscribe: () => void } } } | null | undefined = null;
+    void import('@/lib/supabase/client').then(({ createClient }) => {
+      if (!active) return;
+      // INITIAL_SESSION est émis dès l'abonnement : le profil est déjà chargé (évite un 2e /api/auth/me)
+      authSubscription = createClient()?.auth.onAuthStateChange((event: string) => {
+        if (event === 'INITIAL_SESSION') return;
+        void refreshAuthProfile();
+      });
+    });
+    return () => {
+      active = false;
+      authSubscription?.data.subscription.unsubscribe();
+    };
+  }, [signedIn, refreshAuthProfile]);
 
   const handleSignOut = async () => {
     if (signingOut) return;
@@ -490,8 +500,8 @@ export function Navbar() {
       {/* ============================================================== */}
       {/* 1. TOP UTILITY BAR (Industrial Deep Navy #0B1220)              */}
       {/* ============================================================== */}
-      <div className="hidden border-b border-white/6 bg-ink text-[11px] font-medium text-slate-400 sm:block">
-        <div className="mx-auto flex h-8.5 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 [&_a]:min-h-6 [&_button]:min-h-6">
+      <div data-cd-utility-bar className="hidden border-b border-white/6 bg-ink text-[11px] font-medium text-slate-400 sm:block">
+        <div className="mx-auto flex h-8.5 max-w-page items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 [&_a]:min-h-6 [&_button]:min-h-6">
           {/* Left: Verified Fleet Status & Quick Transits */}
           <div className="flex min-w-0 items-center gap-4">
             <div className="flex items-center gap-2 font-semibold text-emerald-400">
@@ -579,7 +589,7 @@ export function Navbar() {
             : 'border-slate-200/60 bg-white/94 backdrop-blur-lg'
         )}
       >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="page-container">
           {/* Hauteur constante : un en-tête collant qui rétrécit au défilement décale toute la page (CLS).
               Le défilement ne change que l'ombre et l'opacité du fond. */}
           <div className="grid h-14 grid-cols-[auto_1fr_auto] items-center gap-2 sm:h-16 lg:h-18 lg:gap-6 xl:gap-8">
@@ -589,7 +599,7 @@ export function Navbar() {
             <Link
               href="/"
               aria-label={strings.homeAria}
-              className="group flex shrink-0 items-center focus-visible:outline-2 focus-visible:outline-brand"
+              className="tap-44 group flex shrink-0 items-center rounded-lg focus-visible:outline-2 focus-visible:outline-brand"
             >
               {/* Mobile Compact Emblem (under 640px) */}
               <div className="relative h-8 w-[128px] sm:hidden">
@@ -598,7 +608,10 @@ export function Navbar() {
                   alt="ClickDrive"
                   fill
                   sizes="128px"
-                  className="object-contain"
+                  className={cn(
+                    'object-contain',
+                    isRTL ? 'object-right' : 'object-left'
+                  )}
                   priority
                 />
               </div>
@@ -1078,7 +1091,7 @@ export function Navbar() {
               {/* Tablet Account shortcut */}
               {authLoading ? (
                 <span
-                  className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100"
+                  className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100"
                   role="status"
                   aria-label={strings.sessionChecking}
                 >
@@ -1089,7 +1102,7 @@ export function Navbar() {
                   href={accountHref(authProfile)}
                   aria-label={`${accountIdentity(authProfile, strings).badge} : ${accountIdentity(authProfile, strings).name}`}
                   title={accountIdentity(authProfile, strings).name}
-                  className="flex h-9 max-w-36 items-center gap-2 rounded-xl border border-slate-200/90 bg-white px-2 text-slate-700 shadow-xs transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-brand"
+                  className="tap-44 flex h-10 max-w-36 items-center gap-2 rounded-xl border border-slate-200/90 bg-white px-2.5 text-slate-700 shadow-xs transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-brand"
                 >
                   <AccountAvatar profile={authProfile} className="h-6 w-6 text-[10px]" />
                   <span className="truncate text-xs font-bold">
@@ -1100,7 +1113,7 @@ export function Navbar() {
                 <Link
                   href={LOGIN_PATH}
                   aria-label={strings.login}
-                  className="tap-44 flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-brand"
+                  className="tap-44 flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-xs transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-brand"
                 >
                   <User className="h-4 w-4" aria-hidden="true" />
                 </Link>
@@ -1113,7 +1126,7 @@ export function Navbar() {
                 aria-label={mobileMenuOpen ? strings.closeMenu : strings.openMenu}
                 aria-expanded={mobileMenuOpen}
                 onClick={() => setMobileMenuOpen((open) => !open)}
-                className="tap-44 flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200/90 bg-white text-slate-700 shadow-xs transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-brand"
+                className="tap-44 flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200/90 bg-white text-slate-700 shadow-xs transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-brand"
               >
                 {mobileMenuOpen ? (
                   <X className="h-5 w-5" aria-hidden="true" />
@@ -1232,11 +1245,6 @@ export function Navbar() {
             {/* Drawer Scrollable Body */}
             {/* Contenu resserré : la recherche est déjà dans la navigation inférieure */}
             <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-4 space-y-5 pb-[max(1rem,env(safe-area-inset-bottom))]">
-              {/* Language Switcher in Drawer */}
-              <div>
-                <LanguageSelector variant="mobile" />
-              </div>
-
               {/* Main Navigation Links */}
               <div>
                 <p className="mb-2 px-1 text-[11px] font-bold uppercase tracking-widest text-slate-400">
@@ -1442,6 +1450,26 @@ export function Navbar() {
                 <MessageCircle className="h-4 w-4 text-emerald-600" aria-hidden="true" />
                 <span>{strings.whatsappHelp}</span>
               </a>
+
+              {/* Espace agences : « Devenir partenaire » ne concerne que les visiteurs et les clients */}
+              {(!authProfile || authProfile.role === 'CUSTOMER') && (
+                <Link
+                  href="/agency/join"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex min-h-11 items-center justify-between rounded-xl px-3.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+                >
+                  <span className="flex items-center gap-2">
+                    <Building2 className="h-4 w-4 text-accent-text" aria-hidden="true" />
+                    <span>{strings.becomePartner}</span>
+                  </span>
+                  <ChevronRight className={cn('h-4 w-4 text-slate-400', isRTL && 'rotate-180')} aria-hidden="true" />
+                </Link>
+              )}
+
+              {/* Langue : choix rare, placé après les liens pour ne plus repousser la navigation (6 boutons, ~145 px) */}
+              <div className="border-t border-slate-100 pt-4">
+                <LanguageSelector variant="mobile" />
+              </div>
 
               {/* Région, en une ligne (les badges de réassurance sont sur les pages, pas dans le menu) */}
               <p className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400">

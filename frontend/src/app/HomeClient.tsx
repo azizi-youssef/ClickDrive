@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { SearchBar } from '@/components/search/SearchBar';
 import { VehicleCard } from '@/components/cars/VehicleCard';
 import { useRealtimeRefresh } from '@/lib/supabase/realtime';
-import type { Vehicle, Agency } from '@/types';
+import type { Vehicle } from '@/types';
 import { isMotorcycle } from '@/lib/vehicles/kind';
 import { useTranslation } from '@/lib/i18n/LanguageContext';
 import { formatNumber } from '@/lib/i18n/format';
@@ -43,17 +43,18 @@ import {
 
 export function HomeClient({
   initialVehicles,
-  initialAgencies,
+  initialAgencyCount,
 }: {
   /** Préchargés côté serveur (null si indisponibles : chargement côté navigateur) */
   initialVehicles: Vehicle[] | null;
-  initialAgencies: Agency[] | null;
+  /** Nombre d'agences publiées : seule donnée d'agence affichée (bandeau de confiance) */
+  initialAgencyCount: number | null;
 }) {
   const { t, locale, plural, fmt } = useTranslation();
   const home = t.home;
-  const preloaded = initialVehicles !== null && initialAgencies !== null;
+  const preloaded = initialVehicles !== null && initialAgencyCount !== null;
   const [vehicles, setVehicles] = useState<Vehicle[]>(initialVehicles ?? []);
-  const [agencies, setAgencies] = useState<Agency[]>(initialAgencies ?? []);
+  const [totalAgencies, setTotalAgencies] = useState<number>(initialAgencyCount ?? 0);
   const [dataLoaded, setDataLoaded] = useState(preloaded);
   const [hasError, setHasError] = useState(false);
   // Filtres rapides section véhicules
@@ -80,7 +81,7 @@ export function HomeClient({
       }
 
       if (aRes?.success && Array.isArray(aRes.data)) {
-        setAgencies(aRes.data);
+        setTotalAgencies(aRes.data.length);
       } else {
         setHasError(true);
       }
@@ -92,7 +93,7 @@ export function HomeClient({
     }
   }, []);
 
-  // Données déjà rendues côté serveur : pas de second chargement ; le rafraîchissement en direct reste actif
+  // Données déjà rendues côté serveur : pas de second chargement ; le rafraîchissement périodique reste actif
   useEffect(() => {
     if (!preloaded) void load();
   }, [load, preloaded]);
@@ -104,10 +105,13 @@ export function HomeClient({
     [vehicles]
   );
 
+  // Accueil public : pas de WebSocket Supabase (catalogue déjà mis en cache 60 s côté serveur) ;
+  // rafraîchissement toutes les 60 s et au retour sur l'onglet
   useRealtimeRefresh({
     tables: ['vehicles', 'agencies', 'bookings'],
     onRefresh: load,
     pollingIntervalMs: 60_000,
+    realtime: false,
   });
 
   // Voitures et motos présentées séparément
@@ -152,14 +156,15 @@ export function HomeClient({
     return text ? `/search?${text}` : '/search';
   })();
 
-  const totalAgencies = agencies.length;
-
   // Filtres pratiques (chips — cumulables avec catégorie)
   // N'apparaissent que si le catalogue contient au moins un véhicule correspondant
+  // Compteur affiché comme sur les catégories (« Automatique (6) »)
+  const automaticCount = carVehicles.filter((v) => v.transmission === 'AUTOMATIC').length;
+  const sevenSeatsCount = carVehicles.filter((v) => (v.seats ?? 0) >= 7).length;
   const practicalFilters = [
-    carVehicles.some((v) => v.transmission === 'AUTOMATIC') && { value: 'Automatique', label: home.featured.automatic, key: 'automatic', active: vehicleFilter === 'Automatique' },
-    carVehicles.some((v) => (v.seats ?? 0) >= 7) && { value: '7 places', label: home.featured.sevenSeats, key: '7places', active: vehicleFilter === '7 places' },
-  ].filter(Boolean) as { value: string; label: string; key: string; active: boolean }[];
+    automaticCount > 0 && { value: 'Automatique', label: home.featured.automatic, key: 'automatic', count: automaticCount, active: vehicleFilter === 'Automatique' },
+    sevenSeatsCount > 0 && { value: '7 places', label: home.featured.sevenSeats, key: '7places', count: sevenSeatsCount, active: vehicleFilter === '7 places' },
+  ].filter(Boolean) as { value: string; label: string; key: string; count: number; active: boolean }[];
 
   // Puces de catégories : uniquement celles présentes, de la plus fournie à la moins fournie
   const categoryChips = [
@@ -228,16 +233,16 @@ export function HomeClient({
           sizes="100vw"
           className="-z-20 object-cover object-[70%_center]"
         />
-        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-r from-[#05080D]/95 via-[#05080D]/70 to-[#05080D]/25 rtl:bg-linear-to-l" />
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-r from-[#05080D]/95 via-[#05080D]/80 to-[#05080D]/55 sm:via-[#05080D]/70 sm:to-[#05080D]/25 rtl:bg-linear-to-l" />
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-t from-[#05080D] via-transparent to-transparent" />
 
-        <div className="mx-auto max-w-7xl px-4 pb-10 pt-6 sm:px-6 sm:pb-16 sm:pt-14 lg:px-8 lg:pb-20 lg:pt-20">
-          <h1 className="max-w-3xl text-[28px] font-black leading-[1.1] tracking-tight text-white sm:text-5xl lg:text-[56px]">
+        <div className="page-container pb-8 pt-6 sm:pb-12 sm:pt-12 lg:pb-16 lg:pt-16">
+          <h1 className="max-w-3xl text-display text-white">
             {t.hero.titleLead} {t.hero.titleAccent}
           </h1>
 
           {/* Masqué sur les petits téléphones (≤ 720 px de haut) pour garder « Rechercher » visible au chargement */}
-          <p className="mt-3 max-w-2xl text-[15px] leading-6 max-sm:[@media(max-height:720px)]:hidden sm:mt-4 sm:leading-7 text-slate-300 sm:text-base">
+          <p className="mt-3 max-w-2xl text-[15px] leading-6 text-slate-200 max-sm:[@media(max-height:720px)]:hidden sm:mt-4 sm:text-base sm:leading-7 sm:text-slate-300">
             {t.hero.subtitle}
           </p>
 
@@ -249,18 +254,18 @@ export function HomeClient({
 
           {/* Liens secondaires. La réassurance (agences vérifiées, aéroport/port) est portée par la barre
               supérieure et la bande de confiance juste en dessous : pas de troisième répétition ici. */}
-          <div className="mt-5 max-w-5xl text-[13px]">
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <div className="mt-3 max-w-5xl text-[13px] sm:mt-4">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
               <Link
                 href="/about"
-                className="inline-flex min-h-6 items-center gap-1 font-semibold text-white/85 underline-offset-4 transition-colors hover:text-white hover:underline"
+                className="inline-flex min-h-11 items-center gap-1 font-semibold text-white/90 underline-offset-4 transition-colors hover:text-white hover:underline"
               >
                 {t.hero.howItWorks}
                 <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />
               </Link>
               <Link
                 href="/agency/join"
-                className="inline-flex min-h-6 items-center gap-1 font-semibold text-white/60 underline-offset-4 transition-colors hover:text-white hover:underline"
+                className="inline-flex min-h-11 items-center gap-1 font-semibold text-white/85 underline-offset-4 transition-colors hover:text-white hover:underline"
               >
                 {t.hero.ctaAgency}
               </Link>
@@ -273,22 +278,22 @@ export function HomeClient({
           BANDE DE CONFIANCE UNIQUE — Fusionnée, lisible et factuelle
       ================================================================= */}
       <section className="border-b border-slate-200 bg-white">
-        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        <div className="page-container py-5 sm:py-8">
           {/* Téléphone : grille 2 × 2, titres seuls (la bande tenait ~400 px en pile) ; détails à partir de 640 px */}
           <GsapReveal
             stagger
-            className="grid grid-cols-2 gap-x-4 gap-y-5 sm:gap-6 lg:grid-cols-4 lg:gap-x-0 lg:divide-x lg:divide-slate-100"
+            className="grid grid-cols-2 gap-x-4 gap-y-4 sm:gap-6 lg:grid-cols-4 lg:gap-x-0 lg:divide-x lg:divide-slate-100"
           >
             {unifiedTrustItems.map((item) => {
               const Icon = item.icon;
               return (
                 // Marge des deux côtés du séparateur (le texte ne touche plus le filet vertical)
-                <div key={item.title} className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:gap-3.5 lg:px-6 lg:first:ps-0 lg:last:pe-0">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-ink text-white shadow-sm sm:h-11 sm:w-11 sm:rounded-xl">
-                    <Icon className="h-4 w-4 text-brand sm:h-5 sm:w-5" aria-hidden="true" />
+                <div key={item.title} className="flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-3.5 lg:px-6 lg:first:ps-0 lg:last:pe-0">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ink text-white shadow-xs sm:h-11 sm:w-11">
+                    <Icon className="h-4.5 w-4.5 text-brand sm:h-5 sm:w-5" aria-hidden="true" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[13px] font-bold leading-snug text-slate-900 sm:text-sm">
+                    <p className="text-[13px] font-bold leading-snug text-slate-900 min-[375px]:text-sm">
                       {item.title}
                     </p>
                     <p className="mt-1 hidden text-xs leading-relaxed text-slate-600 sm:block">
@@ -308,16 +313,16 @@ export function HomeClient({
       {/* ================================================================
           FEATURED VEHICLES — Distinction nette entre erreur et absence
       ================================================================= */}
-      <section className="bg-white py-16 sm:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <section className="bg-white section-y">
+        <div className="page-container">
           {/* En-tête section */}
-          <div className="mb-6 flex items-end justify-between">
+          <div className="mb-5 flex items-end justify-between sm:mb-6">
             <div>
               <p className="section-header-eyebrow">
                 <span className="h-3 w-3 rounded-full bg-brand" />
                 {home.featured.eyebrow}
               </p>
-              <h2 className="text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">
+              <h2 className="text-h2 text-slate-950">
                 {home.featured.title}
               </h2>
               <p className="mt-2 text-sm text-slate-500">
@@ -333,7 +338,13 @@ export function HomeClient({
           </div>
 
           {/* ── Chips filtres rapides ───────────────────────────────────────── */}
-          <div className="mb-6 flex flex-wrap items-center gap-2" role="group" aria-label={home.featured.filterAria}>
+          {/* Téléphone : une seule ligne qui défile (la pastille coupée au bord invite à glisser) ;
+              à partir de 640 px : retour à la ligne */}
+          <div
+            className="mb-5 flex items-center gap-2 max-sm:-mx-4 max-sm:overflow-x-auto max-sm:px-4 max-sm:pb-1 max-sm:scrollbar-none max-sm:[&>*]:shrink-0 sm:mb-6 sm:flex-wrap"
+            role="group"
+            aria-label={home.featured.filterAria}
+          >
             {categoryChips.map((filter) => (
               <button
                 key={filter}
@@ -342,8 +353,8 @@ export function HomeClient({
                 aria-pressed={vehicleFilter === filter}
                 className={
                   vehicleFilter === filter
-                    ? 'rounded-full px-4 py-2 text-xs font-bold bg-ink text-white shadow-sm transition min-h-11'
-                    : 'rounded-full px-4 py-2 text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50 transition min-h-11'
+                    ? 'whitespace-nowrap rounded-full px-4 py-2 text-xs font-bold bg-ink text-white shadow-sm transition min-h-11'
+                    : 'whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50 transition min-h-11'
                 }
               >
                 {filter === 'Tous' ? home.featured.all : categoryLabel(t, filter)}
@@ -366,14 +377,15 @@ export function HomeClient({
                 aria-pressed={f.active}
                 className={
                   f.active
-                    ? 'rounded-full px-4 py-2 text-xs font-bold bg-ink text-white shadow-sm transition min-h-11'
-                    : 'rounded-full px-4 py-2 text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50 transition min-h-11'
+                    ? 'whitespace-nowrap rounded-full px-4 py-2 text-xs font-bold bg-ink text-white shadow-sm transition min-h-11'
+                    : 'whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50 transition min-h-11'
                 }
               >
                 {f.label}
+                <span className="ml-1.5 opacity-80">({f.count})</span>
               </button>
             ))}
-            <div className="flex items-center gap-1.5 ml-auto">
+            <div className="flex items-center gap-1.5 sm:ml-auto">
               <label htmlFor="budget-max" className="text-xs font-semibold text-slate-600 shrink-0">
                 {home.featured.budget}
               </label>
@@ -415,7 +427,7 @@ export function HomeClient({
             </div>
           ) : !dataLoaded ? (
             /* Chargement skeleton */
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
               {[1, 2, 3].map((i) => (
                 <div key={i} className="skeleton h-80 rounded-2xl" />
               ))}
@@ -436,8 +448,8 @@ export function HomeClient({
               </Link>
             </div>
           ) : (
-            /* Sélection plafonnée (voir FEATURED_LIMIT) ; au-delà de 4 cartes, masquées sur téléphone */
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 max-sm:[&>*:nth-child(n+5)]:hidden">
+            /* Sélection plafonnée (voir FEATURED_LIMIT) ; en mobile : carrousel horizontal aimanté (4 cartes max) */
+            <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 scrollbar-none sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3 max-sm:[&>*]:w-[82vw] max-sm:[&>*]:max-w-sm max-sm:[&>*]:shrink-0 max-sm:[&>*]:snap-start max-sm:[&>*:nth-child(n+5)]:hidden">
               {visibleVehicles.map((vehicle, index) => (
                 <VehicleCard
                   key={vehicle.id}
@@ -466,15 +478,15 @@ export function HomeClient({
           MOTOS — Section distincte, affichée seulement si des motos sont publiées
       ================================================================= */}
       {dataLoaded && !hasError && featuredMotos.length > 0 && (
-        <section aria-labelledby="home-motos-title" className="border-t border-slate-200 bg-canvas py-16 sm:py-20">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="mb-6 flex items-end justify-between gap-4">
+        <section aria-labelledby="home-motos-title" className="border-t border-slate-200 bg-canvas section-y">
+          <div className="page-container">
+            <div className="mb-5 flex items-end justify-between gap-4 sm:mb-6">
               <div>
                 <p className="section-header-eyebrow">
                   <Motorbike className="h-3.5 w-3.5" aria-hidden="true" />
                   {home.motos.eyebrow}
                 </p>
-                <h2 id="home-motos-title" className="text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">
+                <h2 id="home-motos-title" className="text-h2 text-slate-950">
                   {home.motos.title}
                 </h2>
                 <p className="mt-2 text-sm text-ink-secondary">
@@ -488,7 +500,7 @@ export function HomeClient({
                 {home.motos.allMotos} <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 scrollbar-none sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3 max-sm:[&>*]:w-[82vw] max-sm:[&>*]:max-w-sm max-sm:[&>*]:shrink-0 max-sm:[&>*]:snap-start">
               {featuredMotos.map((vehicle) => (
                 <VehicleCard
                   key={vehicle.id}
@@ -510,13 +522,13 @@ export function HomeClient({
       {/* ================================================================
           DESTINATIONS
       ================================================================= */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
-        <div className="mb-10">
+      <section className="page-container section-y">
+        <div className="mb-6 sm:mb-10">
           <p className="section-header-eyebrow">
             <span className="h-3 w-3 rounded-full bg-brand" />
             {home.destinations.eyebrow}
           </p>
-          <h2 className="text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">
+          <h2 className="text-h2 text-slate-950">
             {home.destinations.title}
           </h2>
           <p className="mt-2 text-sm text-slate-500">
@@ -540,21 +552,29 @@ export function HomeClient({
                   sizes="(max-width: 768px) 50vw, 25vw"
                   className="object-cover motion-zoom"
                 />
-                <div className="absolute inset-0 bg-linear-to-t from-black/85 via-black/25 to-transparent" />
+                <div className="absolute inset-0 bg-linear-to-t from-black/90 via-black/45 to-transparent" />
                 <div className="absolute inset-0 bg-brand/0 transition-colors duration-slower group-hover:bg-brand/12" />
 
                 {destination.tag && (
-                  <div className="absolute right-3 top-3">
+                  <div className="absolute end-3 top-3">
                     <span className="badge badge-accent text-xs">{destination.tag}</span>
                   </div>
                 )}
 
-                <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-5">
+                {/* Téléphone (tuile de 164 px) : nom + flèche seulement ; « Explorer les voitures » reste lu par les
+                    lecteurs d'écran. À partir de 640 px : ligne « Explorer les voitures » visible. */}
+                <div className="absolute inset-x-0 bottom-0 p-3 sm:p-5">
                   <div className="mb-2 flex h-8 w-8 items-center justify-center rounded-full bg-white/15 backdrop-blur-sm transition group-hover:bg-brand">
                     <Icon className="h-4 w-4 text-white" aria-hidden="true" />
                   </div>
-                  <p className="text-sm font-bold text-white sm:text-base">{destination.name}</p>
-                  <div className="mt-1 flex items-center gap-1 text-xs font-semibold text-white/85 transition group-hover:text-white">
+                  <p className="text-sm font-bold leading-snug text-white sm:text-base">
+                    {destination.name}
+                    <ArrowRight
+                      className="ms-1 inline h-3.5 w-3.5 align-[-2px] text-white/85 sm:hidden rtl:rotate-180"
+                      aria-hidden="true"
+                    />
+                  </p>
+                  <div className="mt-1 flex items-center gap-1 text-xs font-semibold text-white/85 transition group-hover:text-white max-sm:sr-only">
                     {home.destinations.explore}
                     <ArrowRight className="h-3 w-3 transition group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" aria-hidden="true" />
                   </div>

@@ -19,7 +19,7 @@ export default function MentionsLegalesPage() {
       <div className="min-h-screen bg-slate-50">
         {/* Header */}
         <div className="border-b border-slate-200 bg-white">
-          <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-4xl px-4 section-y sm:px-6 lg:px-8">
             <nav aria-label="Fil d’Ariane" className="mb-5 flex items-center gap-1.5 text-xs text-ink-secondary">
               <Link href="/" className="hover:text-slate-600 transition-colors">Accueil</Link>
               <ChevronRight className="h-3.5 w-3.5" />
@@ -29,7 +29,7 @@ export default function MentionsLegalesPage() {
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-ink">
                 <Scale className="h-5 w-5 text-white" />
               </div>
-              <h1 className="text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">
+              <h1 className="text-h2 text-slate-950">
                 Mentions Légales
               </h1>
             </div>
@@ -38,7 +38,7 @@ export default function MentionsLegalesPage() {
         </div>
 
         {/* Content */}
-        <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-4xl px-4 section-y sm:px-6 lg:px-8">
           <div className="space-y-10">
 
             {/* 1 - Éditeur */}

@@ -44,15 +44,24 @@ describe('Recherche de l’accueil (carte mobile)', () => {
     expect(screen.getAllByText(formatDate('2099-01-08', 'fr', 'dayMonth')).length).toBeGreaterThan(0);
   });
 
-  it('résume la recherche en pastilles séparées, avec la durée, et affiche le nombre de jours', () => {
+  it('résume la recherche en deux lignes : lieu, puis dates et durée (catégorie par défaut non écrite)', () => {
     render(<SearchBar initialLocation="Aéroport" initialStartDate="2099-01-05" initialEndDate="2099-01-08" />);
     const toggle = screen.getByRole('button', { name: /^Modifier la recherche/ });
-    // Lieu, dates et catégorie dans trois pastilles distinctes (plus de texte collé « …(NDR)Tous les types »)
+    // Lieu et dates sur deux lignes distinctes (plus de texte collé « …(NDR)Tous les types »)
     expect(within(toggle).getByText('Aéroport Nador Al Aroui (NDR)', { selector: 'span' })).toBeInTheDocument();
     expect(within(toggle).getByText(/· 3 jours$/, { selector: 'span' })).toBeInTheDocument();
-    expect(within(toggle).getByText('Tous les types', { selector: 'span' })).toBeInTheDocument();
+    // « Tous les types » (défaut) n'est lu que par les lecteurs d'écran : le résumé reste court
+    expect(within(toggle).getByText(/Tous les types/, { selector: 'span' })).toHaveClass('sr-only');
+    expect(toggle).toHaveAccessibleName(/Aéroport Nador Al Aroui \(NDR\),\s*.*· 3 jours,\s*Tous les types/);
     // Durée annoncée sous les champs, reliée au champ « retour »
     expect(screen.getByLabelText(/^Retour/)).toHaveAccessibleDescription('Durée : 3 jours');
+  });
+
+  it('écrit la catégorie dans le résumé seulement quand elle restreint la recherche', () => {
+    render(<SearchBar initialLocation="Aéroport" initialStartDate="2099-01-05" initialEndDate="2099-01-08" initialCategory="SUV" />);
+    const toggle = screen.getByRole('button', { name: /^Modifier la recherche/ });
+    expect(within(toggle).getByText(/· SUV$/, { selector: 'span' })).toBeInTheDocument();
+    expect(within(toggle).queryByText(/Tous les types/)).not.toBeInTheDocument();
   });
 
   it('sans date connue (rendu serveur), affiche un texte indicatif et non « — »', () => {

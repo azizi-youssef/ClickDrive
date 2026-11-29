@@ -72,7 +72,7 @@ function VehicleSuggestions({ suggestions }: { suggestions: Suggestions | null }
   // Aucune proposition à faire (ou catalogue injoignable) : la section n'apparaît pas
   if (suggestions && suggestions.vehicles.length === 0) return null;
   return (
-    <section aria-labelledby="nf-suggestions" className="mx-auto max-w-6xl px-4 pt-10 sm:px-6 sm:pt-12 lg:px-8">
+    <section aria-labelledby="nf-suggestions" className="page-container pt-10 sm:pt-12">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id="nf-suggestions" className="text-xl font-extrabold tracking-tight text-ink sm:text-2xl">
@@ -91,7 +91,7 @@ function VehicleSuggestions({ suggestions }: { suggestions: Suggestions | null }
         </Link>
       </div>
       {suggestions === null ? (
-        <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" role="status" aria-label={n.loading}>
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3" role="status" aria-label={n.loading}>
           {[0, 1, 2].map((index) => (
             <div
               key={index}
@@ -100,7 +100,7 @@ function VehicleSuggestions({ suggestions }: { suggestions: Suggestions | null }
           ))}
         </div>
       ) : (
-        <ul className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-5 grid gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
           {suggestions.vehicles.map((vehicle) => (
             <li key={vehicle.id}>
               <VehicleCard vehicle={vehicle} />
@@ -161,7 +161,7 @@ export function NotFoundView() {
         <div className="mx-auto max-w-3xl px-4 pb-24 pt-10 text-center sm:px-6 sm:pb-28 sm:pt-16">
           <Plate />
           <p className="mt-7 text-xs font-bold uppercase tracking-[0.16em] text-[#FF8A93]">{n.error}</p>
-          <h1 id="nf-title" className="mt-2 text-[28px] font-black leading-tight tracking-tight text-white sm:text-5xl">
+          <h1 id="nf-title" className="mt-2 text-display text-white">
             {copy.title}
           </h1>
           <p className="mx-auto mt-4 max-w-xl text-[15px] leading-7 text-slate-300 sm:text-base">{copy.text}</p>
@@ -250,7 +250,7 @@ export function NotFoundView() {
       {variant.kind === 'vehicle' && <VehicleSuggestions suggestions={suggestions} />}
 
       {/* ── Rubriques principales ── */}
-      <section aria-labelledby="nf-destinations" className="mx-auto max-w-6xl px-4 pt-10 sm:px-6 sm:pt-12 lg:px-8">
+      <section aria-labelledby="nf-destinations" className="page-container pt-10 sm:pt-12">
         <h2 id="nf-destinations" className="text-xl font-extrabold tracking-tight text-ink sm:text-2xl">
           {n.whereTo}
         </h2>

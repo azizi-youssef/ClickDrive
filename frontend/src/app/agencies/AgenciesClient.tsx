@@ -207,7 +207,7 @@ export function AgenciesClient() {
           <div className="absolute end-0 top-0 h-full w-1/2 bg-linear-to-l from-brand/10 to-transparent" />
         </div>
 
-        <div className="relative mx-auto grid max-w-7xl gap-10 px-4 pb-12 pt-12 sm:px-6 sm:pb-14 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-end lg:px-8 lg:pb-16">
+        <div className="page-container hero-pt relative grid gap-10 pb-12 sm:pb-14 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-end lg:pb-16">
           <div>
             <nav aria-label={l.breadcrumbAria} className="mb-6 flex items-center gap-1.5 text-xs font-medium text-slate-400">
               <Link href="/" className="rounded transition-colors hover:text-white">
@@ -219,7 +219,7 @@ export function AgenciesClient() {
               </span>
             </nav>
 
-            <h1 className="max-w-2xl text-[34px] font-black leading-[1.08] tracking-tight sm:text-5xl">
+            <h1 className="max-w-2xl text-display">
               {l.titleBefore} {l.titleAccent} {l.titleAfter}
             </h1>
             <p className="mt-4 max-w-xl text-[15px] leading-7 text-slate-400">{l.subtitle}</p>
@@ -306,11 +306,11 @@ export function AgenciesClient() {
         ref={directoryRef}
         id="annuaire"
         aria-labelledby="annuaire-title"
-        className="mx-auto max-w-7xl scroll-mt-24 px-4 py-10 sm:px-6 lg:px-8 lg:py-14"
+        className="page-container section-y scroll-mt-24"
       >
         <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2 id="annuaire-title" className="text-2xl font-black tracking-tight text-ink sm:text-3xl">
+            <h2 id="annuaire-title" className="text-h2 text-ink">
               {l.directoryTitle}
             </h2>
             <p className="mt-1 text-sm text-ink-secondary" aria-live="polite">
@@ -534,7 +534,7 @@ export function AgenciesClient() {
                   <Building2 className="h-4 w-4" aria-hidden="true" />
                   {l.partnerEyebrow}
                 </span>
-                <h2 id="partner-title" className="mt-3 text-2xl font-black tracking-tight sm:text-3xl">
+                <h2 id="partner-title" className="mt-3 text-h2">
                   {l.partnerTitle}
                 </h2>
                 <ul className="mt-5 grid gap-2.5 text-sm text-slate-300 sm:grid-cols-2">

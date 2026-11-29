@@ -32,14 +32,16 @@ export function fetchClientAuthProfile(): Promise<ClientAuthProfile | null> {
 
 async function loadClientAuthProfile(): Promise<ClientAuthProfile | null> {
   const res = await fetch('/api/auth/me', { cache: 'no-store' });
-  if (res.status === 401) return null;
   const body: unknown = await res.json().catch(() => null);
+  // 200 + success:false → visiteur non connecté (pas d'erreur réseau)
   if (!res.ok) {
     const message = isRecord(body) && typeof body.error === 'string'
       ? body.error
       : `Impossible de vérifier la session (HTTP ${res.status}).`;
     throw new Error(message);
   }
+  // Visiteur non connecté : success:false, authenticated:false → retourner null proprement
+  if (isRecord(body) && body.success === false) return null;
   if (!isRecord(body) || body.success !== true || !isRecord(body.user)) {
     throw new Error('Réponse de session invalide.');
   }

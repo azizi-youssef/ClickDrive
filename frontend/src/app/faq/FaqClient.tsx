@@ -217,14 +217,14 @@ export function FaqClient() {
           aria-hidden="true"
           className="pointer-events-none absolute -end-24 -top-24 h-80 w-80 rounded-full bg-brand/20 blur-3xl"
         />
-        <div className="relative mx-auto max-w-[1180px] px-4 pb-24 pt-12 sm:px-6 sm:pt-16 lg:px-8">
+        <div className="page-container hero-pt relative pb-24">
           <p className="inline-flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.2em] text-accent-on-dark">
             <span className="h-px w-7 bg-current" aria-hidden="true" />
             {ui.eyebrow}
           </p>
           <h1
             id="faq-title"
-            className="mt-4 max-w-3xl text-balance text-[34px] font-extrabold leading-[1.05] tracking-[-0.03em] sm:text-5xl lg:text-[56px]"
+            className="mt-4 max-w-3xl text-balance text-display"
           >
             {ui.titleBefore} ClickDrive
           </h1>
@@ -232,7 +232,7 @@ export function FaqClient() {
         </div>
       </section>
 
-      <div className="relative z-10 mx-auto -mt-10 max-w-[1180px] px-4 sm:px-6 lg:px-8">
+      <div className="page-container relative z-10 -mt-10">
         <div role="search" className="rounded-2xl bg-white p-2 shadow-[0_18px_50px_-20px_rgba(11,18,32,0.35)] ring-1 ring-slate-200/70">
           <div className="relative flex items-center">
             <Search className="pointer-events-none absolute start-4 h-5 w-5 text-accent-text" aria-hidden="true" />
@@ -267,7 +267,7 @@ export function FaqClient() {
       </div>
 
       {/* ── Catégories + questions ──────────────────────────────────── */}
-      <div className="mx-auto mt-6 max-w-[1180px] px-4 sm:px-6 lg:mt-10 lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-10 lg:px-8">
+      <div className="mx-auto mt-6 max-w-page px-4 sm:px-6 lg:mt-10 lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-10 lg:px-8">
         <aside aria-label={ui.themesAria} className="lg:sticky lg:top-28 lg:self-start">
           {/* Mobile/tablette : puces défilantes — desktop : liste verticale */}
           <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-col lg:gap-1 lg:overflow-visible lg:px-0 lg:pb-0">

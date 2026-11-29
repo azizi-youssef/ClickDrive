@@ -180,7 +180,7 @@ export function ContactClient() {
           className="pointer-events-none absolute inset-0 opacity-[0.06] [background-image:linear-gradient(to_right,#fff_1px,transparent_1px),linear-gradient(to_bottom,#fff_1px,transparent_1px)] [background-size:56px_56px]"
         />
         <div aria-hidden="true" className="pointer-events-none absolute -end-24 -top-24 h-80 w-80 rounded-full bg-brand/20 blur-3xl" />
-        <div className="relative mx-auto max-w-[1180px] px-4 pb-24 pt-10 sm:px-6 sm:pt-14 lg:px-8">
+        <div className="page-container hero-pt relative pb-24">
           <nav aria-label={c.breadcrumbAria} className="mb-6 flex items-center gap-1.5 text-xs font-medium text-slate-400">
             <Link href="/" className="inline-flex min-h-6 items-center rounded-sm transition-colors hover:text-white">
               {c.home}
@@ -192,7 +192,7 @@ export function ContactClient() {
           </nav>
           <h1
             id="contact-title"
-            className="max-w-3xl text-balance text-[34px] font-extrabold leading-[1.05] tracking-[-0.03em] sm:text-5xl lg:text-[56px]"
+            className="max-w-3xl text-balance text-display"
           >
             {c.title}
           </h1>
@@ -206,14 +206,14 @@ export function ContactClient() {
               href={whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-12 items-center gap-2.5 rounded-xl bg-whatsapp px-6 text-sm font-bold text-ink shadow-sm transition-colors hover:bg-whatsapp-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:text-[15px]"
+              className="inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-xl bg-whatsapp px-6 text-sm font-bold text-ink shadow-sm transition-colors hover:bg-whatsapp-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:text-[15px] sm:w-auto"
             >
               <MessageCircle className="h-4.5 w-4.5" aria-hidden="true" />
               {c.noEmailLink}
             </a>
             <a
               href={`mailto:${CONTACT_EMAIL}`}
-              className="inline-flex h-12 max-w-full items-center gap-2.5 rounded-xl border border-white/20 px-5 text-sm font-semibold text-white transition-colors hover:border-white/40 hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:text-[15px]"
+              className="inline-flex h-12 w-full max-w-full items-center justify-center gap-2.5 rounded-xl border border-white/20 px-5 text-sm font-semibold text-white transition-colors hover:border-white/40 hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:text-[15px] sm:w-auto"
             >
               <Mail className="h-4.5 w-4.5 shrink-0 text-slate-300" aria-hidden="true" />
               <span className="truncate">{CONTACT_EMAIL}</span>
@@ -223,7 +223,7 @@ export function ContactClient() {
       </section>
 
       {/* ── Formulaire + coordonnées : cartes qui chevauchent le héro, comme la recherche de la FAQ ── */}
-      <div className="relative z-10 mx-auto -mt-12 max-w-[1180px] px-4 sm:px-6 lg:px-8">
+      <div className="page-container relative z-10 -mt-12">
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8">
           <section aria-labelledby="contact-form-title" className="rounded-2xl bg-white p-5 shadow-[0_18px_50px_-20px_rgba(11,18,32,0.35)] ring-1 ring-slate-200/70 sm:p-8">
             {state === 'success' ? (
@@ -462,8 +462,8 @@ export function ContactClient() {
 
           {/* ── Coordonnées (colonne unique, fixe au défilement en desktop) ── */}
           <aside className="space-y-4 lg:sticky lg:top-28">
-            <section aria-labelledby="contact-info-title" className="rounded-2xl bg-white p-5 shadow-[0_18px_50px_-20px_rgba(11,18,32,0.35)] ring-1 ring-slate-200/70 sm:p-6">
-              <h2 id="contact-info-title" className="text-base font-bold text-ink">
+            <section aria-labelledby="contact-info-title" className="rounded-2xl bg-white p-5 shadow-[0_18px_50px_-20px_rgba(11,18,32,0.35)] ring-1 ring-slate-200/70 sm:p-6 md:grid md:grid-cols-2 md:gap-x-8 lg:block">
+              <h2 id="contact-info-title" className="text-base font-bold text-ink md:col-span-2 lg:col-auto">
                 {c.infoTitle}
               </h2>
 
@@ -495,7 +495,7 @@ export function ContactClient() {
               </dl>
 
               {/* Horaires : config/site.ts, mis en forme dans la langue de la page */}
-              <div className="mt-5 border-t border-line pt-5">
+              <div className="mt-5 border-t border-line pt-5 md:mt-4 md:border-s md:border-t-0 md:pt-0 md:ps-8 lg:mt-5 lg:border-s-0 lg:border-t lg:pt-5 lg:ps-0">
                 <h3 className="flex items-center gap-2 text-sm font-bold text-ink">
                   <Clock3 className="h-4 w-4 text-accent-text" aria-hidden="true" />
                   {c.hoursTitle}
@@ -513,7 +513,7 @@ export function ContactClient() {
             </section>
 
             {/* Liens utiles : agences et FAQ, dans un même bloc compact */}
-            <nav aria-label={c.infoTitle} className="divide-y divide-line rounded-2xl border border-line bg-white shadow-sm">
+            <nav aria-label={c.infoTitle} className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white shadow-sm md:grid md:grid-cols-2 md:divide-x md:divide-y-0 lg:block lg:divide-x-0 lg:divide-y">
               <HelpLink href="/agency/join" icon={Building2} title={c.agencyTitle} text={c.agencyText} cta={c.becomePartner} />
               <HelpLink href="/faq" icon={HelpCircle} title={c.faqTitle} text={c.faqText} cta={c.faqLink} />
             </nav>
@@ -598,7 +598,7 @@ function HelpLink({
   return (
     <Link
       href={href}
-      className="group flex items-start gap-3 p-5 transition-colors first:rounded-t-2xl last:rounded-b-2xl hover:bg-canvas focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+      className="group flex items-start gap-3 p-5 transition-colors hover:bg-canvas focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
     >
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-canvas text-ink-tertiary group-hover:bg-white" aria-hidden="true">
         <Icon className="h-4 w-4" />

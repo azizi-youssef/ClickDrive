@@ -16,7 +16,7 @@ const HERO_IMAGES = {
 import { useSearchParams } from 'next/navigation';
 import { VehicleCard, VehicleCardSkeleton } from '@/components/cars/VehicleCard';
 import { SearchBar } from '@/components/search/SearchBar';
-import { SearchSummaryChips } from '@/components/search/SearchSummaryChips';
+import { SearchSummaryLine } from '@/components/search/SearchSummaryLine';
 import {
   ALL_CATEGORIES,
   CatalogFilters,
@@ -45,7 +45,6 @@ import {
   ArrowUpDown,
   CalendarDays,
   Car,
-  ChevronDown,
   ChevronRight,
   Heart,
   MapPin,
@@ -411,7 +410,7 @@ function SearchPageContent({ preload, vehicleType }: { preload: SearchPreload | 
             aria-hidden="true"
             className="pointer-events-none absolute -end-24 -top-24 h-72 w-72 rounded-full bg-brand/20 blur-3xl"
           />
-          <div className="relative mx-auto max-w-[1360px] px-4 pb-20 pt-7 sm:px-6 sm:pt-9 lg:px-8 lg:pb-24">
+          <div className="page-container relative pb-20 pt-8 sm:pt-10 lg:pb-24">
             <nav aria-label={catalog.breadcrumbAria} className="mb-4 flex items-center gap-1.5 text-xs font-medium text-slate-400">
               <Link href="/" className="transition-colors hover:text-white">{catalog.home}</Link>
               <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />
@@ -422,7 +421,7 @@ function SearchPageContent({ preload, vehicleType }: { preload: SearchPreload | 
               <span className="h-px w-6 bg-brand" aria-hidden="true" />
               {catalog.eyebrow}
             </p>
-            <h1 className="text-[26px] font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-[44px]">
+            <h1 className="text-h1">
               {isMotoView ? catalog.titleMoto : catalog.titleCar}
             </h1>
             <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-300">
@@ -468,7 +467,7 @@ function SearchPageContent({ preload, vehicleType }: { preload: SearchPreload | 
           </div>
         </section>
 
-        <div className="relative z-10 mx-auto -mt-14 max-w-[1360px] px-4 sm:px-6 lg:-mt-16 lg:px-8">
+        <div className="page-container relative z-10 -mt-14 lg:-mt-16">
           <div className="rounded-2xl bg-white p-2 shadow-[0_18px_50px_-20px_rgba(11,18,32,0.35)] ring-1 ring-slate-200/70 sm:p-2.5">
             {/* Mobile : résumé de la recherche (lieu, dates) ; le formulaire complet s'ouvre à la demande */}
             <button
@@ -478,9 +477,11 @@ function SearchPageContent({ preload, vehicleType }: { preload: SearchPreload | 
               aria-controls="catalog-search-form"
               className="flex min-h-14 w-full items-center gap-3 rounded-xl px-2 py-2 text-start outline-none focus-visible:ring-2 focus-visible:ring-brand sm:hidden"
             >
-              {/* Pastilles sur toute la largeur (chacune porte son icône) ; « Modifier » suit dans le même flux */}
-              <SearchSummaryChips
+              {/* Résumé réduit : lieu, puis dates et durée ; la catégorie seulement si elle filtre. Le chevron déplie le formulaire. */}
+              <SearchSummaryLine
                 className="flex-1"
+                srLabel={t.searchBar.editSearch}
+                expanded={mobileSearchOpen}
                 location={placeLabel}
                 dates={
                   hasPeriod
@@ -488,15 +489,7 @@ function SearchPageContent({ preload, vehicleType }: { preload: SearchPreload | 
                     : catalog.flexibleDates
                 }
                 category={filters.category && filters.category !== ALL_CATEGORIES ? categoryLabel(t, filters.category) : t.searchBar.allTypes}
-                action={
-                  <span className="inline-flex items-center gap-0.5 px-1 py-1 text-[13px] font-bold text-ink underline decoration-line decoration-2 underline-offset-4">
-                    {mobileSearchOpen ? catalog.close : catalog.edit}
-                    <ChevronDown
-                      className={cn('h-4 w-4 text-ink-secondary transition-transform motion-reduce:transition-none', mobileSearchOpen && 'rotate-180')}
-                      aria-hidden="true"
-                    />
-                  </span>
-                }
+                categoryIsDefault={!(filters.category && filters.category !== ALL_CATEGORIES)}
               />
             </button>
             <div id="catalog-search-form" className={cn(mobileSearchOpen ? 'mt-2 block' : 'hidden', 'sm:mt-0 sm:block')}>
@@ -515,7 +508,7 @@ function SearchPageContent({ preload, vehicleType }: { preload: SearchPreload | 
         </div>
 
         {/* ── Barre de résultats ───────────────────────────────────────── */}
-        <div className="mx-auto max-w-[1360px] px-4 pt-8 sm:px-6 lg:px-8">
+        <div className="page-container pt-8">
           <div className="lg:grid lg:grid-cols-[272px_minmax(0,1fr)] lg:gap-8">
             {/* Sidebar filtres (desktop) */}
             <aside className="hidden lg:block" aria-label={catalog.filtersAria}>
@@ -678,14 +671,14 @@ function SearchPageContent({ preload, vehicleType }: { preload: SearchPreload | 
                     </button>
                   </div>
                 ) : vehiclesLoading ? (
-                  <div role="status" aria-label={isMotoView ? catalog.loadingMoto : catalog.loadingCar} className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                  <div role="status" aria-label={isMotoView ? catalog.loadingMoto : catalog.loadingCar} className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 xl:grid-cols-3">
                     {Array.from({ length: 6 }, (_, i) => (
                       <VehicleCardSkeleton key={i} />
                     ))}
                   </div>
                 ) : filteredVehicles.length > 0 ? (
                   <>
-                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 xl:grid-cols-3">
                       {pagedVehicles.map((car, index) => (
                         <VehicleCard
                           key={car.id}
@@ -979,8 +972,8 @@ export function SearchClient({ preload, vehicleType = 'CAR' }: { preload: Search
         <div className="min-h-screen bg-canvas pb-20" role="status">
           <span className="sr-only">{vehicleType === 'MOTORCYCLE' ? t.catalog.suspenseMoto : t.catalog.suspenseCar}</span>
           <div className="h-64 bg-ink sm:h-72" aria-hidden="true" />
-          <div className="mx-auto max-w-[1360px] px-4 pt-8 sm:px-6 lg:px-8" aria-hidden="true">
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="page-container pt-8" aria-hidden="true">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 xl:grid-cols-3">
               {Array.from({ length: 3 }, (_, i) => (
                 <VehicleCardSkeleton key={i} />
               ))}

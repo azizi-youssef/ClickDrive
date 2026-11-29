@@ -64,7 +64,8 @@ export function AppShell({
             {children}
           </main>
 
-          <Footer catalog={footerCategories} />
+          {/* Accueil : son bandeau d'engagements suffit, celui du pied de page serait un doublon */}
+          <Footer catalog={footerCategories} showTrust={pathname !== '/'} />
 
           {/* Mobile / tablette : navigation inférieure (4 destinations) */}
           {!hasOwnBottomBar && <BottomNav />}

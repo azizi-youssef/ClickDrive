@@ -16,7 +16,7 @@ import {
   rentalDayCount,
   type RentalPeriod,
 } from '@/lib/utils/date-only';
-import { SearchSummaryChips } from './SearchSummaryChips';
+import { SearchSummaryLine } from './SearchSummaryLine';
 import { useTranslation } from '@/lib/i18n/LanguageContext';
 import { cn } from '@/lib/utils';
 
@@ -128,7 +128,7 @@ function HeroField({
     <div
       className={cn(
         'relative flex h-full min-w-0',
-        'max-lg:items-center max-lg:gap-2.5 max-lg:px-4 max-lg:py-3 max-lg:transition-colors max-lg:duration-fast',
+        'max-lg:items-center max-lg:gap-2.5 max-lg:px-3.5 max-lg:py-2.5 sm:max-lg:px-4 sm:max-lg:py-3 max-lg:transition-colors max-lg:duration-fast',
         'max-lg:hover:bg-canvas max-lg:focus-within:bg-canvas',
         'max-lg:has-[:focus-visible]:ring-2 max-lg:has-[:focus-visible]:ring-inset max-lg:has-[:focus-visible]:ring-focus',
         'lg:flex-col lg:justify-center lg:rounded-xl lg:border lg:border-transparent lg:bg-canvas lg:px-3.5 lg:py-2.5 lg:transition-colors lg:hover:bg-[#EEF0F3] lg:focus-within:border-ink lg:focus-within:bg-white lg:focus-within:ring-4 lg:focus-within:ring-ink/8'
@@ -477,7 +477,7 @@ export function SearchBar({
           aria-disabled={isPending || undefined}
           className={cn(
             'col-span-2 lg:col-span-1 flex lg:h-auto items-center justify-center gap-2 rounded-xl bg-action px-7 py-3.5 text-base lg:text-sm font-bold text-white transition hover:bg-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink motion-press disabled:cursor-not-allowed disabled:opacity-60 shadow-sm aria-disabled:cursor-progress',
-            hero ? 'min-h-13 max-lg:mx-3 max-lg:mb-3 max-lg:mt-1 lg:min-h-12' : 'min-h-12'
+            hero ? 'min-h-12 max-lg:mx-3.5 max-lg:my-3 lg:min-h-12' : 'min-h-12'
           )}
         >
           {isPending ? (
@@ -526,7 +526,7 @@ export function SearchBar({
               aria-controls={fieldsId}
               className={cn(
                 'flex min-w-0 flex-1 items-center gap-3 self-stretch ps-4 text-start outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus',
-                expanded ? 'min-h-12' : 'min-h-15 py-2.5'
+                expanded ? 'min-h-12' : 'min-h-14 py-2'
               )}
             >
               {expanded ? (
@@ -541,22 +541,14 @@ export function SearchBar({
                   </span>
                 </>
               ) : (
-                <SearchSummaryChips
+                <SearchSummaryLine
                   className="flex-1"
                   // Nom du bouton : « Modifier la recherche, lieu, dates, catégorie »
-                  prefix={<span className="sr-only">{t.searchBar.editSearch}, </span>}
+                  srLabel={t.searchBar.editSearch}
                   location={locationLabel(t, location)}
                   dates={datesSummary}
                   category={categoryText(category)}
-                  action={
-                    <span
-                      aria-hidden="true"
-                      className="inline-flex items-center gap-0.5 px-1 py-1 text-[13px] font-bold text-ink underline decoration-line decoration-2 underline-offset-4"
-                    >
-                      {t.searchBar.edit}
-                      <ChevronDown className="h-4 w-4 text-ink-secondary" aria-hidden="true" />
-                    </span>
-                  }
+                  categoryIsDefault={category === ALL_CATEGORIES_LABEL}
                 />
               )}
             </button>

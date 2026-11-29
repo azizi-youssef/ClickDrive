@@ -72,9 +72,9 @@ export function CookieBanner() {
       // Zone sûre du bas d'écran : déjà comprise dans la navigation inférieure quand elle est présente.
       className="fixed inset-x-0 bottom-[calc(var(--cd-bottom-bar,0px)+var(--cd-fixed-nav,0px)+var(--cd-bottom-nav,0px))] z-45 border-t border-slate-200 bg-white/95 shadow-[0_-12px_32px_-16px_rgba(11,18,32,0.25)] backdrop-blur-md pb-[max(0px,calc(env(safe-area-inset-bottom,0px)-var(--cd-bottom-nav,0px)))]"
     >
-      <div className="mx-auto flex max-w-7xl flex-col gap-1.5 px-4 py-2 sm:flex-row sm:py-3 sm:items-center sm:gap-5 sm:px-6 lg:px-8">
+      <div className="mx-auto flex max-w-page flex-col gap-1 px-4 py-1.5 sm:flex-row sm:items-center sm:gap-5 sm:px-6 sm:py-3 lg:px-8">
         {/* Mobile : icône dans le fil du texte, qui garde ainsi toute la largeur de l'écran */}
-        <p className="min-w-0 text-xs leading-snug text-slate-600 sm:flex sm:flex-1 sm:items-center sm:gap-2.5 sm:text-[13px]">
+        <p className="min-w-0 text-xs leading-snug text-slate-600 line-clamp-2 sm:line-clamp-none sm:flex sm:flex-1 sm:items-center sm:gap-2.5 sm:text-[13px]">
           <Cookie className="me-1.5 inline-block h-4 w-4 shrink-0 align-[-0.25em] text-amber-500 sm:me-0" aria-hidden="true" />
           <span>
             {t.cookie.desc}
@@ -90,11 +90,11 @@ export function CookieBanner() {
             </span>
           </span>
         </p>
-        {/* Mobile : lien et bouton sur une seule ligne, bouton compact qui ne concurrence pas les actions de la page */}
+        {/* Mobile : lien et bouton sur une seule ligne, cibles tactiles ≥ 44 px */}
         <div className="flex items-center justify-between gap-3 sm:contents">
           <Link
             href="/confidentialite"
-            className="inline-flex min-h-10 items-center text-xs font-semibold text-ink underline underline-offset-2 hover:text-accent-text sm:hidden"
+            className="inline-flex min-h-11 items-center text-xs font-semibold text-ink underline underline-offset-2 hover:text-accent-text sm:hidden"
           >
             {t.cookie.privacy}
           </Link>
@@ -102,7 +102,7 @@ export function CookieBanner() {
             type="button"
             id="cookie-ok"
             onClick={dismiss}
-            className="min-h-10 shrink-0 rounded-xl bg-ink px-5 text-sm font-bold text-white transition-colors hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            className="min-h-11 shrink-0 rounded-xl bg-ink px-5 text-sm font-bold text-white transition-colors hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:min-h-10"
           >
             {t.cookie.ok}
           </button>

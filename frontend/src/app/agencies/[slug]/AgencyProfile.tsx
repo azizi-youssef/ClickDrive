@@ -145,7 +145,7 @@ export function AgencyProfile({
     <div className="min-h-screen bg-canvas pb-20">
       {/* Fil d'Ariane */}
       <div className="border-b border-slate-200 bg-white">
-        <nav aria-label={t.agencies.list.breadcrumbAria} className="mx-auto flex max-w-7xl min-w-0 items-center gap-2 px-4 py-3 text-xs font-medium text-slate-500 sm:px-6 lg:px-8">
+        <nav aria-label={t.agencies.list.breadcrumbAria} className="mx-auto flex max-w-page min-w-0 items-center gap-2 px-4 py-3 text-xs font-medium text-slate-500 sm:px-6 lg:px-8">
           <Link href="/" className="rounded hover:text-ink">{t.agencies.list.home}</Link>
           <ChevronRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-slate-400 rtl:rotate-180" />
           <Link href="/agencies" className="rounded hover:text-ink">{t.agencies.list.agencies}</Link>
@@ -160,7 +160,7 @@ export function AgencyProfile({
         <div className="absolute inset-0 bg-linear-to-t from-ink via-ink/40 to-transparent" aria-hidden="true" />
       </div>
 
-      <div className="relative mx-auto -mt-20 max-w-7xl px-4 sm:-mt-24 sm:px-6 lg:px-8">
+      <div className="relative mx-auto -mt-20 flex max-w-page flex-col px-4 sm:-mt-24 sm:px-6 lg:px-8">
         {/* ── Carte d'identité de l'agence ───────────────────────────── */}
         <section aria-labelledby={nameId} className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-[0_18px_50px_-30px_rgba(11,18,32,0.35)] sm:p-8">
           <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
@@ -170,7 +170,7 @@ export function AgencyProfile({
               </div>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 id={nameId} className="break-words text-2xl font-extrabold tracking-tight text-ink sm:text-[32px]">
+                  <h1 id={nameId} className="break-words text-h2 text-ink">
                     {agency.name}
                   </h1>
                   {agency.verified && (
@@ -277,7 +277,7 @@ export function AgencyProfile({
         </section>
 
         {practical.length > 0 && (
-          <section aria-labelledby="agency-practical" className="mt-6 rounded-3xl border border-slate-200/90 bg-white p-5 sm:p-7">
+          <section aria-labelledby="agency-practical" className="mt-6 rounded-3xl border border-slate-200/90 bg-white p-5 max-lg:order-3 sm:p-6">
             <h2 id="agency-practical" className="text-lg font-extrabold text-ink">
               {p.practical}
             </h2>
@@ -297,10 +297,10 @@ export function AgencyProfile({
           </section>
         )}
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="mt-6 grid gap-6 max-lg:order-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           {/* À propos : uniquement si l'agence a rédigé une présentation */}
           {agency.description.trim() && (
-            <section aria-labelledby="agency-about" className="rounded-3xl border border-slate-200/90 bg-white p-5 sm:p-7">
+            <section aria-labelledby="agency-about" className="rounded-3xl border border-slate-200/90 bg-white p-5 sm:p-6">
               <h2 id="agency-about" className="flex items-center gap-2 text-lg font-extrabold text-ink">
                 <Building2 className="h-5 w-5 text-slate-400" aria-hidden="true" />
                 {fmt(p.about, { agency: agency.name })}
@@ -313,7 +313,7 @@ export function AgencyProfile({
           {/* Déroulé de la réservation chez cette agence (remplace la liste d'engagements) */}
           <section
             aria-labelledby="agency-how"
-            className={cn('rounded-3xl border border-slate-200/90 bg-white p-5 sm:p-7', !agency.description.trim() && 'lg:col-span-2')}
+            className={cn('rounded-3xl border border-slate-200/90 bg-white p-5 sm:p-6', !agency.description.trim() && 'lg:col-span-2')}
           >
             <h2 id="agency-how" className="text-lg font-extrabold text-ink">
               {fmt(p.bookWith, { agency: agency.name })}
@@ -348,10 +348,10 @@ export function AgencyProfile({
         </div>
 
         {/* ── Flotte ─────────────────────────────────────────────────── */}
-        <section id="agency-fleet" aria-labelledby={fleetTitleId} className="mt-12 scroll-mt-28">
+        <section id="agency-fleet" aria-labelledby={fleetTitleId} className="mt-8 scroll-mt-28 max-lg:order-2 lg:mt-12">
           <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h2 id={fleetTitleId} className="text-2xl font-extrabold tracking-tight text-ink sm:text-[28px]">
+              <h2 id={fleetTitleId} className="text-h2 text-ink">
                 {fmt(p.fleetTitle, { agency: agency.name })}
               </h2>
               <p className="mt-1 text-sm text-slate-600" aria-live="polite">

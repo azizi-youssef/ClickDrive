@@ -23,6 +23,7 @@ import {
   Sparkles,
   Clock,
   Wallet,
+  HelpCircle,
   type LucideIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -69,6 +70,10 @@ const FOOTER_GRID = 'md:grid-cols-2 md:gap-x-10 lg:grid-cols-[1.3fr_1fr_1fr_1fr]
 
 /** Anneau de focus clavier, visible sur le bleu nuit (rouge 5,1:1) */
 const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-footer-accent';
+
+/** Bouton d'accès rapide (mobile) : icône au-dessus d'un libellé court, 64 px de haut */
+const QUICK_ACTION =
+  'flex min-h-16 w-full flex-col items-center justify-center gap-1.5 rounded-xl px-2 text-center text-[13px] font-semibold leading-tight transition-colors duration-base motion-reduce:transition-none';
 
 /* ====================================================================== */
 /* LIENS ET COLONNES                                                      */
@@ -193,7 +198,14 @@ function FooterColumn({
 /* PIED DE PAGE                                                           */
 /* ====================================================================== */
 
-export function Footer({ catalog = null }: { catalog?: FooterCatalog | null }) {
+export function Footer({
+  catalog = null,
+  showTrust = true,
+}: {
+  catalog?: FooterCatalog | null;
+  /** Bandeau d'engagements : masqué sur l'accueil, qui a déjà le sien sous le héro (pas de doublon) */
+  showTrust?: boolean;
+}) {
   const currentYear = new Date().getFullYear();
   const { t, locale, fmt } = useTranslation();
   // Textes dans la langue de la page seulement (espace de noms chargé sur toutes les pages)
@@ -228,30 +240,66 @@ export function Footer({ catalog = null }: { catalog?: FooterCatalog | null }) {
         className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-footer-accent/70 to-transparent"
       />
 
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="page-container">
         {/* ============================================================ */}
         {/* 1. ENGAGEMENTS                                               */}
         {/* ============================================================ */}
         {/* Mobile et tablette : trois engagements côte à côte (icône + titre) ; détail et icône à côté du texte à partir de 1024 px */}
-        <section aria-label={strings.trustAria} className="border-b border-white/8 py-6 lg:py-8">
-          <ul className="grid grid-cols-3 gap-4 sm:gap-0">
-            {trustItems.map(({ icon: Icon, title, desc }) => (
-              <li
-                key={title}
-                className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3 sm:border-s sm:border-white/8 sm:px-5 sm:first:border-s-0 sm:first:ps-0 lg:items-start lg:gap-4 lg:px-8"
-              >
-                <span
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-footer-accent ring-1 ring-white/12"
-                  aria-hidden="true"
+        {showTrust && (
+          <section aria-label={strings.trustAria} className="border-b border-white/8 py-6 lg:py-8">
+            <ul className="grid grid-cols-3 gap-4 sm:gap-0">
+              {trustItems.map(({ icon: Icon, title, desc }) => (
+                <li
+                  key={title}
+                  className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3 sm:border-s sm:border-white/8 sm:px-5 sm:first:border-s-0 sm:first:ps-0 lg:items-start lg:gap-4 lg:px-8"
                 >
-                  <Icon className="h-5 w-5" strokeWidth={1.75} />
-                </span>
-                <div className="min-w-0">
-                  <h3 className="text-[13px] font-semibold leading-snug text-balance text-white sm:text-sm lg:text-[15px]">{title}</h3>
-                  <p className="mt-1 hidden text-[13.5px] leading-relaxed text-slate-400 lg:block">{desc}</p>
-                </div>
-              </li>
-            ))}
+                  <span
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-footer-accent ring-1 ring-white/12"
+                    aria-hidden="true"
+                  >
+                    <Icon className="h-5 w-5" strokeWidth={1.75} />
+                  </span>
+                  <div className="min-w-0">
+                    <h3 className="text-[13px] font-semibold leading-snug text-balance text-white sm:text-sm lg:text-[15px]">{title}</h3>
+                    <p className="mt-1 hidden text-[13.5px] leading-relaxed text-slate-400 lg:block">{desc}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {/* ============================================================ */}
+        {/* 1 bis. AIDE & CONTACT, accès direct (mobile)                  */}
+        {/* ============================================================ */}
+        {/* Les colonnes sont des accordéons fermés sur mobile : l'aide et le contact restent à un toucher, sans rien
+            déplier. Le détail (e-mail, horaires) est dans la colonne « Aide & Contact ». Masqué dès 768 px, où la
+            colonne est toujours visible. */}
+        <section aria-label={strings.colHelp} className="pb-3 pt-6 md:hidden">
+          <ul className="grid grid-cols-3 gap-2.5">
+            <li>
+              <a
+                href={platformWhatsAppUrl(strings.whatsappMessage)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={cn(QUICK_ACTION, 'bg-whatsapp text-footer hover:bg-whatsapp-hover', FOCUS_RING)}
+              >
+                <MessageCircle className="h-5 w-5" aria-hidden="true" />
+                WhatsApp
+              </a>
+            </li>
+            <li>
+              <Link href="/faq" className={cn(QUICK_ACTION, 'border border-white/15 text-white hover:bg-white/5', FOCUS_RING)}>
+                <HelpCircle className="h-5 w-5 text-slate-300" aria-hidden="true" />
+                {strings.quickHelp}
+              </Link>
+            </li>
+            <li>
+              <Link href="/contact" className={cn(QUICK_ACTION, 'border border-white/15 text-white hover:bg-white/5', FOCUS_RING)}>
+                <Mail className="h-5 w-5 text-slate-300" aria-hidden="true" />
+                {strings.quickContact}
+              </Link>
+            </li>
           </ul>
         </section>
 
