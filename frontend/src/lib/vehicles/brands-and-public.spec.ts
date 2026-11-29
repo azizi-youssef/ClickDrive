@@ -20,6 +20,25 @@ describe('normalizeBrand', () => {
     expect(normalizeBrand(input)).toBe(expected);
   });
 
+  // Marques demandées : chacune est reconnue quelle que soit la casse ou l'accent saisi par l'agence
+  it.each([
+    ['citroën', 'Citroen'],
+    ['SEAT', 'Seat'],
+    ['porsche', 'Porsche'],
+    ['NISSAN', 'Nissan'],
+    ['audi', 'Audi'],
+    ['Bmw', 'BMW'],
+    ['KIA', 'Kia'],
+    ['tesla', 'Tesla'],
+    ['CUPRA', 'Cupra'],
+    ['ford', 'Ford'],
+    ['CHEVROLET', 'Chevrolet'],
+    ['jeep', 'Jeep'],
+    ['byd', 'BYD'],
+  ])('marque demandée « %s » → « %s »', (input, expected) => {
+    expect(normalizeBrand(input)).toBe(expected);
+  });
+
   it('marque inconnue : conservée, majuscule initiale, capitales ramenées', () => {
     expect(normalizeBrand('lynk & co')).toBe('Lynk & co');
     expect(normalizeBrand('GREATWALL')).toBe('Greatwall');

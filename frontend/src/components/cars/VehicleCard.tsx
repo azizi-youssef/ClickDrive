@@ -39,6 +39,11 @@ interface VehicleCardProps {
   vehicle: Vehicle;
   priority?: boolean;
   availabilityChecked?: boolean;
+  /**
+   * Disponibilité vérifiée pour la période choisie (accueil, listes) : pastille « Disponible / Indisponible pour ces
+   * dates » avant même d'ouvrir la fiche. Absent : aucune vérification, aucune pastille de ce type.
+   */
+  datesAvailability?: 'available' | 'unavailable';
   onFavorite?: (id: string) => void;
   isFavorite?: boolean;
   /** Nombre de jours sélectionnés dans la barre de dates (pour afficher le prix total) */
@@ -361,6 +366,7 @@ function VehicleCardComponent({
   vehicle,
   priority = false,
   availabilityChecked = false,
+  datesAvailability,
   onFavorite,
   isFavorite: externalFavorite,
   selectedDays,
@@ -377,7 +383,11 @@ function VehicleCardComponent({
   const isFavorite = externalFavorite ?? favoriteIds.includes(vehicle.id);
 
   const images = vehicle.images ?? [];
-  const { isBookable, style: status, labelKey } = resolveStatus(vehicle.status, availabilityChecked);
+  const { isBookable, style: status, labelKey } = resolveStatus(vehicle.status, availabilityChecked || datesAvailability === 'available');
+  // Indisponible sur la période choisie : pastille propre à ces dates (le véhicule peut rester louable à d'autres dates)
+  const unavailableOnDates = datesAvailability === 'unavailable';
+  const pillStyle = unavailableOnDates ? STATUS_STYLES.reserved : status;
+  const pillLabel = unavailableOnDates ? card.unavailableOnDates : card[labelKey];
   const agency = vehicle.agency;
   const reviewCount = agency?.review_count ?? 0;
   const agencyRating = typeof agency?.rating === 'number' ? agency.rating : null;
@@ -406,7 +416,7 @@ function VehicleCardComponent({
   // Statut affiché seulement quand il informe : « Libre à vos dates » (recherche datée) ou une
   // indisponibilité. « Disponible aujourd'hui » sur chaque carte n'apprenait rien : l'absence de
   // pastille vaut disponibilité, et les exceptions (réservée, louée…) ressortent.
-  const showStatus = availabilityChecked || !isBookable;
+  const showStatus = availabilityChecked || datesAvailability !== undefined || !isBookable;
 
   // Retour visuel de l'ajout aux favoris : le cœur se gonfle une fois, seulement après un clic
   // (pas au chargement d'une liste où des véhicules sont déjà favoris)
@@ -461,11 +471,11 @@ function VehicleCardComponent({
             className={cn(
               // Fond opaque à 95 % : le flou d'arrière-plan n'y changeait rien et coûtait un calque GPU par carte
               'absolute start-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold shadow-sm transition-colors duration-fast',
-              status.text
+              pillStyle.text
             )}
           >
-            <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', status.dot)} aria-hidden="true" />
-            {card[labelKey]}
+            <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', pillStyle.dot)} aria-hidden="true" />
+            {pillLabel}
           </span>
         )}
 

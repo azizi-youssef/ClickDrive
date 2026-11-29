@@ -48,6 +48,15 @@ export interface AvailabilityFacts {
   unavailability: DateRange[];
 }
 
+/** Véhicule publié, non archivé, d'une agence active, en flotte compatible avec une location future */
+export function isVehicleRentable(facts: Pick<AvailabilityFacts, 'vehicle' | 'agency'>): boolean {
+  const { vehicle, agency } = facts;
+  if (!vehicle || !agency) return false;
+  if (!vehicle.published || vehicle.archived_at) return false;
+  if (agency.status !== 'ACTIVE' || agency.archived_at) return false;
+  return RENTABLE_VEHICLE_STATUSES.has(String(vehicle.status));
+}
+
 /**
  * Évalue la disponibilité à partir de faits déjà chargés (fonction pure, testée).
  * Utilisée seulement quand la fonction SQL est indisponible ; même résultat attendu.
@@ -57,11 +66,7 @@ export function evaluateAvailability(
   period: { startDate: string; endDate: string },
   today: string
 ): Exclude<AvailabilityStatus, 'UNKNOWN'> {
-  const { vehicle, agency } = facts;
-  if (!vehicle || !agency) return 'UNAVAILABLE';
-  if (!vehicle.published || vehicle.archived_at) return 'UNAVAILABLE';
-  if (agency.status !== 'ACTIVE' || agency.archived_at) return 'UNAVAILABLE';
-  if (!RENTABLE_VEHICLE_STATUSES.has(String(vehicle.status))) return 'UNAVAILABLE';
+  if (!isVehicleRentable(facts)) return 'UNAVAILABLE';
 
   const requested = { start_date: period.startDate, end_date: period.endDate };
   const blocking = new Set<string>(BLOCKING_BOOKING_STATUSES);

@@ -18,6 +18,8 @@ import { MeetingPointBadge } from './MeetingPointBadge';
 import { addDateDays, formatLocalDate, isValidDateOnly } from '@/lib/utils/date-only';
 import { notifyRealtimeChange } from '@/lib/supabase/realtime';
 import { isMotorcycle } from '@/lib/vehicles/kind';
+import { RentalCalendar, RentalDateButton, type CalendarMode } from './RentalCalendar';
+import { useUnavailableRanges } from './useUnavailableRanges';
 import { useModalDialog } from '@/lib/a11y/useModalDialog';
 import { rememberRecentRequest } from '@/lib/bookings/recent-requests';
 import {
@@ -245,6 +247,21 @@ export function BookingRequestModal({
   // Étape 2 : Location
   const [startDate, setStartDate] = useState(requestedStartDate);
   const [endDate, setEndDate] = useState(requestedEndDate);
+  // Calendrier partagé par les deux dates : les jours déjà réservés y sont grisés et non sélectionnables
+  const unavailable = useUnavailableRanges(vehicle.id, today);
+  const reloadUnavailable = unavailable.reload;
+  const [calendar, setCalendar] = useState<{ mode: CalendarMode; nonce: number } | null>(null);
+  const calendarId = `${uid}-calendar`;
+  const openCalendar = (mode: CalendarMode) => {
+    reloadUnavailable();
+    setCalendar((previous) => ({ mode, nonce: (previous?.nonce ?? 0) + 1 }));
+  };
+  const closeCalendar = (focusId?: string) => {
+    setCalendar(null);
+    if (focusId) window.requestAnimationFrame(() => document.getElementById(focusId)?.focus());
+  };
+  const toggleCalendar = (mode: CalendarMode) =>
+    calendar?.mode === mode ? closeCalendar(`${uid}-${mode === 'start' ? 'startDate' : 'endDate'}`) : openCalendar(mode);
   const [pickupTime, setPickupTime] = useState(defaultPickupTime || '10:00');
   const [dropoffTime, setDropoffTime] = useState(defaultDropoffTime || '10:00');
   const [deliveryType, setDeliveryType] = useState<DeliveryType>(() => deliveryTypeFor(initialPickup));
@@ -745,14 +762,16 @@ export function BookingRequestModal({
                       </legend>
                       <div className="grid grid-cols-[minmax(0,1fr)_108px] gap-2">
                         <Field id={`${uid}-startDate`} label={m.date} required error={errors.startDate}>
-                          <input id={`${uid}-startDate`} type="date" min={today} value={startDate}
-                            onChange={(e) => {
-                              const nextStart = e.target.value;
-                              setStartDate(nextStart);
-                              clearError('startDate');
-                              if (isValidDateOnly(nextStart) && endDate <= nextStart) setEndDate(addDateDays(nextStart, 1));
-                            }}
-                            className={inputClass} {...invalid('startDate')} />
+                          <RentalDateButton
+                            id={`${uid}-startDate`}
+                            label={`${m.pickup}, ${m.date}`}
+                            value={startDate}
+                            expanded={calendar?.mode === 'start'}
+                            controls={calendar ? calendarId : undefined}
+                            invalid={Boolean(errors.startDate)}
+                            describedBy={errors.startDate ? `${uid}-startDate-error` : undefined}
+                            onClick={() => toggleCalendar('start')}
+                          />
                         </Field>
                         <Field id={`${uid}-pickupTime`} label={m.time}>
                           <input id={`${uid}-pickupTime`} type="time" step={1800} value={pickupTime}
@@ -769,9 +788,16 @@ export function BookingRequestModal({
                       </legend>
                       <div className="grid grid-cols-[minmax(0,1fr)_108px] gap-2">
                         <Field id={`${uid}-endDate`} label={m.date} required error={errors.endDate}>
-                          <input id={`${uid}-endDate`} type="date" min={isValidDateOnly(startDate) ? addDateDays(startDate, 1) : today} value={endDate}
-                            onChange={(e) => { setEndDate(e.target.value); clearError('endDate'); }}
-                            className={inputClass} {...invalid('endDate')} />
+                          <RentalDateButton
+                            id={`${uid}-endDate`}
+                            label={`${m.dropoff}, ${m.date}`}
+                            value={endDate}
+                            expanded={calendar?.mode === 'end'}
+                            controls={calendar ? calendarId : undefined}
+                            invalid={Boolean(errors.endDate)}
+                            describedBy={errors.endDate ? `${uid}-endDate-error` : undefined}
+                            onClick={() => toggleCalendar('end')}
+                          />
                         </Field>
                         <Field id={`${uid}-dropoffTime`} label={m.time}>
                           <input id={`${uid}-dropoffTime`} type="time" step={1800} value={dropoffTime}
@@ -780,6 +806,30 @@ export function BookingRequestModal({
                       </div>
                     </fieldset>
                   </div>
+
+                  {calendar && (
+                    <RentalCalendar
+                      key={calendar.nonce}
+                      id={calendarId}
+                      mode={calendar.mode}
+                      startDate={startDate}
+                      endDate={endDate}
+                      today={today}
+                      windowEnd={unavailable.windowEnd}
+                      ranges={unavailable.ranges}
+                      status={unavailable.status}
+                      className="mx-auto w-full max-w-sm"
+                      onSelect={(period, finished) => {
+                        setStartDate(period.startDate);
+                        setEndDate(period.endDate);
+                        clearError('startDate');
+                        clearError('endDate');
+                        if (finished) closeCalendar(`${uid}-endDate`);
+                      }}
+                      onClose={() => closeCalendar(`${uid}-${calendar.mode === 'start' ? 'startDate' : 'endDate'}`)}
+                      onRetry={unavailable.reload}
+                    />
+                  )}
 
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-ink px-4 py-3 text-sm text-white" aria-live="polite">
                     <CalendarDays className="h-4 w-4 text-accent-on-dark" aria-hidden="true" />

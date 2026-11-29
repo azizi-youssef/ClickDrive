@@ -2,12 +2,13 @@
 import '@/tests/setup/dom';
 import { render, screen, waitFor, within } from '@/tests/setup/render';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import { BookingCard } from './BookingCard';
 import { testVehicle } from '@/tests/fixtures/vehicle';
 import { LanguageProvider } from '@/lib/i18n/LanguageContext';
 import { getMessages } from '@/lib/i18n/messages';
+import { formatDate } from '@/lib/i18n/format';
 import type { Agency } from '@/types';
 
 type FetchResult = { status: number; body: unknown } | Error;
@@ -21,11 +22,33 @@ const unknownResponse: FetchResult = {
   body: { success: false, error: 'Disponibilité non vérifiable.', data: { status: 'UNKNOWN' } },
 };
 
-let fetchMock: ReturnType<typeof vi.fn>;
+let fetchMock: Mock<(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>>;
+
+type BookedRange = { start: string; end: string };
+/** Jours déjà réservés renvoyés par /unavailable-dates (aucun par défaut) ; `null` : la route échoue (503) */
+let bookedRanges: BookedRange[] | null = [];
+
+function bookedDaysResponse(): Response {
+  if (bookedRanges === null) {
+    return new Response(JSON.stringify({ success: false, error: 'Indisponible.', data: { status: 'UNKNOWN' } }), { status: 503 });
+  }
+  return new Response(JSON.stringify({ success: true, data: { from: '', to: '', closed: false, ranges: bookedRanges } }), { status: 200 });
+}
+
+/** Installe fetch : /unavailable-dates est servi à part, le reste passe par `availability` (seul compté par les tests) */
+function stubFetch(availability: (input: RequestInfo | URL) => Promise<Response>) {
+  fetchMock = vi.fn(availability);
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).includes('/unavailable-dates') ? bookedDaysResponse() : fetchMock(input, init)
+    )
+  );
+}
 
 function queueFetch(...results: FetchResult[]) {
   const queue = [...results];
-  fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+  stubFetch(async (input) => {
     const url = String(input);
     if (!url.includes('/availability')) throw new Error(`Requête inattendue : ${url}`);
     const next = queue.length > 1 ? queue.shift()! : queue[0]!;
@@ -35,13 +58,13 @@ function queueFetch(...results: FetchResult[]) {
       headers: { 'Content-Type': 'application/json' },
     });
   });
-  vi.stubGlobal('fetch', fetchMock);
 }
 
 const bookButton = () => screen.getAllByRole('button').find((b) => b.getAttribute('type') === 'submit')!;
 
 beforeEach(() => {
   vi.useRealTimers();
+  bookedRanges = [];
 });
 
 afterEach(() => {
@@ -101,21 +124,82 @@ describe('BookingCard — disponibilité en trois états (fail-closed)', () => {
     expect(bookButton()).toHaveAttribute('aria-disabled', 'true');
   });
 
-  it('dates incohérentes : erreur annoncée, aucune vérification envoyée', async () => {
+  it('le calendrier ne laisse choisir qu’un retour postérieur au départ, et revérifie la disponibilité', async () => {
     const user = userEvent.setup();
     queueFetch(availabilityResponse('AVAILABLE'));
     render(<BookingCard vehicle={testVehicle()} />);
     await screen.findByText('Disponible pour ces dates');
     const callsBefore = fetchMock.mock.calls.length;
 
-    const start = screen.getByLabelText(/Départ|Date de départ|Prise en charge/i, { selector: 'input' });
-    const end = screen.getAllByLabelText(/Retour|Date de retour|Restitution/i, { selector: 'input[type="date"]' })[0]!;
-    await user.clear(end);
-    await user.type(end, (start as HTMLInputElement).value);
+    await user.click(screen.getByRole('button', { name: /^Retour,/ }));
+    const grid = await screen.findByRole('grid');
+    // Le calendrier s'ouvre sur le mois du retour actuel ; on choisit le premier jour libre qui le suit
+    const endDay = grid.querySelector<HTMLButtonElement>('button[aria-label*="date de retour"]')!;
+    expect(endDay).toBeInTheDocument();
+    const target = [...grid.querySelectorAll<HTMLButtonElement>('button[data-state="free"]')].find(
+      (day) => day.dataset.date! > endDay.dataset.date!
+    )!;
+    await user.click(target);
 
-    expect(await screen.findByText('La date de retour doit être postérieure à la date de départ.')).toBeInTheDocument();
-    expect(end).toHaveAttribute('aria-invalid', 'true');
+    // Calendrier refermé, nouvelle vérification envoyée pour la nouvelle période
+    await waitFor(() => expect(screen.queryByRole('grid')).not.toBeInTheDocument());
+    await waitFor(() => expect(fetchMock.mock.calls.length).toBeGreaterThan(callsBefore));
+    expect(String(fetchMock.mock.calls.at(-1)![0])).toContain(`endDate=${target.dataset.date}`);
+  });
+
+  it('jours déjà réservés : grisés dans le calendrier et impossibles à choisir', async () => {
+    const user = userEvent.setup();
+    const iso = (days: number) => {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+    // Occupé du jour +6 au jour +8 ; période par défaut : aujourd'hui → +3
+    bookedRanges = [{ start: iso(6), end: iso(8) }];
+    queueFetch(availabilityResponse('AVAILABLE'));
+    render(<BookingCard vehicle={testVehicle()} />);
+    await screen.findByText('Disponible pour ces dates');
+    const callsBefore = fetchMock.mock.calls.length;
+
+    await user.click(screen.getByRole('button', { name: /^Retour,/ }));
+    const grid = await screen.findByRole('grid');
+    const day = (offset: number) => grid.querySelector<HTMLButtonElement>(`button[data-date="${iso(offset)}"]`);
+    await waitFor(() => expect(grid.querySelectorAll('button[data-state="booked"]').length).toBeGreaterThan(0));
+
+    // Les jours réservés visibles dans le mois affiché : annoncés, non cliquables
+    for (const offset of [6, 7, 8]) {
+      const cell = day(offset);
+      // Fin de mois : le jour peut être dans le mois suivant, hors de la grille affichée
+      if (!cell) continue;
+      expect(cell).toHaveAttribute('data-state', 'booked');
+      expect(cell).toHaveAttribute('aria-disabled', 'true');
+      expect(cell.getAttribute('aria-label')).toMatch(/déjà réservé/);
+      await user.click(cell);
+    }
+    // Un retour au-delà de la réservation franchirait des jours réservés : grisé aussi
+    const beyond = day(10);
+    if (beyond) {
+      expect(beyond).toHaveAttribute('data-state', 'afterBooked');
+      await user.click(beyond);
+    }
+    // Rien n'a changé : calendrier ouvert, aucune nouvelle vérification de disponibilité
+    expect(screen.getByRole('grid')).toBeInTheDocument();
     expect(fetchMock.mock.calls.length).toBe(callsBefore);
+  });
+
+  it('jours réservés non chargés : le calendrier reste utilisable, avec un avertissement et un nouvel essai', async () => {
+    const user = userEvent.setup();
+    bookedRanges = null;
+    queueFetch(availabilityResponse('AVAILABLE'));
+    render(<BookingCard vehicle={testVehicle()} />);
+    await screen.findByText('Disponible pour ces dates');
+
+    await user.click(screen.getByRole('button', { name: /^Départ,/ }));
+    expect(await screen.findByText(/Les jours déjà réservés n’ont pas pu être chargés/)).toBeInTheDocument();
+    expect(screen.getByRole('grid')).toBeInTheDocument();
+    bookedRanges = [];
+    await user.click(screen.getByRole('button', { name: 'Réessayer' }));
+    await waitFor(() => expect(screen.queryByText(/n’ont pas pu être chargés/)).not.toBeInTheDocument());
   });
 });
 
@@ -123,14 +207,11 @@ describe('BookingCard — rafraîchissement en arrière-plan', () => {
   it('retour sur l’onglet : l’état connu reste affiché pendant la vérification (bouton actif)', async () => {
     let release: () => void = () => undefined;
     let calls = 0;
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => {
-        calls += 1;
-        if (calls > 1) await new Promise<void>((resolve) => (release = resolve));
-        return new Response(JSON.stringify({ success: true, data: { status: 'AVAILABLE' } }), { status: 200 });
-      })
-    );
+    stubFetch(async () => {
+      calls += 1;
+      if (calls > 1) await new Promise<void>((resolve) => (release = resolve));
+      return new Response(JSON.stringify({ success: true, data: { status: 'AVAILABLE' } }), { status: 200 });
+    });
     render(<BookingCard vehicle={testVehicle()} />);
     await screen.findByText('Disponible pour ces dates');
 
@@ -145,14 +226,11 @@ describe('BookingCard — rafraîchissement en arrière-plan', () => {
 
   it('un rafraîchissement en échec repasse en « non vérifiée » (fail-closed)', async () => {
     let calls = 0;
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => {
-        calls += 1;
-        if (calls > 1) throw new TypeError('Failed to fetch');
-        return new Response(JSON.stringify({ success: true, data: { status: 'AVAILABLE' } }), { status: 200 });
-      })
-    );
+    stubFetch(async () => {
+      calls += 1;
+      if (calls > 1) throw new TypeError('Failed to fetch');
+      return new Response(JSON.stringify({ success: true, data: { status: 'AVAILABLE' } }), { status: 200 });
+    });
     render(<BookingCard vehicle={testVehicle()} />);
     await screen.findByText('Disponible pour ces dates');
 
@@ -212,7 +290,10 @@ describe('BookingCard — dates reprises de la recherche', () => {
     date.setDate(date.getDate() + days);
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
   };
-  const dateInputs = () => screen.getAllByDisplayValue(/^\d{4}-\d{2}-\d{2}$/) as HTMLInputElement[];
+  // Les dates affichées sont lues dans le nom accessible des deux boutons : « Départ, samedi 12 juillet 2026 »
+  const shownDates = () =>
+    ['Départ', 'Retour'].map((label) => screen.getByRole('button', { name: new RegExp(`^${label},`) }).getAttribute('aria-label'));
+  const longDate = (value: string) => formatDate(value, 'fr', 'long');
 
   it('période à venir : dates affichées et vérifiées telles quelles', async () => {
     queueFetch(availabilityResponse('AVAILABLE'));
@@ -220,7 +301,7 @@ describe('BookingCard — dates reprises de la recherche', () => {
     render(<BookingCard vehicle={testVehicle()} requestedPeriod={period} />);
 
     await screen.findByText('Disponible pour ces dates');
-    expect(dateInputs().map((input) => input.value)).toEqual([period.startDate, period.endDate]);
+    expect(shownDates()).toEqual([`Départ, ${longDate(period.startDate)}`, `Retour, ${longDate(period.endDate)}`]);
     expect(fetchMock).toHaveBeenCalledWith(
       `/api/vehicles/11111111-1111-4111-8111-111111111111/availability?startDate=${period.startDate}&endDate=${period.endDate}`,
       { cache: 'no-store' }
@@ -232,7 +313,7 @@ describe('BookingCard — dates reprises de la recherche', () => {
     render(<BookingCard vehicle={testVehicle()} requestedPeriod={{ startDate: inDays(-5), endDate: inDays(-2) }} />);
 
     await screen.findByText('Disponible pour ces dates');
-    expect(dateInputs().map((input) => input.value)).toEqual([inDays(0), inDays(3)]);
+    expect(shownDates()).toEqual([`Départ, ${longDate(inDays(0))}`, `Retour, ${longDate(inDays(3))}`]);
   });
 });
 

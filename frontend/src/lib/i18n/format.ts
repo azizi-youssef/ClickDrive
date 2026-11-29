@@ -67,6 +67,10 @@ const DATE_STYLES = {
   dayMonth: { day: 'numeric', month: 'short' },
   /** sam. 12 juil. */
   weekdayDayMonth: { weekday: 'short', day: 'numeric', month: 'short' },
+  /** juillet 2026 (en-tête de calendrier) */
+  monthYear: { month: 'long', year: 'numeric' },
+  /** sam. (en-tête de colonne de calendrier) */
+  weekdayShort: { weekday: 'short' },
   /** 12 juil. 2026, 14:30 */
   dateTime: { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' },
 } satisfies Record<string, Intl.DateTimeFormatOptions>;

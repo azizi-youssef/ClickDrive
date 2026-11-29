@@ -8,6 +8,7 @@ import { VehicleCard } from '@/components/cars/VehicleCard';
 import { useRealtimeRefresh } from '@/lib/supabase/realtime';
 import type { Vehicle } from '@/types';
 import { isMotorcycle } from '@/lib/vehicles/kind';
+import { useVehiclesAvailability } from '@/lib/hooks/useVehiclesAvailability';
 import { useTranslation } from '@/lib/i18n/LanguageContext';
 import { formatNumber } from '@/lib/i18n/format';
 import { categoryLabel, locationLabel } from '@/lib/i18n/labels';
@@ -142,6 +143,15 @@ export function HomeClient({
     return categoryMatch && budgetMatch;
   });
   const visibleVehicles = featuredVehicles.slice(0, FEATURED_LIMIT);
+  // Disponibilité des cartes affichées sur les dates de la barre de recherche (par défaut comprises : ce sont
+  // les dates dont le total figure sur les cartes). Une requête légère, identifiants et booléens, mise en cache
+  // 30 s côté réseau : les visiteurs d'un même jour partagent la réponse.
+  const datesAvailability = useVehiclesAvailability(
+    [...visibleVehicles, ...featuredMotos].map((vehicle) => vehicle.id),
+    period
+  );
+  const availabilityOn = (id: string): 'available' | 'unavailable' | undefined =>
+    datesAvailability && id in datesAvailability ? (datesAvailability[id] ? 'available' : 'unavailable') : undefined;
   const overflowsDesktop = featuredVehicles.length > FEATURED_LIMIT;
   const overflowsMobile = featuredVehicles.length > MOBILE_FEATURED_LIMIT;
   // Lien « voir tout » : catégorie réelle et dates reprises (le catalogue ne lit ni boîte, ni places, ni budget dans l'URL)
@@ -457,6 +467,7 @@ export function HomeClient({
                   priority={index < 3}
                   selectedDays={selectedDays > 0 ? selectedDays : undefined}
                   period={period ?? undefined}
+                  datesAvailability={availabilityOn(vehicle.id)}
                 />
               ))}
             </div>
@@ -507,6 +518,7 @@ export function HomeClient({
                   vehicle={vehicle}
                   selectedDays={selectedDays > 0 ? selectedDays : undefined}
                   period={period ?? undefined}
+                  datesAvailability={availabilityOn(vehicle.id)}
                 />
               ))}
             </div>

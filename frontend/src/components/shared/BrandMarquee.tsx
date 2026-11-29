@@ -3,15 +3,16 @@
 import React, { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import Link from '@/components/i18n/LocalizedLink';
 import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
-import { BRAND_LOGO_PATHS } from '@/lib/constants/brand-logos';
+import { BRAND_LOGO_PATHS, BRAND_LOGO_SHAPES } from '@/lib/constants/brand-logos';
 import { CATALOG_PATHS } from '@/lib/vehicles/kind';
 import { useTranslation } from '@/lib/i18n/LanguageContext';
 import { cn } from '@/lib/utils';
 
 /*
  * Ordre = demande du marché marocain : les marques produites ou très diffusées localement
- * (Dacia, Renault, Peugeot) d'abord, puis les généralistes, le premium en dernier.
- * Valeurs = libellés du catalogue (utilisés pour le filtre de recherche).
+ * (Dacia, Renault, Peugeot) d'abord, puis les généralistes, les SUV et les électriques, le premium en dernier.
+ * Valeurs = libellés du catalogue (utilisés pour le filtre de recherche). Une marque sans véhicule au
+ * catalogue reste affichée, estompée et annoncée « Bientôt disponible » : jamais un nombre inventé.
  */
 export const FEATURED_BRANDS = [
   'Dacia',
@@ -22,8 +23,19 @@ export const FEATURED_BRANDS = [
   'Hyundai',
   'Kia',
   'Citroen',
+  'Nissan',
+  'Ford',
+  'Seat',
+  'Cupra',
+  'Chevrolet',
+  'Jeep',
+  'BYD',
+  'Tesla',
   'Mercedes-Benz',
+  'Audi',
+  'BMW',
   'Land Rover',
+  'Porsche',
 ] as const;
 
 /*
@@ -51,7 +63,7 @@ const DISPLAY_NAMES: Record<string, string> = {
 };
 
 /*
- * Marques sans tracé libre de droits : badge typographique (nom de la marque dans un cartouche),
+ * Marques sans tracé disponible : badge typographique (nom de la marque dans un cartouche),
  * jamais une imitation de leur logo.
  */
 const WORDMARK_BADGES: Record<string, { text: string; viewWidth: number; fontSize: number; textLength: number }> = {
@@ -76,6 +88,18 @@ const LOGO_SCALE: Record<string, number> = {
   Citroen: 0.95,
   'Mercedes-Benz': 0.9,
   'Land Rover': 1,
+  // Voitures ajoutées : logos Simple Icons (Audi, Nissan, Ford, Seat, Chevrolet, Jeep, Tesla, Porsche), Cupra et BYD
+  // (Wikimedia Commons) ; échelle selon la forme (logos larges ou fins agrandis, emblèmes pleins réduits)
+  Audi: 1.25,
+  Nissan: 1,
+  Ford: 1.25,
+  Seat: 0.85,
+  Chevrolet: 1.2,
+  Jeep: 1.3,
+  Tesla: 1,
+  Cupra: 1.1,
+  BYD: 1.3,
+  Porsche: 1,
   // Motos
   Yamaha: 0.95,
   Honda: 1,
@@ -92,7 +116,9 @@ const LOGO_SCALE: Record<string, number> = {
  * Couleurs officielles des logos (Simple Icons v16.36.0, données CC0, champ « hex »).
  * Renault, Peugeot et Kia : logos officiels actuels monochromes (l'ancien jaune Renault #FFCC33 serait
  * illisible sur fond blanc). Hors Simple Icons : Mercedes-Benz (noir de marque), Land Rover (vert de marque),
- * Kawasaki (« Kawasaki Green ») ; SYM sans source fiable → anthracite neutre.
+ * Kawasaki (« Kawasaki Green »), BYD (rouge du fichier Wikimedia du logo) ; SYM sans source fiable → anthracite neutre.
+ * Cupra : aucune valeur officielle publiée (marque en « Cup Copper »), cuivre #B87333 relevé sur une palette tierce,
+ * à remplacer si Cupra fournit sa charte. Jeep reste noir (logo officiel monochrome).
  */
 const BRAND_COLORS: Record<string, string> = {
   Dacia: '#646B52',
@@ -105,6 +131,17 @@ const BRAND_COLORS: Record<string, string> = {
   Citroen: '#DA291C',
   'Mercedes-Benz': '#1F1F1F',
   'Land Rover': '#005A2B',
+  // Voitures ajoutées
+  Audi: '#BB0A30',
+  Nissan: '#C3002F',
+  Ford: '#00274E',
+  Seat: '#33302E',
+  Chevrolet: '#CD9834',
+  Jeep: '#000000',
+  Tesla: '#CC0000',
+  Porsche: '#B12B28',
+  BYD: '#D70C19',
+  Cupra: '#B87333',
   // Motos
   Yamaha: '#E60012',
   Honda: '#E40521',
@@ -172,6 +209,15 @@ export function BrandLogo({ brand, className }: { brand: string; className?: str
       </svg>
     );
   }
+  const shape = BRAND_LOGO_SHAPES[brand];
+  if (shape) {
+    // Logo à viewBox propre (Cupra, BYD) : mêmes proportions que l'original, centré dans la boîte
+    return (
+      <svg viewBox={shape.viewBox} aria-hidden="true" className={className} style={scale}>
+        <path d={shape.d} fill="currentColor" />
+      </svg>
+    );
+  }
   const path = BRAND_LOGO_PATHS[brand];
   if (!path) return null;
   return (
@@ -228,7 +274,7 @@ function BrandCard({
           'group-hover/card:scale-[1.06] group-focus-visible/card:scale-[1.06]',
           'motion-reduce:transition-none motion-reduce:group-hover/card:scale-100 motion-reduce:group-focus-visible/card:scale-100',
           // Marque sans véhicule : couleurs officielles conservées, légèrement estompées (pleines au survol)
-          unavailable && 'opacity-55 group-hover/card:opacity-100 group-focus-visible/card:opacity-100'
+          unavailable && 'opacity-80 group-hover/card:opacity-100 group-focus-visible/card:opacity-100'
         )}
         style={{ color: BRAND_COLORS[brand] ?? '#17191D' }}
         aria-hidden="true"

@@ -69,7 +69,8 @@ const fr = {
   card: {
     available: 'Disponible',
     availableToday: 'Disponible aujourd’hui',
-    freeOnDates: 'Libre à vos dates',
+    freeOnDates: 'Disponible pour ces dates',
+    unavailableOnDates: 'Indisponible pour ces dates',
     reserved: 'Réservé',
     rented: 'En location',
     maintenance: 'Maintenance',
@@ -168,7 +169,8 @@ export const vehicle: Record<Locale, VehicleMessages> = {
     card: {
       available: 'Available',
       availableToday: 'Available today',
-      freeOnDates: 'Free on your dates',
+      freeOnDates: 'Available for these dates',
+      unavailableOnDates: 'Unavailable for these dates',
       reserved: 'Reserved',
       rented: 'On rental',
       maintenance: 'Maintenance',
@@ -261,7 +263,8 @@ export const vehicle: Record<Locale, VehicleMessages> = {
     card: {
       available: 'Disponible',
       availableToday: 'Disponible hoy',
-      freeOnDates: 'Libre en tus fechas',
+      freeOnDates: 'Disponible en esas fechas',
+      unavailableOnDates: 'No disponible en esas fechas',
       reserved: 'Reservado',
       rented: 'Alquilado',
       maintenance: 'Mantenimiento',
@@ -360,7 +363,8 @@ export const vehicle: Record<Locale, VehicleMessages> = {
     card: {
       available: 'Verfügbar',
       availableToday: 'Heute verfügbar',
-      freeOnDates: 'An Ihren Daten frei',
+      freeOnDates: 'Für diese Daten verfügbar',
+      unavailableOnDates: 'Für diese Daten nicht verfügbar',
       reserved: 'Reserviert',
       rented: 'Vermietet',
       maintenance: 'Wartung',
@@ -459,7 +463,8 @@ export const vehicle: Record<Locale, VehicleMessages> = {
     card: {
       available: 'Beschikbaar',
       availableToday: 'Vandaag beschikbaar',
-      freeOnDates: 'Vrij op jouw data',
+      freeOnDates: 'Beschikbaar op deze data',
+      unavailableOnDates: 'Niet beschikbaar op deze data',
       reserved: 'Gereserveerd',
       rented: 'Verhuurd',
       maintenance: 'Onderhoud',
@@ -565,7 +570,8 @@ export const vehicle: Record<Locale, VehicleMessages> = {
     card: {
       available: 'متاحة',
       availableToday: 'متاحة اليوم',
-      freeOnDates: 'متاحة في تواريخك',
+      freeOnDates: 'متاحة في هذه التواريخ',
+      unavailableOnDates: 'غير متاحة في هذه التواريخ',
       reserved: 'محجوزة',
       rented: 'مؤجرة حالياً',
       maintenance: 'في الصيانة',

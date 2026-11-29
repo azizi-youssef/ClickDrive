@@ -10,6 +10,7 @@ import {
   type AvailabilityStatus,
 } from '@/lib/availability/status';
 import { formatLocalDate } from '@/lib/utils/date-only';
+import { buildUnavailableRanges, type DateRangeIso, type DateWindow } from '@/lib/availability/ranges';
 
 const EXPIRY_INTERVAL_MS = 10 * 60_000;
 let lastExpiryAt = 0;
@@ -297,6 +298,103 @@ export class VehiclesService {
     } catch (fallbackError) {
       console.error('[VehiclesService] Availability table checks threw:', fallbackError);
       return 'UNKNOWN';
+    }
+  }
+
+  /**
+   * Disponibilité de plusieurs véhicules sur une période (pastille « disponible / indisponible pour ces dates »
+   * des cartes). Même fonction SQL que la recherche et la fiche (vehicle_availability), accordée à anon : elle ne
+   * renvoie qu'un booléen par véhicule. Null si la lecture est impossible : jamais « disponible » faute de réponse.
+   */
+  async getAvailabilityForVehicles(
+    vehicleIds: string[],
+    startDate: string,
+    endDate: string
+  ): Promise<Record<string, boolean> | null> {
+    if (vehicleIds.length === 0) return {};
+    if (!vehicleIds.every(isUuid)) throw new AvailabilityValidationError();
+    requireSupabase();
+    try {
+      const publicClient = createPublicClient();
+      if (!publicClient) return null;
+      const result: Record<string, boolean> = {};
+      for (let offset = 0; offset < vehicleIds.length; offset += 500) {
+        const { data, error } = await publicClient.rpc('vehicle_availability', {
+          p_vehicle_ids: vehicleIds.slice(offset, offset + 500),
+          p_start_date: startDate,
+          p_end_date: endDate,
+        });
+        if (error || !Array.isArray(data)) {
+          console.warn('[VehiclesService] Batch availability failed:', error?.message ?? 'unexpected response');
+          return null;
+        }
+        for (const row of data as { vehicle_id: string; available: boolean }[]) result[row.vehicle_id] = Boolean(row.available);
+      }
+      return result;
+    } catch (error) {
+      console.warn('[VehiclesService] Batch availability threw:', error);
+      return null;
+    }
+  }
+
+  /**
+   * Jours occupés d'un véhicule sur une fenêtre (réservations bloquantes + blocages de l'agence), pour griser
+   * ces jours dans le calendrier de réservation. Les réservations sont privées : lecture service-role, mais
+   * seules des dates sortent d'ici (aucun identifiant, statut, nom ni montant).
+   * Lecture impossible : UNKNOWN, jamais « aucun jour occupé » faute de réponse.
+   */
+  async getUnavailableRanges(
+    vehicleId: string,
+    window: DateWindow
+  ): Promise<{ status: 'OK'; closed: boolean; ranges: DateRangeIso[] } | { status: 'UNKNOWN' }> {
+    if (!isUuid(vehicleId)) throw new AvailabilityValidationError();
+    requireSupabase();
+
+    const supabase = await optionalServiceRoleClient();
+    if (!supabase) return { status: 'UNKNOWN' };
+    try {
+      const [vehicleRes, bookingsRes, blocksRes] = await Promise.all([
+        supabase
+          .from('vehicles')
+          .select('id, status, published, archived_at, agency:agencies(status, archived_at)')
+          .eq('id', vehicleId)
+          .maybeSingle(),
+        supabase
+          .from('bookings')
+          .select('start_date, end_date, status')
+          .eq('vehicle_id', vehicleId)
+          .in('status', [...BLOCKING_BOOKING_STATUSES])
+          .lte('start_date', window.to)
+          .gte('end_date', window.from),
+        supabase
+          .from('vehicle_unavailability')
+          .select('start_date, end_date')
+          .eq('vehicle_id', vehicleId)
+          .lte('start_date', window.to)
+          .gte('end_date', window.from),
+      ]);
+      if (vehicleRes.error || bookingsRes.error || blocksRes.error) {
+        console.error('[VehiclesService] Unavailable ranges lookup failed:', vehicleRes.error?.message ?? bookingsRes.error?.message ?? blocksRes.error?.message);
+        return { status: 'UNKNOWN' };
+      }
+      const vehicleRow = vehicleRes.data as
+        | { status: string; published: boolean; archived_at: string | null; agency: unknown }
+        | null;
+      const agencyRaw = vehicleRow ? (Array.isArray(vehicleRow.agency) ? vehicleRow.agency[0] : vehicleRow.agency) : null;
+      const { closed, ranges } = buildUnavailableRanges(
+        {
+          vehicle: vehicleRow ? { status: vehicleRow.status, published: vehicleRow.published, archived_at: vehicleRow.archived_at } : null,
+          agency: (agencyRaw as { status: string; archived_at: string | null } | null) ?? null,
+          bookings: (bookingsRes.data ?? []) as { start_date: string; end_date: string; status: string }[],
+          unavailability: (blocksRes.data ?? []) as { start_date: string; end_date: string }[],
+        },
+        window,
+        formatLocalDate(new Date())
+      );
+      return { status: 'OK', closed, ranges };
+    } catch (error) {
+      console.error('[VehiclesService] Unavailable ranges lookup threw:', error);
+      return { status: 'UNKNOWN' };
     }
   }
 

@@ -5,7 +5,7 @@
  */
 export const CANONICAL_BRANDS = [
   // Voitures
-  'Alfa Romeo', 'Audi', 'BMW', 'BYD', 'Chery', 'Citroen', 'Cupra', 'Dacia', 'DS', 'Fiat', 'Ford', 'Geely',
+  'Alfa Romeo', 'Audi', 'BMW', 'BYD', 'Chery', 'Chevrolet', 'Citroen', 'Cupra', 'Dacia', 'DS', 'Fiat', 'Ford', 'Geely',
   'Haval', 'Honda', 'Hyundai', 'Jaguar', 'Jeep', 'Kia', 'Land Rover', 'Lexus', 'Mazda', 'Mercedes-Benz', 'MG',
   'Mini', 'Mitsubishi', 'Nissan', 'Opel', 'Peugeot', 'Porsche', 'Range Rover', 'Renault', 'Seat', 'Skoda',
   'Suzuki', 'Tesla', 'Toyota', 'Volkswagen', 'Volvo',

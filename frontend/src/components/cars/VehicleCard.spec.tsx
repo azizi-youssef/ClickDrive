@@ -204,3 +204,28 @@ describe('VehicleCard — présentation de la promotion', () => {
     expect(container.querySelector('s')).toBeNull();
   });
 });
+
+describe('VehicleCard — disponibilité sur les dates choisies (avant d’ouvrir la fiche)', () => {
+  it('disponible : pastille « Disponible pour ces dates », même texte que la carte de réservation', () => {
+    render(<VehicleCard vehicle={testVehicle({ status: 'AVAILABLE' })} datesAvailability="available" />);
+    expect(screen.getByText('Disponible pour ces dates')).toBeInTheDocument();
+  });
+
+  it('indisponible sur ces dates : pastille « Indisponible pour ces dates », même pour un véhicule louable', () => {
+    render(<VehicleCard vehicle={testVehicle({ status: 'AVAILABLE' })} datesAvailability="unavailable" />);
+    expect(screen.getByText('Indisponible pour ces dates')).toBeInTheDocument();
+    expect(screen.queryByText('Disponible pour ces dates')).not.toBeInTheDocument();
+  });
+
+  it('sans vérification (pas de dates choisies) : aucune pastille de disponibilité sur un véhicule louable', () => {
+    render(<VehicleCard vehicle={testVehicle({ status: 'AVAILABLE' })} />);
+    expect(screen.queryByText(/pour ces dates/)).not.toBeInTheDocument();
+  });
+
+  it('en anglais : « Available for these dates » / « Unavailable for these dates »', () => {
+    const { rerender } = render(<VehicleCard vehicle={testVehicle({ status: 'AVAILABLE' })} datesAvailability="available" />, { locale: 'en' });
+    expect(screen.getByText('Available for these dates')).toBeInTheDocument();
+    rerender(<VehicleCard vehicle={testVehicle({ status: 'AVAILABLE' })} datesAvailability="unavailable" />);
+    expect(screen.getByText('Unavailable for these dates')).toBeInTheDocument();
+  });
+});

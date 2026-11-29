@@ -2,8 +2,62 @@
 import '@/tests/setup/dom';
 import { fireEvent, render, screen, within } from '@/tests/setup/render';
 import { describe, expect, it, vi } from 'vitest';
-import { BrandMarquee, FEATURED_MOTORCYCLE_BRANDS } from './BrandMarquee';
-import { BRAND_LOGO_PATHS } from '@/lib/constants/brand-logos';
+import { BrandMarquee, FEATURED_BRANDS, FEATURED_MOTORCYCLE_BRANDS } from './BrandMarquee';
+import { BRAND_LOGO_PATHS, BRAND_LOGO_SHAPES } from '@/lib/constants/brand-logos';
+
+describe('BrandMarquee — marques de voitures', () => {
+  const REQUESTED = ['Citroen', 'Seat', 'Porsche', 'Nissan', 'Audi', 'BMW', 'Kia', 'Tesla', 'Cupra', 'Ford', 'Chevrolet', 'Jeep', 'BYD'];
+
+  it('les 13 marques demandées figurent dans le carrousel', () => {
+    for (const brand of REQUESTED) expect(FEATURED_BRANDS).toContain(brand);
+  });
+
+  it('chacune mène au catalogue filtré, avec un logo ou un badge, et « Bientôt disponible » sans véhicule', () => {
+    const { container } = render(<BrandMarquee kind="cars" vehicleCounts={{ bmw: 1 }} />);
+    expect(container.querySelectorAll('ul > li')).toHaveLength(FEATURED_BRANDS.length);
+    for (const brand of REQUESTED) {
+      const name = brand === 'Citroen' ? 'Citroën' : brand;
+      const link = container.querySelector<HTMLAnchorElement>(`a[href="/search?brand=${encodeURIComponent(brand)}"]`);
+      expect(link, brand).not.toBeNull();
+      expect(link!.querySelector('svg'), brand).not.toBeNull();
+      expect(link!.getAttribute('aria-label'), brand).toContain(name);
+    }
+    expect(screen.getByRole('link', { name: 'Voir les véhicules BMW — 1 véhicule' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Voir les véhicules Chevrolet — Bientôt disponible' })).toBeInTheDocument();
+  });
+
+  it('vrais logos : Simple Icons (dont Porsche), Wikimedia pour Cupra et BYD ; seul Land Rover garde son ovale typographique', () => {
+    const { container } = render(<BrandMarquee kind="cars" vehicleCounts={{}} />);
+    for (const brand of ['Audi', 'Nissan', 'Ford', 'Seat', 'Chevrolet', 'Jeep', 'Tesla', 'Porsche']) {
+      expect(BRAND_LOGO_PATHS[brand], brand).toMatch(/^[Mm]/);
+    }
+    for (const brand of ['Cupra', 'BYD']) {
+      expect(BRAND_LOGO_PATHS[brand], brand).toBeUndefined();
+      expect(BRAND_LOGO_SHAPES[brand].d, brand).toMatch(/^[Mm]/);
+      expect(BRAND_LOGO_SHAPES[brand].viewBox, brand).toMatch(/^0 0 \d+(\.\d+)? \d+(\.\d+)?$/);
+    }
+    const withoutLogo = FEATURED_BRANDS.filter((brand) => !BRAND_LOGO_PATHS[brand] && !BRAND_LOGO_SHAPES[brand]);
+    expect(withoutLogo).toEqual(['Land Rover']);
+    // Plus aucun badge texte parmi les voitures, sauf l'ovale Land Rover
+    const badges = [...container.querySelectorAll('svg text')].map((text) => text.textContent);
+    expect(badges).toEqual(['LAND ROVER']);
+  });
+
+  it('chaque logo est affiché dans la couleur de sa marque (jamais la couleur neutre par défaut)', () => {
+    const { container } = render(<BrandMarquee kind="cars" vehicleCounts={{}} />);
+    const colorOf = (brand: string) =>
+      container
+        .querySelector<HTMLAnchorElement>(`a[href="/search?brand=${encodeURIComponent(brand)}"] span[aria-hidden="true"]`)
+        ?.style.color;
+    expect(colorOf('Porsche')).toBe('rgb(177, 43, 40)');
+    expect(colorOf('BYD')).toBe('rgb(215, 12, 25)');
+    expect(colorOf('Cupra')).toBe('rgb(184, 115, 51)');
+    expect(colorOf('Audi')).toBe('rgb(187, 10, 48)');
+    expect(colorOf('Tesla')).toBe('rgb(204, 0, 0)');
+    const neutral = 'rgb(23, 25, 29)';
+    for (const brand of FEATURED_BRANDS) expect(colorOf(brand), brand).not.toBe(neutral);
+  });
+});
 
 describe('BrandMarquee — marques de motos', () => {
   it('section titrée, lien vers le catalogue motos', () => {
@@ -101,12 +155,12 @@ describe('BrandMarquee — marques de motos', () => {
     const toyota = screen.getByRole('link', { name: 'Voir les véhicules Toyota — 2 véhicules' });
     const toyotaLogo = toyota.querySelector('span[aria-hidden="true"]') as HTMLElement;
     expect(toyotaLogo.style.color).toBe('rgb(235, 10, 30)'); // #EB0A1E, rouge Toyota
-    expect(toyotaLogo.className).not.toContain('opacity-55');
+    expect(toyotaLogo.className).not.toContain('opacity-80');
 
     // Sans véhicule : couleurs officielles gardées, simplement estompées (jamais en niveaux de gris)
     const dacia = screen.getByRole('link', { name: 'Voir les véhicules Dacia — Bientôt disponible' });
     const daciaLogo = dacia.querySelector('span[aria-hidden="true"]') as HTMLElement;
-    expect(daciaLogo.className).toContain('opacity-55');
+    expect(daciaLogo.className).toContain('opacity-80');
     expect(daciaLogo.className).not.toContain('grayscale');
     expect(daciaLogo.style.color).toBe('rgb(100, 107, 82)'); // #646B52, Dacia
     // Aucune bordure ni fond de carte

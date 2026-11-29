@@ -5,7 +5,7 @@ import { Vehicle } from '@/types';
 import { PLATFORM_WHATSAPP_NUMBER } from '@/lib/constants/contact';
 import { useTranslation } from '@/lib/i18n/LanguageContext';
 import { formatNumber } from '@/lib/i18n/format';
-import { addDateDays, formatLocalDate, getEffectiveRentalDates, isValidDateOnly, type RentalPeriod } from '@/lib/utils/date-only';
+import { formatLocalDate, getEffectiveRentalDates, isValidDateOnly, type RentalPeriod } from '@/lib/utils/date-only';
 import { calculateRentalDays, calculateRentalPrice, durationDiscountsFor } from '@/lib/utils/pricing';
 import { cn } from '@/lib/utils';
 import {
@@ -21,6 +21,8 @@ import {
 } from 'lucide-react';
 import { BookingRequestModal } from './BookingRequestModal';
 import { DurationDiscountTiers } from './DurationDiscountTiers';
+import { RentalCalendar, RentalDateButton, type CalendarMode } from './RentalCalendar';
+import { useUnavailableRanges } from './useUnavailableRanges';
 import { priceReduction } from '@/lib/utils/promotion';
 import { isMotorcycle } from '@/lib/vehicles/kind';
 
@@ -48,9 +50,6 @@ function getInitialDates(requested?: RentalPeriod) {
   const period = getEffectiveRentalDates(requested?.startDate ?? '', requested?.endDate ?? '', today);
   return { today, ...period };
 }
-
-const fieldClass =
-  'h-12 w-full rounded-xl border border-slate-200 bg-canvas px-3 text-[15px] font-semibold text-ink transition focus:border-ink focus:bg-white focus:outline-none focus:ring-2 focus:ring-ink/10 aria-[invalid=true]:border-brand aria-[invalid=true]:bg-brand-soft sm:text-sm';
 
 const labelClass = 'mb-1.5 block text-xs font-bold text-slate-600';
 
@@ -105,6 +104,24 @@ export function BookingCard({ vehicle, requestedPeriod, onAvailabilityChange, de
   // Relance manuelle de la vérification après un échec
   const [checkNonce, setCheckNonce] = useState(0);
 
+  // Calendrier de choix de la période : les jours déjà réservés y sont grisés et non sélectionnables.
+  // `nonce` remonte le calendrier à chaque ouverture (déplacement sur la date choisie, focus).
+  const unavailable = useUnavailableRanges(vehicle.id, today);
+  const reloadUnavailable = unavailable.reload;
+  const [calendar, setCalendar] = useState<{ mode: CalendarMode; nonce: number } | null>(null);
+  const calendarId = `${uid}-calendar`;
+  const endDateId = `${uid}-end-date`;
+  const openCalendar = (mode: CalendarMode) => {
+    reloadUnavailable();
+    setCalendar((previous) => ({ mode, nonce: (previous?.nonce ?? 0) + 1 }));
+  };
+  const closeCalendar = (focusId?: string) => {
+    setCalendar(null);
+    if (focusId) window.requestAnimationFrame(() => document.getElementById(focusId)?.focus());
+  };
+  const toggleCalendar = (mode: CalendarMode) =>
+    calendar?.mode === mode ? closeCalendar(mode === 'start' ? 'booking-start-date' : endDateId) : openCalendar(mode);
+
   // Période valide : départ dès aujourd'hui, retour au moins le lendemain
   const datesErrorKind: 'start' | 'end' | null =
     !isValidDateOnly(startDate) || startDate < today ? 'start' : !isValidDateOnly(endDate) || endDate <= startDate ? 'end' : null;
@@ -118,11 +135,8 @@ export function BookingCard({ vehicle, requestedPeriod, onAvailabilityChange, de
     onPeriodChange?.(datesError ? null : { startDate, endDate }, datesChosen);
   }, [startDate, endDate, datesError, datesChosen, onPeriodChange]);
 
-  const focusDates = () => {
-    const input = document.getElementById('booking-start-date');
-    input?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    input?.focus({ preventScroll: true });
-  };
+  // « Choisir d'autres dates » : ouvre le calendrier sur le départ (il prend le focus et s'affiche à l'écran)
+  const focusDates = () => openCalendar('start');
 
   useEffect(() => {
     if (datesError) return;
@@ -188,6 +202,7 @@ export function BookingCard({ vehicle, requestedPeriod, onAvailabilityChange, de
       focusDates();
       return;
     }
+    setCalendar(null);
     setIsModalOpen(true);
   };
 
@@ -270,44 +285,55 @@ export function BookingCard({ vehicle, requestedPeriod, onAvailabilityChange, de
               <label htmlFor="booking-start-date" className={labelClass}>
                 {c.departure}
               </label>
-              <input
+              <RentalDateButton
                 id="booking-start-date"
-                type="date"
-                required
-                min={today}
+                label={c.departure}
                 value={startDate}
-                aria-invalid={datesErrorKind === 'start'}
-                aria-describedby={datesError ? `${uid}-dates-error` : undefined}
-                onChange={(e) => {
-                  setDatesChosen(true);
-                  setStartDate(e.target.value);
-                  if (isValidDateOnly(e.target.value) && e.target.value >= endDate) {
-                    setEndDate(addDateDays(e.target.value, 1));
-                  }
-                }}
-                className={fieldClass}
+                expanded={calendar?.mode === 'start'}
+                controls={calendar ? calendarId : undefined}
+                invalid={datesErrorKind === 'start'}
+                describedBy={datesError ? `${uid}-dates-error` : undefined}
+                onClick={() => toggleCalendar('start')}
               />
             </div>
             <div>
-              <label htmlFor={`${uid}-end-date`} className={labelClass}>
+              <label htmlFor={endDateId} className={labelClass}>
                 {c.return}
               </label>
-              <input
-                id={`${uid}-end-date`}
-                type="date"
-                required
-                min={isValidDateOnly(startDate) ? addDateDays(startDate, 1) : today}
+              <RentalDateButton
+                id={endDateId}
+                label={c.return}
                 value={endDate}
-                aria-invalid={datesErrorKind === 'end'}
-                aria-describedby={datesError ? `${uid}-dates-error` : undefined}
-                onChange={(e) => {
-                  setDatesChosen(true);
-                  setEndDate(e.target.value);
-                }}
-                className={fieldClass}
+                expanded={calendar?.mode === 'end'}
+                controls={calendar ? calendarId : undefined}
+                invalid={datesErrorKind === 'end'}
+                describedBy={datesError ? `${uid}-dates-error` : undefined}
+                onClick={() => toggleCalendar('end')}
               />
             </div>
           </div>
+          {calendar && (
+            <RentalCalendar
+              key={calendar.nonce}
+              id={calendarId}
+              mode={calendar.mode}
+              startDate={startDate}
+              endDate={endDate}
+              today={today}
+              windowEnd={unavailable.windowEnd}
+              ranges={unavailable.ranges}
+              status={unavailable.status}
+              className="mt-2"
+              onSelect={(period, finished) => {
+                setDatesChosen(true);
+                setStartDate(period.startDate);
+                setEndDate(period.endDate);
+                if (finished) closeCalendar(endDateId);
+              }}
+              onClose={() => closeCalendar(calendar.mode === 'start' ? 'booking-start-date' : endDateId)}
+              onRetry={unavailable.reload}
+            />
+          )}
           {datesError ? (
             <p id={`${uid}-dates-error`} role="alert" className="mt-2 flex items-start gap-1.5 text-[13px] font-semibold text-action-hover">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />

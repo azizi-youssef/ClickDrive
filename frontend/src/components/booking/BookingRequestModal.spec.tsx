@@ -58,7 +58,8 @@ describe('BookingRequestModal — accessibilité du formulaire', () => {
     const { dialog } = renderModal();
 
     await user.click(within(dialog).getByRole('button', { name: /Continuer/ }));
-    expect(fetchMock).not.toHaveBeenCalled();
+    // Seule la lecture des jours déjà réservés (calendrier) est permise : aucune demande n'est envoyée
+    expect(fetchMock.mock.calls.filter(([url]) => !String(url).includes('/unavailable-dates'))).toHaveLength(0);
     expect(within(dialog).getByRole('heading', { name: 'Vos coordonnées et votre permis' })).toBeInTheDocument();
   });
 
