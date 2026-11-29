@@ -215,6 +215,8 @@ export function TrackingDashboard() {
                 selectedId={selectedId}
                 onSelect={setSelectedId}
                 fitKey={fitKey}
+                // Plein écran : un doigt déplace la carte ; sinon (au-dessus de la liste) il fait défiler la page
+                cooperativeGestures={!expanded}
                 ariaLabel="Carte de la flotte : position des véhicules"
               />
             )}

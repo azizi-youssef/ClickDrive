@@ -76,6 +76,38 @@ export function resolveMapConfig(
 }
 
 /**
+ * Textes de l'interface MapLibre en français (par défaut : anglais, « Zoom in », « Use two fingers to move the map »…).
+ * Toutes les clés de la version 6 sont fournies : aucun texte anglais ne subsiste sur la carte.
+ */
+export const MAP_LOCALE_FR: Record<string, string> = {
+  'AttributionControl.MapFeedback': 'Signaler un problème sur la carte',
+  'AttributionControl.ToggleAttribution': 'Afficher ou masquer les crédits',
+  'CooperativeGesturesHandler.MacHelpText': 'Utilisez ⌘ + molette pour zoomer sur la carte',
+  'CooperativeGesturesHandler.MobileHelpText': 'Utilisez deux doigts pour déplacer la carte',
+  'CooperativeGesturesHandler.WindowsHelpText': 'Utilisez Ctrl + molette pour zoomer sur la carte',
+  'FullscreenControl.Enter': 'Passer en plein écran',
+  'FullscreenControl.Exit': 'Quitter le plein écran',
+  'GeolocateControl.FindMyLocation': 'Afficher ma position',
+  'GeolocateControl.LocationNotAvailable': 'Position indisponible',
+  'GlobeControl.Disable': 'Désactiver le globe',
+  'GlobeControl.Enable': 'Activer le globe',
+  'LogoControl.Title': 'Logo MapLibre',
+  'Map.Title': 'Carte',
+  'Marker.Title': 'Repère sur la carte',
+  'NavigationControl.ResetBearing': 'Faire glisser pour faire pivoter la carte, cliquer pour la réorienter vers le nord',
+  'NavigationControl.ZoomIn': 'Zoomer',
+  'NavigationControl.ZoomOut': 'Dézoomer',
+  'Popup.Close': 'Fermer la fenêtre',
+  'ScaleControl.Feet': 'pi',
+  'ScaleControl.Kilometers': 'km',
+  'ScaleControl.Meters': 'm',
+  'ScaleControl.Miles': 'mi',
+  'ScaleControl.NauticalMiles': 'nmi',
+  'TerrainControl.Disable': 'Désactiver le relief',
+  'TerrainControl.Enable': 'Activer le relief',
+};
+
+/**
  * Worker MapLibre servi depuis la même origine (copié par scripts/copy-maplibre-worker.mjs avant dev/build) :
  * le bundler réécrit l'URL interne du worker et la carte échouerait avec « Worker failed to load ».
  */

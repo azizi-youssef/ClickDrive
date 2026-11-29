@@ -6,7 +6,7 @@ import type { Map as MapLibreMap, GeoJSONSource, StyleSpecification } from 'mapl
 import { MapPinOff } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { boundsOf, circlePolygon } from '@/lib/tracking/geo.utils';
-import { DEFAULT_CENTER, DEFAULT_ZOOM, MAP_WORKER_URL, resolveMapConfig, type MapConfig } from '@/lib/tracking/map-config';
+import { blankStyle, DEFAULT_CENTER, DEFAULT_ZOOM, MAP_LOCALE_FR, MAP_WORKER_URL, resolveMapConfig, type MapConfig } from '@/lib/tracking/map-config';
 import type { GeoPoint, TrackingState } from '@/lib/tracking/types';
 import { STATE_STYLES } from './VehicleStatusBadge';
 
@@ -41,6 +41,11 @@ export interface TrackingMapProps {
   onPick?: (point: GeoPoint) => void;
   /** Le cadrage est recalculé uniquement quand cette clé change (jamais à chaque position reçue) */
   fitKey?: string | number;
+  /**
+   * Écran tactile uniquement : un doigt fait défiler la page, deux doigts déplacent la carte (la carte ne piège plus le défilement).
+   * Sans effet à la souris. À désactiver quand la carte occupe tout l'écran. Activé par défaut.
+   */
+  cooperativeGestures?: boolean;
   className?: string;
   ariaLabel?: string;
 }
@@ -54,31 +59,39 @@ const STATE_COLOR_EXPRESSION = [
   '#94A3B8',
 ] as unknown as import('maplibre-gl').ExpressionSpecification;
 
+/** Flèche dessinée en 80 px et déclarée en pixelRatio 2 : même taille affichée (40 px logiques), nette sur écrans haute densité */
+const ARROW_PIXEL_RATIO = 2;
+
 function arrowImage(): ImageData | null {
   if (typeof document === 'undefined') return null;
+  const size = 40 * ARROW_PIXEL_RATIO;
   const canvas = document.createElement('canvas');
-  canvas.width = 40;
-  canvas.height = 40;
+  canvas.width = size;
+  canvas.height = size;
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
   ctx.fillStyle = '#FFFFFF';
   ctx.beginPath();
-  ctx.moveTo(20, 1); // pointe (nord)
-  ctx.lineTo(31, 22);
-  ctx.lineTo(9, 22);
+  ctx.moveTo(20 * ARROW_PIXEL_RATIO, 1 * ARROW_PIXEL_RATIO); // pointe (nord)
+  ctx.lineTo(31 * ARROW_PIXEL_RATIO, 22 * ARROW_PIXEL_RATIO);
+  ctx.lineTo(9 * ARROW_PIXEL_RATIO, 22 * ARROW_PIXEL_RATIO);
   ctx.closePath();
   ctx.fill();
-  return ctx.getImageData(0, 0, 40, 40);
+  return ctx.getImageData(0, 0, size, size);
 }
 
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+/** Appareil dont le pointeur principal est tactile (téléphone, tablette) : seul cas où la carte piège le défilement de la page */
+const touchFirst = () => typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches === true;
 
-export function TrackingMap({ vehicles = [], selectedId = null, onSelect, geofences = [], route = null, pick = null, onPick, fitKey, className, ariaLabel = 'Carte de la flotte' }: TrackingMapProps) {
+export function TrackingMap({ vehicles = [], selectedId = null, onSelect, geofences = [], route = null, pick = null, onPick, fitKey, cooperativeGestures = true, className, ariaLabel = 'Carte de la flotte' }: TrackingMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const callbacks = useRef({ onSelect, onPick, pick });
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
+  /** Le style configuré n'a pas pu être chargé (introuvable, refusé par la CSP, invalide) : repli sur la grille neutre */
+  const [styleFailed, setStyleFailed] = useState(false);
   const [config, setConfig] = useState<MapConfig | null>(null);
 
   useEffect(() => {
@@ -153,7 +166,9 @@ export function TrackingMap({ vehicles = [], selectedId = null, onSelect, geofen
           center: DEFAULT_CENTER,
           zoom: DEFAULT_ZOOM,
           attributionControl: { compact: true },
+          // Activé plus bas, après le chargement, selon l'appareil et la prop `cooperativeGestures`
           cooperativeGestures: false,
+          locale: MAP_LOCALE_FR,
         });
         mapRef.current = map;
         map.addControl(new maplibre.NavigationControl({ showCompass: false }), 'top-right');
@@ -162,11 +177,12 @@ export function TrackingMap({ vehicles = [], selectedId = null, onSelect, geofen
         // Les couches sont ajoutées dès que le STYLE est chargé (et non après les tuiles) : les véhicules s'affichent
         // même si le fond de carte est lent ou indisponible. `load` sert de repli ; l'initialisation n'a lieu qu'une fois.
         let initialized = false;
+        let fellBack = false;
         const initialize = () => {
           if (initialized) return;
           initialized = true;
           const arrow = arrowImage();
-          if (arrow) map.addImage('arrow', arrow, { sdf: true });
+          if (arrow) map.addImage('arrow', arrow, { sdf: true, pixelRatio: ARROW_PIXEL_RATIO });
 
           map.addSource('geofences', { type: 'geojson', data: EMPTY });
           map.addLayer({ id: 'geofence-fill', type: 'fill', source: 'geofences', paint: { 'fill-color': ['case', ['get', 'enabled'], '#0284C7', '#94A3B8'], 'fill-opacity': 0.12 } });
@@ -205,8 +221,15 @@ export function TrackingMap({ vehicles = [], selectedId = null, onSelect, geofen
         map.on('style.load', initialize);
         map.on('load', initialize);
         map.on('error', (event) => {
-          // Tuile ou style indisponible : la carte reste utilisable (marqueurs) ; l'erreur n'est pas bloquante
+          // Tuile indisponible : la carte reste utilisable (marqueurs) ; l'erreur n'est pas bloquante
           console.warn('[TrackingMap]', event.error?.message ?? 'erreur de carte');
+          // Une erreur AVANT le chargement du style (URL introuvable ou refusée par la CSP, JSON invalide) : ni « style.load »
+          // ni « load » ne suivront. Sans repli, la carte resterait sur « Chargement… » et aucun véhicule ne s'afficherait :
+          // on bascule une seule fois sur la grille neutre, ce qui déclenche « style.load » et l'ajout des couches.
+          if (initialized || fellBack || cancelled || resolved.blank) return;
+          fellBack = true;
+          setStyleFailed(true);
+          map.setStyle(blankStyle());
         });
       })
       .catch(() => {
@@ -218,8 +241,18 @@ export function TrackingMap({ vehicles = [], selectedId = null, onSelect, geofen
       mapRef.current?.remove();
       mapRef.current = null;
       setReady(false);
+      setStyleFailed(false);
     };
   }, []);
+
+  // Écran tactile : un doigt fait défiler la page, deux doigts déplacent la carte (réglage dynamique : plein écran → désactivé)
+  useEffect(() => {
+    if (!ready) return;
+    const handler = mapRef.current?.cooperativeGestures;
+    if (!handler) return;
+    if (cooperativeGestures && touchFirst()) handler.enable();
+    else handler.disable();
+  }, [ready, cooperativeGestures]);
 
   // ---- Synchronisation des sources ----
   const setSource = (id: string, data: GeoJSON.FeatureCollection) => {
@@ -294,9 +327,11 @@ export function TrackingMap({ vehicles = [], selectedId = null, onSelect, geofen
           <span className="text-sm text-slate-400">Chargement de la carte…</span>
         </div>
       )}
-      {config?.blank && (
-        <p className="pointer-events-none absolute bottom-2 left-2 z-10 max-w-[18rem] rounded-lg bg-white/90 px-2.5 py-1.5 text-xs text-slate-600 shadow">
-          Aucun fond de carte configuré : les véhicules sont placés sur une grille neutre.
+      {(config?.blank || styleFailed) && (
+        <p role={styleFailed ? 'status' : undefined} className="pointer-events-none absolute bottom-2 left-2 z-10 max-w-[18rem] rounded-lg bg-white/90 px-2.5 py-1.5 text-xs text-slate-600 shadow">
+          {styleFailed
+            ? 'Le fond de carte n’a pas pu être chargé : les véhicules sont placés sur une grille neutre.'
+            : 'Aucun fond de carte configuré : les véhicules sont placés sur une grille neutre.'}
         </p>
       )}
       {config?.isFallback && !config.blank && (

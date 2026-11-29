@@ -2,7 +2,7 @@
 import '@/tests/setup/dom';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { resolveMapConfig } from '@/lib/tracking/map-config';
+import { MAP_LOCALE_FR, resolveMapConfig } from '@/lib/tracking/map-config';
 
 type Handler = (event?: unknown) => void;
 
@@ -18,8 +18,11 @@ const maplibre = vi.hoisted(() => {
     canvas = { style: { cursor: '' } as Record<string, string> };
     options: Record<string, unknown>;
     removed = false;
+    images: { name: string; image: unknown; options: unknown }[] = [];
     easeTo = vi.fn();
     fitBounds = vi.fn();
+    setStyle = vi.fn();
+    cooperativeGestures = { enable: vi.fn(), disable: vi.fn() };
     constructor(options: Record<string, unknown>) {
       if (FakeMap.failConstruction) throw new Error('WebGL non disponible');
       this.options = options;
@@ -36,7 +39,9 @@ const maplibre = vi.hoisted(() => {
       (this.layerHandlers[`${event}:${layer}`] ?? []).forEach((h) => h(payload));
     }
     addControl() {}
-    addImage() {}
+    addImage(name: string, image: unknown, options: unknown) {
+      this.images.push({ name, image, options });
+    }
     addSource(id: string, spec: { data: unknown }) {
       const source = { data: spec.data, setData: vi.fn((data: unknown) => (source.data = data)) };
       this.sources[id] = source;
@@ -96,7 +101,15 @@ beforeEach(() => {
   HTMLCanvasElement.prototype.getContext = (() => null) as never;
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+
+/** Simule le pointeur principal de l'appareil : « coarse » = écran tactile, sinon souris */
+const stubPointer = (coarse: boolean) =>
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: coarse && query.includes('coarse'), media: query, addEventListener() {}, removeEventListener() {} }));
 
 describe('TrackingMap', () => {
   it('crée la carte une seule fois, ajoute les sources et couches (véhicules, zones, tracé, sélection) puis retire la carte au démontage', async () => {
@@ -210,6 +223,95 @@ describe('TrackingMap', () => {
     render(<TrackingMap vehicles={vehicles()} />);
     expect(await screen.findByText('La carte ne peut pas s’afficher')).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('WebGL');
+  });
+
+  describe('style impossible à charger', () => {
+    it('erreur avant le chargement du style : repli unique sur la grille neutre, message, puis les couches et véhicules s’affichent', async () => {
+      render(<TrackingMap vehicles={vehicles()} />);
+      await waitFor(() => expect(FakeMap.instances.length).toBeGreaterThan(0));
+      const map = last();
+      // Style introuvable ou refusé par la CSP : MapLibre n'émet que « error », ni « style.load » ni « load »
+      act(() => map.fire('error', { error: new Error('AJAXError: Not Found (404)') }));
+      expect(map.setStyle).toHaveBeenCalledTimes(1);
+      expect(JSON.stringify(map.setStyle.mock.calls[0]![0])).toContain('"sources":{}');
+      expect(await screen.findByText(/Le fond de carte n’a pas pu être chargé/)).toBeInTheDocument();
+      // Une seconde erreur ne relance pas le repli
+      act(() => map.fire('error', { error: new Error('encore') }));
+      expect(map.setStyle).toHaveBeenCalledTimes(1);
+      // Le style de repli se charge : les couches sont créées et les véhicules placés
+      await act(async () => map.fire('style.load'));
+      expect(Object.keys(map.sources).sort()).toEqual(['geofences', 'pick', 'route', 'vehicles']);
+      await waitFor(() => expect((map.sources.vehicles!.data as GeoJSON.FeatureCollection).features).toHaveLength(2));
+      expect(screen.queryByText('Chargement de la carte…')).not.toBeInTheDocument();
+    });
+
+    it('erreur de tuile après le chargement du style : aucun repli, la carte reste telle quelle', async () => {
+      await mountAndLoad(<TrackingMap vehicles={vehicles()} />);
+      act(() => last().fire('error', { error: new Error('tuile 404') }));
+      expect(last().setStyle).not.toHaveBeenCalled();
+      expect(screen.queryByText(/Le fond de carte n’a pas pu être chargé/)).not.toBeInTheDocument();
+    });
+
+    it('déjà sur la grille neutre (aucun fond configuré en production) : pas de repli, le message de configuration reste affiché', async () => {
+      vi.stubEnv('NODE_ENV', 'production');
+      render(<TrackingMap vehicles={vehicles()} />);
+      await waitFor(() => expect(FakeMap.instances.length).toBeGreaterThan(0));
+      act(() => last().fire('error', { error: new Error('x') }));
+      expect(last().setStyle).not.toHaveBeenCalled();
+      expect(await screen.findByText(/Aucun fond de carte configuré/)).toBeInTheDocument();
+    });
+  });
+
+  it('interface MapLibre en français : contrôles, gestes et titre de la carte', async () => {
+    await mountAndLoad(<TrackingMap vehicles={vehicles()} />);
+    const locale = last().options.locale as Record<string, string>;
+    expect(locale).toBe(MAP_LOCALE_FR);
+    expect(locale['NavigationControl.ZoomIn']).toBe('Zoomer');
+    expect(locale['NavigationControl.ZoomOut']).toBe('Dézoomer');
+    expect(locale['CooperativeGesturesHandler.MobileHelpText']).toBe('Utilisez deux doigts pour déplacer la carte');
+    expect(locale['Map.Title']).toBe('Carte');
+    // Aucune traduction vide
+    for (const [key, value] of Object.entries(locale)) expect(value.trim(), key).not.toBe('');
+  });
+
+  describe('gestes sur écran tactile', () => {
+    it('téléphone ou tablette : un doigt fait défiler la page, deux doigts déplacent la carte', async () => {
+      stubPointer(true);
+      await mountAndLoad(<TrackingMap vehicles={vehicles()} />);
+      await waitFor(() => expect(last().cooperativeGestures.enable).toHaveBeenCalled());
+      expect(last().cooperativeGestures.disable).not.toHaveBeenCalled();
+    });
+
+    it('souris : aucun changement (le zoom à la molette et le glisser restent libres)', async () => {
+      stubPointer(false);
+      await mountAndLoad(<TrackingMap vehicles={vehicles()} />);
+      await waitFor(() => expect(last().cooperativeGestures.disable).toHaveBeenCalled());
+      expect(last().cooperativeGestures.enable).not.toHaveBeenCalled();
+    });
+
+    it('plein écran : désactivé dynamiquement (un doigt déplace la carte), réactivé au retour', async () => {
+      stubPointer(true);
+      const { rerender } = await mountAndLoad(<TrackingMap vehicles={vehicles()} cooperativeGestures />);
+      await waitFor(() => expect(last().cooperativeGestures.enable).toHaveBeenCalledTimes(1));
+      rerender(<TrackingMap vehicles={vehicles()} cooperativeGestures={false} />);
+      await waitFor(() => expect(last().cooperativeGestures.disable).toHaveBeenCalledTimes(1));
+      rerender(<TrackingMap vehicles={vehicles()} cooperativeGestures />);
+      await waitFor(() => expect(last().cooperativeGestures.enable).toHaveBeenCalledTimes(2));
+      expect(FakeMap.instances).toHaveLength(1);
+    });
+  });
+
+  it('flèche de cap : dessinée en 80 px et déclarée en pixelRatio 2 (nette sur écrans haute densité)', async () => {
+    const canvases: { width: number; height: number }[] = [];
+    const getImageData = vi.fn(() => ({ data: new Uint8ClampedArray(4), width: 80, height: 80 }));
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement) {
+      canvases.push(this);
+      return { fillStyle: '', beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, fill() {}, getImageData } as never;
+    } as never;
+    await mountAndLoad(<TrackingMap vehicles={vehicles()} />);
+    expect(canvases[0]).toMatchObject({ width: 80, height: 80 });
+    expect(getImageData).toHaveBeenCalledWith(0, 0, 80, 80);
+    expect(last().images).toEqual([expect.objectContaining({ name: 'arrow', options: { sdf: true, pixelRatio: 2 } })]);
   });
 });
 

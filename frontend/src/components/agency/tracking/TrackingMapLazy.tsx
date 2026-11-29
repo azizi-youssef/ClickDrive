@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic';
 import { cn } from '@/lib/utils';
 
 /**
- * La carte (MapLibre GL, ≈ 800 Ko) n'est chargée que sur les écrans de suivi, jamais dans le bundle commun,
+ * La carte (MapLibre GL 6 : ≈ 1,1 Mo, soit ≈ 300 Ko compressé, plus un worker de ≈ 150 Ko compressé) n'est chargée que sur les écrans de suivi, jamais dans le bundle commun,
  * et uniquement côté navigateur (WebGL).
  */
 export const TrackingMapLazy = dynamic(() => import('./TrackingMap').then((module) => module.TrackingMap), {

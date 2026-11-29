@@ -241,7 +241,20 @@ Composants : `TrackingDashboard`, `TrackingMap`, `VehicleTrackingList`, `Vehicle
 
 **Fond de carte.** Aucun fournisseur ni clé codé en dur : `NEXT_PUBLIC_MAP_STYLE_URL` ou `NEXT_PUBLIC_MAP_TILES_URL` + `NEXT_PUBLIC_MAP_ATTRIBUTION`. Sans configuration :
 OpenStreetMap en développement uniquement (sa politique d'usage interdit un usage applicatif intensif) ; **en production, grille neutre** et message explicite.
-La CSP (`next.config.ts`) n'autorise que les origines configurées.
+**Fournisseur retenu : OpenFreeMap** — `NEXT_PUBLIC_MAP_STYLE_URL=https://tiles.openfreemap.org/styles/liberty` (sans clé ni compte ; tuiles OpenStreetMap ; style, tuiles,
+glyphes et sprites sur la seule origine `tiles.openfreemap.org`, donc aucune origine supplémentaire à déclarer dans la CSP). L'attribution (« OpenFreeMap © OpenMapTiles Data
+from OpenStreetMap ») vient du style et reste affichée par le contrôle de crédits. Vérifié le 29/11/2026 sur un build de production : style, sprites, polices et tuiles en 200,
+aucune violation de CSP. Conditions ([openfreemap.org/tos](https://openfreemap.org/tos/)) : service gratuit fourni « en l'état », pouvant être interrompu sans préavis (la
+carte bascule alors sur la grille neutre, voir ci-dessous) ; pas de collecte automatisée en dehors des téléchargements hors ligne bornés ; l'intégrateur doit être majeur.
+**Définir la variable aussi chez l'hébergeur, avant le build.**
+La CSP (`next.config.ts`) n'autorise que les origines configurées. Les variables `NEXT_PUBLIC_*` sont figées **au build** : à définir chez l'hébergeur avant de compiler.
+
+**Robustesse de la carte.**
+* Si le style configuré ne peut pas être chargé (URL introuvable, origine absente de la CSP, JSON invalide), MapLibre n'émet ni `style.load` ni `load` : la carte
+  bascule alors une seule fois sur la grille neutre et affiche « Le fond de carte n'a pas pu être chargé », les véhicules restent visibles.
+* Textes de l'interface MapLibre en français (`MAP_LOCALE_FR` dans `map-config.ts`).
+* Écran tactile : un doigt fait défiler la page, deux doigts déplacent la carte (`cooperativeGestures`, désactivé en plein écran) ; sans effet à la souris.
+* Le worker MapLibre est copié dans `public/maplibre/` par `predev`, `prebuild` et `postinstall` (donc aussi pour un `npx next dev|build` direct après `npm install`).
 
 ## 9. Vie privée et conformité
 
@@ -249,6 +262,10 @@ Ce module fournit des **outils** ; il **n'établit ni ne certifie aucune conform
 
 * Accès limité aux personnels habilités (rôles), aucun accès client, super-administration seulement par autorisation motivée, bornée, visible et révocable.
 * Consultations sensibles et opérations de gestion journalisées dans un journal immuable.
+* Fond de carte : le navigateur du personnel de l'agence interroge `tiles.openfreemap.org` (tiers, hébergé par Hyperknot Software Kft., Hongrie, avec un CDN Cloudflare). Seule
+  l'origine du site est transmise comme référent, et les requêtes ne portent que sur les tuiles de la zone affichée (numéros z/x/y, au plus fin ≈ 2,4 km de côté) :
+  **les positions des véhicules ne sont jamais envoyées** (elles sont dessinées localement). Selon sa politique de confidentialité, le
+  service n'utilise ni cookie ni compte et n'enregistre pas les adresses IP dans ses journaux d'accès par défaut. À mentionner dans la politique de confidentialité si besoin.
 * Durées de conservation configurables par l'agence (positions 7–730 j, défaut 90 ; trajets et alertes 30–1 825 j, défaut 365) et purge automatique. **Ces défauts sont des valeurs
   techniques, pas un avis juridique.**
 * Écran « Paramètres » : base légale invoquée et référence CNDP (**déclarations de l'agence**, non vérifiées), confirmation datée que les locataires sont informés,
@@ -288,7 +305,7 @@ Estimation (hypothèses, **non mesurées**) : 1 position / 30 s en déplacement,
    Vérifier que le rôle propriétaire peut exécuter `ALTER TABLE vehicles ADD CONSTRAINT … UNIQUE (id, agency_id)` (verrou bref) et que PostgreSQL ≥ 15 est utilisé (`ON DELETE SET NULL (colonne)`).
 2. Dans Supabase : vérifier que **Realtime** inclut `vehicle_tracking_latest` et `tracking_alerts` (la migration les ajoute à `supabase_realtime`).
 3. Configurer les variables du § 11 chez l'hébergeur ; créer les secrets GitHub `CLICKDRIVE_APP_URL` et `CRON_SECRET` (workflow `.github/workflows/tracking-maintenance.yml`, toutes les 5 minutes).
-4. Choisir et configurer un fournisseur de fond de carte (§ 8).
+4. Définir `NEXT_PUBLIC_MAP_STYLE_URL` (OpenFreeMap, § 8) chez l'hébergeur **avant** le build.
 5. Vérifier avec un compte de test par rôle (admin, gestionnaire, agent, lecteur, client) et deux agences : refus 403 hors permission, aucun accès inter-agences.
 6. Enregistrer un boîtier, l'affecter à un véhicule, envoyer un événement signé, vérifier la carte, puis rejouer le même événement (réponse `duplicate`).
 7. **Retour arrière** : le module est additif. Pour l'arrêter sans perdre de données : retirer le secret du webhook (les livraisons répondent 503 et le fournisseur rejoue) et désactiver le workflow
@@ -316,6 +333,8 @@ Estimation (hypothèses, **non mesurées**) : 1 position / 30 s en déplacement,
 | Position « hors ligne » alors que le boîtier émet | `offline_after_minutes` de l'agence ; horodatage du boîtier trop ancien (`timestamp_too_old` > 72 h) ou dans le futur (> 2 min) |
 | Pas de trajet | Vitesse sous le seuil, déplacement < 100 m, ou positions `LOW_ACCURACY`/`JUMP` |
 | Carte vide / sans fond | Configuration du fond de carte ; CSP (`NEXT_PUBLIC_MAP_EXTRA_ORIGINS`) ; WebGL |
+| Message « Le fond de carte n'a pas pu être chargé » | URL du style en erreur : onglet Réseau (404, refus CSP) ; ajouter les origines du style (tuiles, glyphes, sprites) à `NEXT_PUBLIC_MAP_EXTRA_ORIGINS` |
+| « Worker failed to load » | `frontend/public/maplibre/maplibre-gl-worker.mjs` absent : `node frontend/scripts/copy-maplibre-worker.mjs` |
 | Pas de mise à jour en direct | Tables dans la publication Realtime ; indicateur « Reconnexion » (secours à 15 s) ; RLS (l'utilisateur a-t-il `tracking.read` ?) |
 | 503 sur l'API | Variables Supabase ; migrations appliquées (`PGRST202` dans les journaux) |
 
