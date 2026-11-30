@@ -351,7 +351,7 @@ export function HomeClient({
           {/* Téléphone : une seule ligne qui défile (la pastille coupée au bord invite à glisser) ;
               à partir de 640 px : retour à la ligne */}
           <div
-            className="mb-5 flex items-center gap-2 max-sm:-mx-4 max-sm:overflow-x-auto max-sm:px-4 max-sm:pb-1 max-sm:scrollbar-none max-sm:[&>*]:shrink-0 sm:mb-6 sm:flex-wrap"
+            className="mb-5 flex items-center gap-2 max-sm:-mx-4 max-sm:overflow-x-auto max-sm:px-4 max-sm:pb-1 max-sm:scrollbar-none max-sm:*:shrink-0 sm:mb-6 sm:flex-wrap"
             role="group"
             aria-label={home.featured.filterAria}
           >
@@ -459,7 +459,7 @@ export function HomeClient({
             </div>
           ) : (
             /* Sélection plafonnée (voir FEATURED_LIMIT) ; en mobile : carrousel horizontal aimanté (4 cartes max) */
-            <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 scrollbar-none sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3 max-sm:[&>*]:w-[82vw] max-sm:[&>*]:max-w-sm max-sm:[&>*]:shrink-0 max-sm:[&>*]:snap-start max-sm:[&>*:nth-child(n+5)]:hidden">
+            <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 scrollbar-none sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3 max-sm:*:w-[82vw] max-sm:*:max-w-sm max-sm:*:shrink-0 max-sm:*:snap-start max-sm:[&>*:nth-child(n+5)]:hidden">
               {visibleVehicles.map((vehicle, index) => (
                 <VehicleCard
                   key={vehicle.id}
@@ -511,7 +511,7 @@ export function HomeClient({
                 {home.motos.allMotos} <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
-            <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 scrollbar-none sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3 max-sm:[&>*]:w-[82vw] max-sm:[&>*]:max-w-sm max-sm:[&>*]:shrink-0 max-sm:[&>*]:snap-start">
+            <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 scrollbar-none sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3 max-sm:*:w-[82vw] max-sm:*:max-w-sm max-sm:*:shrink-0 max-sm:*:snap-start">
               {featuredMotos.map((vehicle) => (
                 <VehicleCard
                   key={vehicle.id}
@@ -568,7 +568,7 @@ export function HomeClient({
                 <div className="absolute inset-0 bg-brand/0 transition-colors duration-slower group-hover:bg-brand/12" />
 
                 {destination.tag && (
-                  <div className="absolute end-3 top-3">
+                  <div className="absolute inset-e-3 top-3">
                     <span className="badge badge-accent text-xs">{destination.tag}</span>
                   </div>
                 )}

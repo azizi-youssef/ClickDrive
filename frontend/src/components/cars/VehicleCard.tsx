@@ -99,7 +99,7 @@ function resolveStatus(
 export function VehicleCardSkeleton() {
   return (
     <div aria-hidden="true" className="flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white">
-      <div className="skeleton aspect-[16/10] w-full" />
+      <div className="skeleton aspect-16/10 w-full" />
       <div className="flex flex-1 flex-col p-4">
         {/* Marque (11 px) puis modèle (17 px) */}
         <div className="flex h-4 items-center">
@@ -121,7 +121,7 @@ export function VehicleCardSkeleton() {
         </div>
         {/* Prix + action */}
         <div className="mt-auto pt-4">
-          <div className="flex h-[22px] items-end">
+          <div className="flex h-5.5 items-end">
             <div className="skeleton h-5 w-28 rounded-md" />
           </div>
           <div className="skeleton mt-3 h-11 w-full rounded-xl" />
@@ -237,7 +237,7 @@ function VehicleGallery({
 
   if (images.length === 0) {
     return (
-      <div className="relative aspect-[16/10] w-full overflow-hidden bg-linear-to-b from-[#EEF0F3] to-canvas">
+      <div className="relative aspect-16/10 w-full overflow-hidden bg-linear-to-b from-[#EEF0F3] to-canvas">
         <div
           role="img"
           aria-label={fmt(card.photoUnavailable, { name: `${brand} ${model}` })}
@@ -255,7 +255,7 @@ function VehicleGallery({
 
   return (
     <div
-      className="relative aspect-[16/10] w-full overflow-hidden bg-linear-to-b from-[#EEF0F3] to-canvas"
+      className="relative aspect-16/10 w-full overflow-hidden bg-linear-to-b from-[#EEF0F3] to-canvas"
       onMouseEnter={handleMouseEnter}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
@@ -326,7 +326,7 @@ function VehicleGallery({
           <button
             type="button"
             onClick={(e) => goTo(-1, e)}
-            className={cn(ARROW_BASE, 'start-2')}
+            className={cn(ARROW_BASE, 'inset-s-2')}
             aria-label={card.previousImage}
           >
             <ChevronLeft className="h-4 w-4 text-slate-700 rtl:rotate-180" aria-hidden="true" />
@@ -334,7 +334,7 @@ function VehicleGallery({
           <button
             type="button"
             onClick={(e) => goTo(1, e)}
-            className={cn(ARROW_BASE, 'end-2')}
+            className={cn(ARROW_BASE, 'inset-e-2')}
             aria-label={card.nextImage}
           >
             <ChevronRight className="h-4 w-4 text-slate-700 rtl:rotate-180" aria-hidden="true" />
@@ -343,7 +343,7 @@ function VehicleGallery({
           {/* Indicateur de position, non cliquable : à 6 px, les points étaient des cibles trop petites
               (WCAG 2.5.8). La navigation passe par les flèches (36 px) et le glissement au doigt. */}
           <div
-            className="pointer-events-none absolute bottom-3 end-3 z-20 flex items-center gap-1.5"
+            className="pointer-events-none absolute bottom-3 inset-e-3 z-20 flex items-center gap-1.5"
             aria-hidden="true"
           >
             {images.map((_, i) => (
@@ -470,7 +470,7 @@ function VehicleCardComponent({
           <span
             className={cn(
               // Fond opaque à 95 % : le flou d'arrière-plan n'y changeait rien et coûtait un calque GPU par carte
-              'absolute start-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold shadow-sm transition-colors duration-fast',
+              'absolute inset-s-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold shadow-sm transition-colors duration-fast',
               pillStyle.text
             )}
           >
@@ -484,7 +484,7 @@ function VehicleCardComponent({
         {promoLabel && (
           <span
             className={cn(
-              'pointer-events-none absolute start-3 z-10 inline-flex max-w-[calc(100%-4.5rem)] items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold tabular-nums shadow-sm transition-colors duration-fast',
+              'pointer-events-none absolute inset-s-3 z-10 inline-flex max-w-[calc(100%-4.5rem)] items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold tabular-nums shadow-sm transition-colors duration-fast',
               showStatus ? 'top-12' : 'top-3',
               reduction ? 'bg-emerald-700 text-white' : 'bg-white/95 text-emerald-800'
             )}
@@ -500,7 +500,7 @@ function VehicleCardComponent({
           aria-pressed={isFavorite}
           aria-label={fmt(isFavorite ? card.removeFavorite : card.addFavorite, { name: vehicleName })}
           className={cn(
-            'absolute end-2.5 top-2.5 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white/95 shadow-sm transition-[color,scale] duration-instant motion-press',
+            'absolute inset-e-2.5 top-2.5 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white/95 shadow-sm transition-[color,scale] duration-instant motion-press',
             'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
             isFavorite ? 'text-accent-text' : 'text-slate-500 hover:text-accent-text'
           )}
@@ -512,7 +512,7 @@ function VehicleCardComponent({
           />
         </button>
 
-        <span className="pointer-events-none absolute bottom-3 start-3 z-10 inline-flex items-center gap-1 rounded-md bg-ink/75 px-2 py-0.5 text-xs font-bold uppercase tracking-[0.1em] text-white backdrop-blur-sm">
+        <span className="pointer-events-none absolute bottom-3 inset-s-3 z-10 inline-flex items-center gap-1 rounded-md bg-ink/75 px-2 py-0.5 text-xs font-bold uppercase tracking-widest text-white backdrop-blur-sm">
           {isMoto && <Motorbike className="h-3.5 w-3.5" aria-hidden="true" />}
           {isMoto
             ? fmt(card.motoCategory, { category: categoryLabel(t, vehicle.category) })

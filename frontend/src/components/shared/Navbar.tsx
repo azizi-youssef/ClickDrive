@@ -602,7 +602,7 @@ export function Navbar() {
               className="tap-44 group flex shrink-0 items-center rounded-lg focus-visible:outline-2 focus-visible:outline-brand"
             >
               {/* Mobile Compact Emblem (under 640px) */}
-              <div className="relative h-8 w-[128px] sm:hidden">
+              <div className="relative h-8 w-32 sm:hidden">
                 <Image
                   src={brandLogo}
                   alt="ClickDrive"
@@ -618,7 +618,7 @@ export function Navbar() {
 
               {/* Tablet & Desktop Full Wordmark (640px and above) */}
               {/* Proportions calées sur le logo (1036×241, ≈ 4,3:1) pour qu'il occupe toute la hauteur */}
-              <div className="relative hidden h-10 w-[172px] sm:block lg:h-11 lg:w-[189px]">
+              <div className="relative hidden h-10 w-43 sm:block lg:h-11 lg:w-47.25">
                 <Image
                   src={brandLogo}
                   alt="ClickDrive — Location de voitures à Nador"
@@ -881,7 +881,7 @@ export function Navbar() {
                         >
                           <span
                             aria-hidden="true"
-                            className="pointer-events-none absolute -end-8 -top-10 h-28 w-28 rounded-full bg-brand/25 blur-2xl"
+                            className="pointer-events-none absolute -inset-e-8 -top-10 h-28 w-28 rounded-full bg-brand/25 blur-2xl"
                           />
                           <span className="relative block text-[13px] font-bold">{strings.partnerFleetNotice}</span>
                           <span className="relative mt-1 block text-xs leading-relaxed text-slate-400">
@@ -1164,7 +1164,7 @@ export function Navbar() {
                   aria-label={strings.login}
                   className="tap-44 flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-xs focus-visible:outline-2 focus-visible:outline-brand"
                 >
-                  <User className="h-[18px] w-[18px]" aria-hidden="true" />
+                  <User className="h-4.5 w-4.5" aria-hidden="true" />
                 </Link>
               )}
 
