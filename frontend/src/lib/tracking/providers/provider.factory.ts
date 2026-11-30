@@ -1,9 +1,10 @@
 import { klickdriveGatewayAdapter } from './adapters/klickdrive-gateway';
 import { PENDING_ADAPTERS } from './adapters/pending';
+import { traccarAdapter } from './adapters/traccar';
 import type { TrackingProviderAdapter } from './provider.interface';
 
-/** Registre des fournisseurs : un seul adaptateur réel aujourd'hui, les autres sont déclarés « pending ». */
-const REGISTRY: readonly TrackingProviderAdapter[] = [klickdriveGatewayAdapter, ...PENDING_ADAPTERS];
+/** Registre des fournisseurs : la passerelle normalisée et Traccar sont intégrés, les autres sont déclarés « pending ». */
+const REGISTRY: readonly TrackingProviderAdapter[] = [klickdriveGatewayAdapter, traccarAdapter, ...PENDING_ADAPTERS];
 
 const BY_ID = new Map(REGISTRY.map((adapter) => [adapter.id, adapter]));
 

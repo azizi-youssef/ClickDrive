@@ -50,6 +50,28 @@ export class AgenciesService {
     return (data ?? []) as Agency[];
   }
 
+  /**
+   * Agence publique (active, non archivée) lue sans cookies, pour la fiche agence mise en cache : même
+   * garde que la RLS du rôle anon (statut ACTIVE et archived_at nul). Introuvable : null.
+   */
+  async getActiveAgencyBySlugWithoutSession(slug: string): Promise<Agency | null> {
+    requireSupabase();
+    const supabase = createPublicClient();
+    if (!supabase) throw new Error('Client Supabase indisponible.');
+    const { data, error } = await supabase
+      .from('agencies')
+      .select('*')
+      .eq('slug', slug)
+      .eq('status', 'ACTIVE')
+      .is('archived_at', null)
+      .maybeSingle();
+    if (error) {
+      console.error('[AgenciesService] getActiveAgencyBySlugWithoutSession error:', error.message);
+      throw new Error('Impossible de charger l\'agence.');
+    }
+    return (data as Agency) ?? null;
+  }
+
   async getAgencyBySlug(slug: string): Promise<Agency | null> {
     requireSupabase();
     const supabase = await createClient();

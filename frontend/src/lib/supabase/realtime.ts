@@ -59,6 +59,11 @@ export interface UseRealtimeRefreshOptions {
    */
   pollingIntervalMs?: number | null;
   /**
+   * Étalement aléatoire de l'intervalle de sondage, en fraction (0,2 = ±20 %), pour éviter que tous les
+   * visiteurs n'interrogent le serveur au même instant. Par défaut: 0 (intervalle fixe).
+   */
+  pollingJitter?: number;
+  /**
    * Déclencher un rafraîchissement dès que l'utilisateur revient sur l'onglet (window focus).
    * Par défaut: true.
    */
@@ -98,6 +103,7 @@ export function useRealtimeRefresh({
   tables,
   onRefresh,
   pollingIntervalMs = 20_000,
+  pollingJitter = 0,
   enableFocusRefresh = true,
   enableVisibilityRefresh = true,
   debounceMs = 350,
@@ -110,6 +116,10 @@ export function useRealtimeRefresh({
   const refreshRef = useRef(onRefresh);
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
   const tablesRef = useRef(tables);
+  // Les appelants passent un tableau littéral (nouvelle référence à chaque rendu) : l'effet dépend de son
+  // contenu, pas de sa référence, sinon le canal Realtime et le minuteur seraient recréés à chaque rendu
+  // (dont celui que provoque setLastRefreshAt après chaque rafraîchissement).
+  const tablesKey = tables.join(',');
 
   useEffect(() => {
     refreshRef.current = onRefresh;
@@ -182,14 +192,28 @@ export function useRealtimeRefresh({
       document.addEventListener('visibilitychange', handleVisibilityChange);
     }
 
-    // 3. Polling de secours en arrière-plan
+    // 3. Polling de secours en arrière-plan (intervalle fixe, ou étalé aléatoirement si pollingJitter > 0)
     let pollInterval: NodeJS.Timeout | null = null;
+    let pollTimeout: NodeJS.Timeout | null = null;
     if (pollingIntervalMs && pollingIntervalMs > 0) {
-      pollInterval = setInterval(() => {
+      const poll = () => {
         if (document.visibilityState === 'visible') {
           triggerRefresh();
         }
-      }, pollingIntervalMs);
+      };
+      if (pollingJitter > 0) {
+        const spread = Math.min(pollingJitter, 0.5);
+        const scheduleNext = () => {
+          const delay = Math.round(pollingIntervalMs * (1 + (Math.random() * 2 - 1) * spread));
+          pollTimeout = setTimeout(() => {
+            poll();
+            scheduleNext();
+          }, delay);
+        };
+        scheduleNext();
+      } else {
+        pollInterval = setInterval(poll, pollingIntervalMs);
+      }
     }
 
     // 4. Supabase Realtime WebSocket (client chargé en différé ; le polling couvre l'attente)
@@ -203,10 +227,11 @@ export function useRealtimeRefresh({
       const { createClient } = module;
       supabase = createClient();
       if (!supabase) return;
-      const channelName = `realtime_${tables.slice().sort().join('_')}_${Math.random().toString(36).slice(2, 7)}`;
+      const watchedTables = tablesKey ? (tablesKey.split(',') as RealtimeTable[]) : [];
+      const channelName = `realtime_${watchedTables.slice().sort().join('_')}_${Math.random().toString(36).slice(2, 7)}`;
       channel = supabase.channel(channelName);
 
-      tables.forEach((tableName) => {
+      watchedTables.forEach((tableName) => {
         channel!.on(
           'postgres_changes',
           { event: '*', schema: 'public', table: tableName },
@@ -252,6 +277,9 @@ export function useRealtimeRefresh({
       if (pollInterval) {
         clearInterval(pollInterval);
       }
+      if (pollTimeout) {
+        clearTimeout(pollTimeout);
+      }
       if (channel && supabase) {
         void supabase.removeChannel(channel);
       }
@@ -259,8 +287,9 @@ export function useRealtimeRefresh({
   }, [
     enabled,
     realtime,
-    tables,
+    tablesKey,
     pollingIntervalMs,
+    pollingJitter,
     enableFocusRefresh,
     enableVisibilityRefresh,
     triggerRefresh,

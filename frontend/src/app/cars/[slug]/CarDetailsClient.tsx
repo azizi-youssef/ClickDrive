@@ -1,7 +1,7 @@
 'use client';
 
 import { PLATFORM_WHATSAPP_NUMBER, whatsappUrl } from '@/lib/constants/contact';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from '@/components/i18n/LocalizedLink';
 import { findSameModelAlternatives } from '@/lib/availability/engine';
 import { BookingCard, type BookingAvailability } from '@/components/booking/BookingCard';
@@ -13,6 +13,8 @@ import { useTranslation } from '@/lib/i18n/LanguageContext';
 import { formatDecimal, formatNumber } from '@/lib/i18n/format';
 import { categoryLabel, featureLabel, fuelLabel, licenseLabel as licenseText, locationLabel, transmissionLabel } from '@/lib/i18n/labels';
 import { useRealtimeRefresh } from '@/lib/supabase/realtime';
+import { PUBLIC_POLL_INTERVAL_MS, PUBLIC_POLL_JITTER } from '@/lib/supabase/public-polling';
+import { useVehiclesAvailability } from '@/lib/hooks/useVehiclesAvailability';
 import type { Vehicle, Review } from '@/types';
 import {
   Baby,
@@ -93,30 +95,37 @@ export function CarDetailsClient({ slug, initialVehicle, alternativesPool, reque
     [hadRequestedPeriod]
   );
 
+  // Avis du véhicule (lecture publique partagée 30 s par le réseau)
+  const loadReviews = useCallback(async (vehicleId: string) => {
+    const revRes = await fetch(`/api/reviews?vehicle_id=${encodeURIComponent(vehicleId)}`, { cache: 'no-store' }).then((r) => r.json());
+    if (revRes.success && Array.isArray(revRes.data)) setReviews(revRes.data);
+  }, []);
+
   // Rafraîchissement : la fiche (prix, statut) et ses avis. Le catalogue complet n'est plus rechargé
   // (les alternatives du même modèle sont fournies par le serveur).
   const load = useCallback(async () => {
     try {
       const vRes = await fetch(`/api/vehicles/${encodeURIComponent(slug)}`, { cache: 'no-store' }).then((r) => r.json());
       if (vRes.success && vRes.data) setVehicle(vRes.data);
-      const vehicleId = vRes.success && vRes.data ? vRes.data.id : initialVehicle.id;
-      const revRes = await fetch(`/api/reviews?vehicle_id=${encodeURIComponent(vehicleId)}`, { cache: 'no-store' }).then((r) => r.json());
-      if (revRes.success && Array.isArray(revRes.data)) setReviews(revRes.data);
+      await loadReviews(vRes.success && vRes.data ? vRes.data.id : initialVehicle.id);
     } catch (err) {
       console.warn('Rafraîchissement de la fiche impossible :', err);
     }
-  }, [slug, initialVehicle.id]);
+  }, [slug, initialVehicle.id, loadReviews]);
 
-  // Avis chargés après l'affichage (la fiche elle-même est déjà rendue par le serveur)
+  // Avis chargés après l'affichage : la fiche elle-même vient d'être rendue par le serveur, inutile de la relire
   useEffect(() => {
-    void load();
-  }, [load]);
+    loadReviews(initialVehicle.id).catch((err) => console.warn('Chargement des avis impossible :', err));
+  }, [loadReviews, initialVehicle.id]);
 
-  // Rafraîchissement automatique en direct (Supabase Realtime + Multi-onglets + Focus)
+  // Rafraîchissement de la fiche publique : sondage espacé, retour sur l'onglet et multi-onglets ;
+  // pas de WebSocket Supabase pour un visiteur anonyme (la disponibilité est revérifiée par la carte de réservation)
   useRealtimeRefresh({
     tables: ['vehicles', 'bookings', 'reviews', 'vehicle_unavailability'],
     onRefresh: () => load(),
-    pollingIntervalMs: 20_000,
+    pollingIntervalMs: PUBLIC_POLL_INTERVAL_MS,
+    pollingJitter: PUBLIC_POLL_JITTER,
+    realtime: false,
   });
 
   const alternatives = findSameModelAlternatives({
@@ -127,33 +136,19 @@ export function CarDetailsClient({ slug, initialVehicle, alternativesPool, reque
 
   // Véhicules similaires vérifiés pour la période affichée : seuls ceux qui sont libres sont proposés.
   // Tant que la vérification n'a pas abouti (ou si elle échoue), ils restent affichés sans promesse de dates.
-  const alternativeIds = alternatives.map((alt) => alt.id).join(',');
-  const alternativesKey = period && alternativeIds ? `${period.startDate}|${period.endDate}|${alternativeIds}` : '';
-  const [freeAlternatives, setFreeAlternatives] = useState<{ key: string; ids: ReadonlySet<string> } | null>(null);
-  useEffect(() => {
-    if (!alternativesKey) return;
-    const [startDate, endDate, ids] = alternativesKey.split('|');
-    const query = new URLSearchParams({ startDate, endDate });
-    let active = true;
-    Promise.all(
-      ids.split(',').map(async (id) => {
-        const response = await fetch(`/api/vehicles/${encodeURIComponent(id)}/availability?${query}`, { cache: 'no-store' });
-        const body = await response.json();
-        if (!response.ok || !body.success) throw new Error('availability');
-        return body.data?.status === 'AVAILABLE' ? id : null;
-      })
-    )
-      .then((results) => {
-        if (active) setFreeAlternatives({ key: alternativesKey, ids: new Set(results.filter((id): id is string => id !== null)) });
-      })
-      .catch(() => {
-        /* vérification impossible : alternatives affichées sans promesse de dates */
-      });
-    return () => {
-      active = false;
-    };
-  }, [alternativesKey]);
-  const checkedFree = freeAlternatives && freeAlternatives.key === alternativesKey ? freeAlternatives.ids : null;
+  // Une seule requête groupée pour toutes les alternatives (même fonction SQL que la recherche, réponse partagée
+  // 30 s par le réseau) au lieu d'une vérification par véhicule.
+  const alternativesAvailability = useVehiclesAvailability(
+    alternatives.map((alt) => alt.id),
+    period
+  );
+  const checkedFree = useMemo<ReadonlySet<string> | null>(
+    () =>
+      alternativesAvailability
+        ? new Set(Object.entries(alternativesAvailability).filter(([, free]) => free).map(([id]) => id))
+        : null,
+    [alternativesAvailability]
+  );
   const shownAlternatives = checkedFree ? alternatives.filter((alt) => checkedFree.has(alt.id)) : alternatives;
   const periodDays = period ? calculateRentalDays(period.startDate, period.endDate) : undefined;
   const searchContext = searchContextQuery(period, requestedLocation);

@@ -1,6 +1,7 @@
 import type { SearchPreload } from './SearchClient';
 import { agenciesService } from '@/lib/services/agencies.service';
 import { vehiclesService } from '@/lib/services/vehicles.service';
+import { getPublicCatalog, getPublicVehicles } from '@/lib/services/public-catalog.service';
 import { toPublicAgencies } from '@/lib/agencies/public';
 import { toPublicVehicles } from '@/lib/vehicles/public';
 import { formatLocalDate, getEffectiveRentalDates, isValidDateOnly } from '@/lib/utils/date-only';
@@ -22,10 +23,14 @@ export async function loadCatalogPreload(params: CatalogSearchParams, logLabel: 
     const hasPeriod =
       isValidDateOnly(period.startDate) && isValidDateOnly(period.endDate) && period.startDate < period.endDate;
 
-    const [vehicles, agencies] = await Promise.all([
-      vehiclesService.getVehicles(hasPeriod ? { startDate: period.startDate, endDate: period.endDate } : undefined),
-      agenciesService.getAgencies(true),
-    ]);
+    // Catalogue public en cache : sans dates, aucune lecture en base ; avec dates, une seule (disponibilité).
+    // Cache illisible : lecture directe, comme avant.
+    const filters = hasPeriod ? { startDate: period.startDate, endDate: period.endDate } : undefined;
+    const [cachedVehicles, catalog] = await Promise.all([getPublicVehicles(filters), getPublicCatalog()]);
+    const [vehicles, agencies] =
+      cachedVehicles && catalog
+        ? [cachedVehicles, catalog.agencies]
+        : await Promise.all([vehiclesService.getVehicles(filters), agenciesService.getAgencies(true)]);
     return JSON.parse(
       JSON.stringify({ vehicles: toPublicVehicles(vehicles), agencies: toPublicAgencies(agencies), period: hasPeriod ? period : { startDate: '', endDate: '' } })
     );

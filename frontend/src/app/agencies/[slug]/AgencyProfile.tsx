@@ -26,6 +26,7 @@ import { AgencyLogo } from '@/components/agencies/AgencyLogo';
 import { AgencyBanner } from '@/components/agencies/AgencyBanner';
 import { Badge } from '@/components/ui/Badge';
 import { useRealtimeRefresh } from '@/lib/supabase/realtime';
+import { PUBLIC_POLL_INTERVAL_MS, PUBLIC_POLL_JITTER } from '@/lib/supabase/public-polling';
 import { platformWhatsAppUrl } from '@/lib/constants/contact';
 import { isMotorcycle } from '@/lib/vehicles/kind';
 import { cn } from '@/lib/utils';
@@ -94,10 +95,13 @@ export function AgencyProfile({
     if (initialVehicles === null) void loadVehicles();
   }, [initialVehicles, loadVehicles]);
 
+  // Page publique : sondage espacé, sans WebSocket (flotte servie depuis un cache partagé)
   useRealtimeRefresh({
     tables: ['vehicles', 'bookings'],
     onRefresh: loadVehicles,
-    pollingIntervalMs: 20_000,
+    pollingIntervalMs: PUBLIC_POLL_INTERVAL_MS,
+    pollingJitter: PUBLIC_POLL_JITTER,
+    realtime: false,
   });
 
   const cars = useMemo(() => vehicles.filter((v) => !isMotorcycle(v)), [vehicles]);

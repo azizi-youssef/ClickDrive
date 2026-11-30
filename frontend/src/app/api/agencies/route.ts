@@ -3,6 +3,7 @@ import { serverError } from '@/lib/api/server-error';
 import { requirePlatformAdminApi } from '@/lib/auth/admin-api';
 import { agenciesService } from '@/lib/services/agencies.service';
 import { vehiclesService } from '@/lib/services/vehicles.service';
+import { getPublicCatalog } from '@/lib/services/public-catalog.service';
 import { toPublicAgencies } from '@/lib/agencies/public';
 
 export async function GET(req: NextRequest) {
@@ -14,6 +15,18 @@ export async function GET(req: NextRequest) {
   }
 
   try {
+    // Liste publique (agences actives) : identique pour tout le monde, servie depuis le catalogue en cache ;
+    // lecture directe en base seulement si le cache est illisible
+    if (onlyActive) {
+      const catalog = await getPublicCatalog();
+      if (catalog) {
+        return NextResponse.json(
+          { success: true, data: catalog.agencies, meta: { total: catalog.agencies.length } },
+          { headers: { 'Cache-Control': 'public, s-maxage=15' } }
+        );
+      }
+    }
+
     const [agencies, vehicles] = await Promise.all([
       agenciesService.getAgencies(onlyActive),
       vehiclesService.getVehicles(),

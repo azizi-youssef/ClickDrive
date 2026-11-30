@@ -4,7 +4,7 @@ import { siteConfig } from '@/config/site';
 /**
  * Manifeste de l'application (servi à /manifest.webmanifest). Nom, description et couleurs viennent
  * de config/site.ts : plus de valeur recopiée à la main dans un fichier statique.
- * Icônes inchangées (public/icon_12.png).
+ * Icônes basées sur public/logo_12.png.
  */
 const ICON_SIZES = ['72x72', '96x96', '128x128', '144x144', '152x152', '192x192', '384x384', '512x512'] as const;
 const MASKABLE_SIZES = new Set<string>(['192x192', '512x512']);

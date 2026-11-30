@@ -117,10 +117,10 @@ describe('klickdrive-gateway — normalisation', () => {
 });
 
 describe('registre des fournisseurs', () => {
-  it('un seul adaptateur réel ; les autres sont explicitement « pending » et ne simulent rien', () => {
+  it('deux adaptateurs réels ; les autres sont explicitement « pending » et ne simulent rien', () => {
     const statuses = Object.fromEntries(listProviders().map((p) => [p.id, p.status]));
-    expect(statuses).toEqual({ 'klickdrive-gateway': 'available', traccar: 'pending', flespi: 'pending' });
-    for (const id of ['traccar', 'flespi']) {
+    expect(statuses).toEqual({ 'klickdrive-gateway': 'available', traccar: 'available', flespi: 'pending' });
+    for (const id of ['flespi']) {
       const pending = getProvider(id)!;
       expect(pending.pendingReason).toBeTruthy();
       expect(() => pending.parseDelivery('{}')).toThrow(ProviderNotImplementedError);
@@ -130,7 +130,8 @@ describe('registre des fournisseurs', () => {
 
   it('l’enregistrement d’un boîtier n’est autorisé que pour un fournisseur intégré', () => {
     expect(isRegistrationAllowed('klickdrive-gateway')).toBe(true);
-    expect(isRegistrationAllowed('traccar')).toBe(false);
+    expect(isRegistrationAllowed('traccar')).toBe(true);
+    expect(isRegistrationAllowed('flespi')).toBe(false);
     expect(isRegistrationAllowed('inconnu')).toBe(false);
     expect(getProvider('inconnu')).toBeNull();
   });
@@ -145,6 +146,7 @@ describe('registre des fournisseurs', () => {
   it('la description publique n’expose ni variable d’environnement ni secret', () => {
     const json = JSON.stringify(publicProviders());
     expect(json).not.toMatch(/TRACKING_WEBHOOK_SECRET|secretEnvVar/);
-    expect(publicProviders().find((p) => p.id === 'traccar')).toMatchObject({ status: 'pending' });
+    expect(publicProviders().find((p) => p.id === 'traccar')).toMatchObject({ status: 'available' });
+    expect(publicProviders().find((p) => p.id === 'flespi')).toMatchObject({ status: 'pending' });
   });
 });

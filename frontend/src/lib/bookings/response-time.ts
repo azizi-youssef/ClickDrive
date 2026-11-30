@@ -1,3 +1,4 @@
+import { unstable_cache } from 'next/cache';
 import { createAdminClient } from '@/lib/supabase/server';
 
 /**
@@ -49,20 +50,42 @@ export function summarizeResponseTimes(bookings: readonly BookingLike[]): Agency
   return { medianMinutes: Math.round(value), responses: values.length, label: responseTimeLabel(value) };
 }
 
+/** Lecture en base (jusqu'à 200 demandes avec leurs événements) ; lève en cas d'erreur */
+async function queryAgencyResponseTime(agencyId: string, now: Date): Promise<AgencyResponseTime | null> {
+  const supabase = await createAdminClient();
+  if (!supabase) return null;
+  const since = new Date(now.getTime() - 120 * 24 * 60 * 60_000).toISOString();
+  const { data, error } = await supabase
+    .from('bookings')
+    .select('created_at, events:booking_events(event_type, created_at)')
+    .eq('agency_id', agencyId)
+    .gte('created_at', since)
+    .order('created_at', { ascending: false })
+    .limit(200);
+  if (error) throw new Error(error.message);
+  return summarizeResponseTimes((data ?? []) as BookingLike[]);
+}
+
 export async function loadAgencyResponseTime(agencyId: string, now = new Date()): Promise<AgencyResponseTime | null> {
   try {
-    const supabase = await createAdminClient();
-    if (!supabase) return null;
-    const since = new Date(now.getTime() - 120 * 24 * 60 * 60_000).toISOString();
-    const { data, error } = await supabase
-      .from('bookings')
-      .select('created_at, events:booking_events(event_type, created_at)')
-      .eq('agency_id', agencyId)
-      .gte('created_at', since)
-      .order('created_at', { ascending: false })
-      .limit(200);
-    if (error) throw new Error(error.message);
-    return summarizeResponseTimes((data ?? []) as BookingLike[]);
+    return await queryAgencyResponseTime(agencyId, now);
+  } catch (error) {
+    console.warn('[ResponseTime] Délai de réponse indisponible :', error instanceof Error ? error.message : error);
+    return null;
+  }
+}
+
+/** Délai de réponse gardé 10 min (médiane sur 120 jours : elle ne bouge pas d'une visite à l'autre). Une erreur n'est jamais mise en cache. */
+const cachedAgencyResponseTime = unstable_cache(
+  async (agencyId: string) => ({ value: await queryAgencyResponseTime(agencyId, new Date()) }),
+  ['agency-response-time-v1'],
+  { revalidate: 600, tags: ['agency-response-time'] }
+);
+
+/** Version de la fiche agence publique : lue au plus une fois par 10 min et par agence, partagée entre les visiteurs */
+export async function getAgencyResponseTime(agencyId: string): Promise<AgencyResponseTime | null> {
+  try {
+    return (await cachedAgencyResponseTime(agencyId)).value;
   } catch (error) {
     console.warn('[ResponseTime] Délai de réponse indisponible :', error instanceof Error ? error.message : error);
     return null;

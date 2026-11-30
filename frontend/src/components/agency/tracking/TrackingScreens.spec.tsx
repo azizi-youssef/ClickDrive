@@ -120,7 +120,7 @@ const tracker = (overrides: Partial<TrackerRecord> = {}): TrackerRecord => ({
 });
 const providers = [
   { id: 'klickdrive-gateway', displayName: 'Passerelle ClickDrive', status: 'available', description: '', pendingReason: null },
-  { id: 'traccar', displayName: 'Traccar', status: 'pending', description: '', pendingReason: 'À intégrer' },
+  { id: 'flespi', displayName: 'Flespi', status: 'pending', description: '', pendingReason: 'À intégrer' },
 ];
 const fleetResponse = { data: { vehicles: [{ id: 'v1', brand: 'Dacia', model: 'Logan', unit_number: 'A-1', tracker: { id: 't1' } }, { id: 'v2', brand: 'Renault', model: 'Clio', unit_number: 'A-2', tracker: null }], total: 2, summary: {} }, meta: {} };
 
@@ -170,7 +170,7 @@ describe('TrackerManagement', () => {
     const dialog = screen.getByRole('dialog');
     const providerSelect = within(dialog).getByLabelText('Fournisseur') as HTMLSelectElement;
     expect([...providerSelect.options].map((o) => o.value)).toEqual(['klickdrive-gateway']);
-    expect(within(dialog).getByText(/Intégrations à venir \(non sélectionnables\) : Traccar/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Intégrations à venir \(non sélectionnables\) : Flespi/)).toBeInTheDocument();
 
     await user.type(within(dialog).getByLabelText('Identifiant du boîtier'), 'a b');
     await user.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));

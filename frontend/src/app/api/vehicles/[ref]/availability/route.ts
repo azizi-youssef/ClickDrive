@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { vehiclesService } from '@/lib/services/vehicles.service';
+import { findPublicVehicle } from '@/lib/services/public-catalog.service';
 import { isValidDateOnly } from '@/lib/utils/date-only';
-import { AvailabilityValidationError, availabilityMessage, type AvailabilityStatus } from '@/lib/availability/status';
+import { AvailabilityValidationError, availabilityMessage, isUuid, type AvailabilityStatus } from '@/lib/availability/status';
 
 type Ctx = { params: Promise<{ ref: string }> };
 
@@ -44,9 +45,13 @@ export async function GET(req: NextRequest, context: Ctx) {
   }
 
   try {
+    // Existence du véhicule : catalogue en cache d'abord (aucune lecture), puis la base. Un identifiant (UUID)
+    // n'est jamais cherché comme adresse : une lecture de moins à chaque vérification.
     const vehicle =
-      (await vehiclesService.getVehicleBySlug(ref)) ??
-      (await vehiclesService.getVehicleById(ref));
+      (await findPublicVehicle(ref)) ??
+      (isUuid(ref)
+        ? await vehiclesService.getVehicleById(ref)
+        : ((await vehiclesService.getVehicleBySlug(ref)) ?? (await vehiclesService.getVehicleById(ref))));
     if (!vehicle) {
       return NextResponse.json(
         { success: false, error: 'Véhicule introuvable.' },

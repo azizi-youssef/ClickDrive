@@ -46,12 +46,7 @@ function pending(
   };
 }
 
-export const traccarAdapter = pending(
-  'traccar',
-  'Traccar',
-  'Serveur de suivi open source compatible avec de nombreux boîtiers OBD-II.',
-  'À intégrer à partir de la documentation officielle de Traccar, avec une instance réelle : méthode d’authentification de la livraison, format des positions et des événements à valider.'
-);
+// Traccar : intégré (voir ./traccar.ts)
 
 export const flespiAdapter = pending(
   'flespi',
@@ -60,4 +55,4 @@ export const flespiAdapter = pending(
   'À intégrer à partir de la documentation officielle de Flespi, avec un compte et un appareil réels : mécanisme de livraison, authentification et schéma des messages à valider.'
 );
 
-export const PENDING_ADAPTERS: readonly TrackingProviderAdapter[] = [traccarAdapter, flespiAdapter];
+export const PENDING_ADAPTERS: readonly TrackingProviderAdapter[] = [flespiAdapter];

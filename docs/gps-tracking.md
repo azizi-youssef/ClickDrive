@@ -5,9 +5,10 @@ zones géographiques, gestion des boîtiers, avec isolation stricte entre agence
 
 > **État d'intégration matérielle.** Aucun identifiant fournisseur ni aucun boîtier réel n'était disponible. Le module est
 > complet côté plateforme (base, sécurité, ingestion, API, interface) et reçoit des positions par un **contrat d'ingestion
-> normalisé et signé** (`Clickdrive-gateway`). Les intégrations propres à un constructeur (Traccar, Flespi) sont déclarées
-> **`pending`** : aucun format, aucune route ni aucune authentification n'y est supposé, la route répond `501`. Rien n'est simulé.
-> Voir [§ 6](#6-fournisseurs-gps) pour ce qu'il reste à faire pour activer un boîtier physique.
+> normalisé et signé** (`klickdrive-gateway`) et par un **serveur Traccar** (adaptateur `traccar`, écrit à partir du code source
+> officiel de Traccar ; **pas encore validé avec une instance ni un boîtier réels**). Flespi est déclaré **`pending`** : aucun format,
+> aucune route ni aucune authentification n'y est supposé, la route répond `501`. Rien n'est simulé.
+> Voir [§ 6](#6-fournisseurs-gps) pour brancher Traccar et pour ce qu'il reste à faire pour valider un boîtier physique.
 
 ## 1. Décisions produit appliquées
 
@@ -203,10 +204,60 @@ Rotation de secret : `TRACKING_WEBHOOK_SECRET_KLICKDRIVE_GATEWAY=nouveau,ancien`
 Cette passerelle **n'est pas un protocole constructeur** : c'est le contrat à produire par un connecteur (à écrire pour le fournisseur choisi) ou par une
 passerelle de l'agence. Sans émetteur configuré avec le secret, aucune donnée n'arrive et les boîtiers restent « en attente de position ».
 
-### Intégrations constructeur — `pending`
+### Serveur Traccar (`traccar`) — disponible, à valider sur du matériel réel
 
-`traccar` et `flespi` sont déclarés dans `lib/tracking/providers/adapters/pending.ts` ; leur route répond `501 PROVIDER_INTEGRATION_PENDING` et l'enregistrement d'un boîtier
-sur ces fournisseurs est refusé. **Ce qui manque pour activer un boîtier physique :**
+`POST /api/webhooks/tracking/traccar` — adaptateur `lib/tracking/providers/adapters/traccar.ts`. Traccar transmet **une position par requête** (JSON `{"position": …, "device": …}`).
+
+**Sources.** Le code source officiel de Traccar (branche `master`, relu le 30/11/2026) : `forward/PositionForwarderJson` (méthode `POST`, `Content-Type: application/json`,
+corps `{position, device}`, succès = 2xx), `model/Position` (`speed` en **nœuds**, `altitude` en mètres, attributs `ignition`, `sat`, `odometer` en mètres, `power` en volts, `alarm`),
+`model/Device` (`uniqueId`). La documentation en ligne ([traccar.org/forward](https://www.traccar.org/forward/)) ne détaille ni le corps JSON ni le modèle de position : elle indique seulement
+`forward.url`, `forward.type`, `forward.header` (« en-tête supplémentaire pour l'authentification ») et `forward.retry.*`.
+
+**Configuration de Traccar** (`traccar.xml` ; échapper `&` en `&amp;` dans l'URL) :
+
+```xml
+<entry key='forward.url'>https://VOTRE-SITE/api/webhooks/tracking/traccar</entry>
+<entry key='forward.type'>json</entry>
+<entry key='forward.header'>Authorization: Bearer LE_SECRET</entry>
+<entry key='forward.retry.enable'>true</entry>
+```
+
+`LE_SECRET` = valeur de `TRACKING_WEBHOOK_SECRET_TRACCAR` chez l'hébergeur (≥ 32 caractères, **sans virgule**, p. ex. `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`).
+Rotation : `TRACKING_WEBHOOK_SECRET_TRACCAR=nouveau,ancien`, puis retirer l'ancien. Dans ClickDrive, l'agence enregistre le boîtier avec le fournisseur **Traccar** et, comme identifiant, l'`uniqueId`
+de l'appareil dans Traccar (en général l'IMEI). Selon la documentation de Traccar, un en-tête global (`forward.header`) n'est utilisé qu'avec l'URL globale `forward.url`.
+
+**Authentification.** Traccar ne signe pas ses livraisons : seul l'en-tête `Authorization: Bearer` les authentifie (comparaison en temps constant, secret serveur obligatoire : absent ou < 32 caractères → 503).
+Il n'y a donc **pas d'horodatage signé** ni de protection au rejeu au niveau de la requête ; un rejeu n'a aucun effet (déduplication et ordre des événements par la base) et le transport est protégé par HTTPS.
+
+**Normalisation.**
+
+| Traccar | ClickDrive | Remarque |
+|---|---|---|
+| `device.uniqueId` | identifiant d'appareil | `device.id` et `position.id` (internes à Traccar) ne sont pas utilisés : ils repartent de zéro si la base de Traccar est réinitialisée |
+| `position.fixTime` | `recorded_at` | heure du fix GPS ; chaîne ISO 8601 (Z ou décalage) ou millisecondes ; **format de date non confirmé par les sources**, à vérifier avec une vraie instance |
+| `latitude`, `longitude` | idem | mêmes contrôles que partout (bornes, pas de (0, 0)) |
+| `speed` (nœuds) | `speed_kmh` | × 1,852 ; valeur aberrante (> 400 km/h) ignorée sans rejeter la position |
+| `course`, `altitude`, `accuracy` | `heading_deg`, `altitude_m`, `accuracy_m` | `accuracy` = 0 (inconnue chez Traccar) non reprise |
+| `attributes.sat`, `ignition` | `satellites`, `ignition` | seulement s'ils sont fournis |
+| `attributes.odometer` (m) | `odometer_km` | `totalDistance` n'est **pas** l'odomètre du véhicule (somme calculée par Traccar) : ignoré |
+| `attributes.power` (V) | `battery_v` | |
+| `attributes.alarm = powerCut` / `powerRestored` | `power_disconnected` vrai / faux | seul couple dont Traccar fournit le début **et** la fin : l'alerte « boîtier débranché » se résout au rétablissement |
+| autres alarmes (`tampering`, `removing`, `gpsAntennaCut`, `sos`, `powerOff`…) | métadonnées de la position (`alarm`) | **pas d'alerte** : Traccar ne signale pas la fin d'une alarme, l'alerte durable de sabotage ne pourrait jamais se résoudre |
+| `valid: false` | position ignorée | ni erreur ni rejet comptabilisé ; une coupure d'alimentation signalée sans fix est enregistrée **sans position** |
+| adresse, nom, téléphone, contact, modèle | jamais transmis | |
+
+**Limites connues.**
+1. **Non validé sur du matériel.** Les tests utilisent des charges utiles construites d'après le code source officiel, pas des messages capturés : à confirmer avec une instance Traccar réelle et un boîtier
+   (dates, `valid`, présence des attributs selon le protocole du boîtier). Aucun fix invalide ne doit créer de position ; vérifier aussi que `powerRestored` est bien émis par le boîtier choisi, sinon une alerte
+   « débranché » reste ouverte (elle ne se résout que par un `power_disconnected: false`).
+2. **Risque d'usurpation d'identifiant** (voir ci-dessous) : le secret est **commun à toutes les agences** (un seul serveur Traccar). À traiter avant d'ouvrir l'enregistrement à beaucoup d'agences.
+3. Une requête HTTP par position (+ le limiteur partagé : 1 200 requêtes/minute par fournisseur et IP, soit environ 600 véhicules à une position par 30 s).
+4. Les événements Traccar (`event.forward.*`) ne sont pas utilisés : seules les positions sont livrées.
+
+### Autres intégrations constructeur — `pending`
+
+`flespi` est déclaré dans `lib/tracking/providers/adapters/pending.ts` ; sa route répond `501 PROVIDER_INTEGRATION_PENDING` et l'enregistrement d'un boîtier
+sur ce fournisseur est refusé. **Ce qui manque pour activer un boîtier physique :**
 
 1. un compte fournisseur réel et au moins un boîtier OBD-II ;
 2. la documentation officielle de **livraison** (webhook, flux ou API) : méthode d'authentification, format des messages et des événements, identifiant d'appareil ;
@@ -218,8 +269,9 @@ L'idempotence, l'ordre, la qualité, les trajets, les alertes, l'isolation et l'
 
 **Limite connue (risque d'usurpation d'identifiant).** Un identifiant d'appareil est unique parmi les boîtiers non déconnectés : une agence ne peut pas enregistrer
 l'identifiant d'un appareil déjà enregistré ailleurs (réponse identique dans tous les cas). Mais une agence malveillante pourrait enregistrer, avant l'agence légitime, un
-identifiant qu'elle devine, avec un compte fournisseur **partagé**. Mitigation recommandée : un sous-compte fournisseur (donc un secret de signature) par agence, ou une
-confirmation de propriété à l'enregistrement propre au fournisseur — à définir avec le premier fournisseur réel.
+identifiant qu'elle devine, avec un compte fournisseur **partagé** (c'est le cas de Traccar tel qu'intégré : un serveur, un secret). Mitigation recommandée : un sous-compte fournisseur (donc
+un secret de signature) par agence, ou une confirmation de propriété à l'enregistrement (liste d'appareils pré-déclarés par l'administrateur de la plateforme, qui provisionne aussi l'appareil dans
+Traccar) — à mettre en place avant d'ouvrir l'enregistrement à plusieurs agences.
 
 ## 7. Temps réel
 
@@ -295,6 +347,7 @@ Estimation (hypothèses, **non mesurées**) : 1 position / 30 s en déplacement,
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | navigateur + serveur | Existantes ; absentes en production → 503 (échec fermé) |
 | `SUPABASE_SERVICE_ROLE_KEY` | **serveur uniquement** | Existante ; requise par le webhook, la maintenance et le limiteur de débit partagé |
 | `TRACKING_WEBHOOK_SECRET_KLICKDRIVE_GATEWAY` | **serveur uniquement** | Secret HMAC du webhook (≥ 32 car. ; virgules = rotation) |
+| `TRACKING_WEBHOOK_SECRET_TRACCAR` | **serveur uniquement** | Jeton `Authorization: Bearer` envoyé par Traccar (`forward.header`) ; ≥ 32 car., sans virgule ; virgules = rotation |
 | `TRACKING_WEBHOOK_SECRET_<FOURNISSEUR>` | **serveur uniquement** | Pour chaque futur adaptateur |
 | `CRON_SECRET` | **serveur uniquement** | Existante ; authentifie `/api/cron/tracking` (même valeur que le secret GitHub) |
 | `NEXT_PUBLIC_MAP_STYLE_URL` / `NEXT_PUBLIC_MAP_TILES_URL` + `NEXT_PUBLIC_MAP_ATTRIBUTION` / `NEXT_PUBLIC_MAP_EXTRA_ORIGINS` | navigateur (public, aucune clé secrète) | Fond de carte |
@@ -327,6 +380,10 @@ Estimation (hypothèses, **non mesurées**) : 1 position / 30 s en déplacement,
 | Symptôme | Vérifications |
 |---|---|
 | Webhook `503 PROVIDER_NOT_CONFIGURED` | `TRACKING_WEBHOOK_SECRET_*` absent ou < 32 caractères |
+| Traccar : `401` | En-tête `forward.header` absent ou différent du secret (`Authorization: Bearer …`, une ligne, sans guillemets) ; journal `webhook.signature_rejected` (raison `missing_signature`, `malformed_signature`, `invalid_signature`) |
+| Traccar : 200 mais `received: 0` | Position sans fix GPS valide (`valid: false`), ignorée volontairement |
+| Traccar : `rejected: 1` | Position invalide (coordonnées, `fixTime` illisible, `uniqueId` hors format) : voir `tracking_ingest_failures` ; ouvrir une position réelle de Traccar pour contrôler le format de la date |
+| Traccar : `unknown_device` | `device.uniqueId` différent de l'identifiant enregistré dans ClickDrive (fournisseur « Traccar ») |
 | Webhook `401` | Signature calculée sur le **corps brut exact** ; horloge de l'émetteur (tolérance 5 min / 1 min) ; secret correct (journal `webhook.signature_rejected`, raison) |
 | Webhook `200` mais `unknown_device` | L'identifiant envoyé ne correspond à aucun boîtier non déconnecté enregistré pour ce fournisseur ; voir `tracking_ingest_failures` |
 | Boîtier « en attente de position » | Aucun événement valide reçu ; `unassigned` (non affecté) ou `disabled` (en pause) dans la réponse du webhook |

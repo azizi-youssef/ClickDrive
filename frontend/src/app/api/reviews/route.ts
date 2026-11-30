@@ -21,7 +21,8 @@ export async function GET(req: NextRequest) {
       );
     }
     const reviews = await reviewsService.getReviewsForVehicle(vehicleId);
-    return NextResponse.json({ success: true, data: reviews });
+    // Avis publics (lecture anonyme, aucune donnée de session) : identiques pour tous, partagés 30 s par le réseau
+    return NextResponse.json({ success: true, data: reviews }, { headers: { 'Cache-Control': 'public, s-maxage=30' } });
   } catch (error: unknown) {
     return serverError(error, '/api/reviews');
   }

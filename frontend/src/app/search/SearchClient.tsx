@@ -29,6 +29,7 @@ import { apiFetch } from '@/lib/api/client';
 import { formatLocalDate, getEffectiveRentalDates } from '@/lib/utils/date-only';
 import { calculateRentalDays } from '@/lib/utils/pricing';
 import { useRealtimeRefresh } from '@/lib/supabase/realtime';
+import { PUBLIC_POLL_INTERVAL_MS, PUBLIC_POLL_JITTER } from '@/lib/supabase/public-polling';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n/LanguageContext';
 import { formatNumber } from '@/lib/i18n/format';
@@ -151,11 +152,14 @@ function SearchPageContent({ preload, vehicleType }: { preload: SearchPreload | 
     if (!preload) void loadData(true);
   }, [loadData, preload]);
 
-  // Rafraîchissement automatique en direct (Supabase Realtime + Multi-onglets + Focus)
+  // Rafraîchissement des pages publiques : sondage espacé (catalogue servi depuis un cache partagé), retour sur
+  // l'onglet et synchronisation multi-onglets ; pas de WebSocket Supabase pour un visiteur anonyme
   useRealtimeRefresh({
     tables: ['vehicles', 'bookings', 'vehicle_unavailability'],
     onRefresh: () => loadData(false),
-    pollingIntervalMs: 20_000,
+    pollingIntervalMs: PUBLIC_POLL_INTERVAL_MS,
+    pollingJitter: PUBLIC_POLL_JITTER,
+    realtime: false,
   });
 
   useEffect(() => {

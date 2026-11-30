@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { serverError } from '@/lib/api/server-error';
 import { vehiclesService } from '@/lib/services/vehicles.service';
+import { getPublicVehicles } from '@/lib/services/public-catalog.service';
 import type { SearchFilters } from '@/types';
 import { isValidDateOnly } from '@/lib/utils/date-only';
 import { getServerAuth } from '@/lib/auth/server';
@@ -13,6 +14,10 @@ import { POST as createAgencyVehicle } from '@/app/api/agencies/[id]/vehicles/ro
 
 /** Taille maximale d'une page de résultats (aucune requête non bornée) */
 const MAX_LIMIT = 500;
+
+const NO_STORE = { 'Cache-Control': 'no-store' };
+/** Liste publique identique pour tous : partagée 15 s par le réseau (la disponibilité est revérifiée à l'envoi d'une demande) */
+const PUBLIC_LIST_CACHE = { 'Cache-Control': 'public, s-maxage=15' };
 
 function boundedInt(value: string | null, fallback: number, min: number, max: number): number {
   const parsed = Number(value);
@@ -51,21 +56,34 @@ export async function GET(req: NextRequest) {
       sortBy: (searchParams.get('sortBy') as SearchFilters['sortBy']) || undefined,
     };
 
-    const vehicles = await vehiclesService.getVehicles(filters);
     const offset = boundedInt(searchParams.get('offset'), 0, 0, Number.MAX_SAFE_INTEGER);
     const limit = boundedInt(searchParams.get('limit'), MAX_LIMIT, 1, MAX_LIMIT);
-    // Champs internes (plaque, documents…) réservés au SUPER_ADMIN ; projection publique pour tous les autres
-    const auth = await getServerAuth();
-    const visible = auth && isPlatformAdminRole(auth.role) ? vehicles : toPublicVehicles(vehicles);
-    const paginated = visible.slice(offset, offset + limit);
+
+    // Vue d'administration (?scope=admin) : champs internes (plaque, documents…) réservés au SUPER_ADMIN, lecture
+    // directe en base, jamais mise en cache. L'adresse porte la vue : un CDN ne peut pas servir la liste
+    // complète à un visiteur, ni la liste publique à l'administrateur de cette adresse.
+    if (searchParams.get('scope') === 'admin') {
+      const auth = await getServerAuth();
+      const admin = Boolean(auth && isPlatformAdminRole(auth.role));
+      const vehicles = admin ? await vehiclesService.getVehicles(filters) : toPublicVehicles(await vehiclesService.getVehicles(filters));
+      return NextResponse.json(
+        { success: true, data: vehicles.slice(offset, offset + limit), meta: { total: vehicles.length, limit, offset } },
+        { headers: NO_STORE }
+      );
+    }
+
+    // Liste publique : même contenu pour tout le monde, servie depuis le catalogue en cache (aucune lecture
+    // de la liste en base par visiteur) ; lecture directe seulement si le cache est illisible.
+    const cached = await getPublicVehicles(filters);
+    const vehicles = cached ?? toPublicVehicles(await vehiclesService.getVehicles(filters));
 
     return NextResponse.json(
       {
         success: true,
-        data: paginated,
+        data: vehicles.slice(offset, offset + limit),
         meta: { total: vehicles.length, limit, offset },
       },
-      { headers: { 'Cache-Control': 'no-store' } }
+      { headers: PUBLIC_LIST_CACHE }
     );
   } catch (error: unknown) {
     return serverError(error, '/api/vehicles');

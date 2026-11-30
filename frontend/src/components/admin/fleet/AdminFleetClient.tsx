@@ -44,7 +44,8 @@ export function AdminFleetClient({ vehicleType = 'CAR' }: { vehicleType?: Vehicl
     if (mode === 'initial') setLoading(true); else setRefreshing(true);
     setError(null);
     try {
-      const res = await fetch('/api/vehicles?onlyPublished=false&limit=500', { cache: 'no-store' });
+      // scope=admin : liste complète (plaques, documents) réservée au SUPER_ADMIN, jamais mise en cache
+      const res = await fetch('/api/vehicles?scope=admin&onlyPublished=false&limit=500', { cache: 'no-store' });
       const body = await res.json();
       if (!ctrl.signal.aborted) setVehicles(body.data ?? body.vehicles ?? []);
     } catch (err) {

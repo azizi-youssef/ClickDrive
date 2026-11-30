@@ -5,7 +5,7 @@ import { isCustomerCancelReason } from '@/lib/bookings/customer-cancel';
 import { notifyCustomerCancelled } from '@/lib/bookings/notifications';
 import { bookingsService } from '@/lib/services/bookings.service';
 import { PrivilegedAccessUnavailableError } from '@/lib/supabase/privileged';
-import { checkRateLimit, clientIpFromRequest } from '@/lib/rate-limit';
+import { checkDistributedRateLimit, checkRateLimit, clientIpFromRequest } from '@/lib/rate-limit';
 
 function single(value: unknown): string | null {
   return typeof value === 'string' ? value : null;
@@ -18,7 +18,13 @@ function single(value: unknown): string | null {
  */
 export async function POST(req: NextRequest, context: { params: Promise<{ reference: string }> }) {
   try {
-    const limited = checkRateLimit(`booking-cancel:${clientIpFromRequest(req)}`, 10, 60_000);
+    // Limiteur partagé en base (un compteur par instance serverless serait inefficace) ; mémoire locale en repli
+    const ip = clientIpFromRequest(req);
+    const distributed = await checkDistributedRateLimit(`booking-cancel:${ip}`, 10, 60_000).catch((err) => {
+      console.warn('[RateLimit] Limiteur partagé indisponible pour l’annulation :', err?.message);
+      return null;
+    });
+    const limited = distributed ?? checkRateLimit(`booking-cancel:${ip}`, 10, 60_000);
     if (!limited.ok) {
       return NextResponse.json(
         { success: false, error: 'Trop de tentatives. Réessayez dans quelques instants.' },

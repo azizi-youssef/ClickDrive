@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { SearchBar } from '@/components/search/SearchBar';
 import { VehicleCard } from '@/components/cars/VehicleCard';
 import { useRealtimeRefresh } from '@/lib/supabase/realtime';
+import { PUBLIC_POLL_JITTER } from '@/lib/supabase/public-polling';
 import type { Vehicle } from '@/types';
 import { isMotorcycle } from '@/lib/vehicles/kind';
 import { useVehiclesAvailability } from '@/lib/hooks/useVehiclesAvailability';
@@ -112,6 +113,7 @@ export function HomeClient({
     tables: ['vehicles', 'agencies', 'bookings'],
     onRefresh: load,
     pollingIntervalMs: 60_000,
+    pollingJitter: PUBLIC_POLL_JITTER,
     realtime: false,
   });
 

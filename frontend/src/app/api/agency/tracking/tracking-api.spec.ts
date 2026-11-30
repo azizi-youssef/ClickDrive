@@ -303,7 +303,7 @@ describe('accès autorisé', () => {
   });
 
   it('enregistrer un boîtier : fournisseur non intégré refusé (aucune connectivité simulée), fournisseur intégré accepté', async () => {
-    const pending = await trackers.POST(req('POST', '/trackers', { provider: 'traccar', external_device_id: 'DEV-1' }));
+    const pending = await trackers.POST(req('POST', '/trackers', { provider: 'flespi', external_device_id: 'DEV-1' }));
     expect(pending.status).toBe(422);
     expect(await pending.json()).toMatchObject({ code: 'PROVIDER_PENDING' });
     expect(dataCalls()).toHaveLength(0);

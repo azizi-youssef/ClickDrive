@@ -96,7 +96,7 @@ export const siteConfig = {
   /** Images de marque servies depuis /public (logo inchangé : public/logo_12.png via lib/brand/logo.ts) */
   assets: {
     /** Icône de l'application (favicon, manifeste, données structurées) */
-    icon: '/icon_12.png',
+    icon: '/logo_12.png',
     iconSize: { width: 313, height: 228 },
   },
 } as const;

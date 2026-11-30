@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { serverError } from '@/lib/api/server-error';
 import { forwardJsonRequest, markDeprecated } from '@/lib/api/forward-request';
 import { vehiclesService } from '@/lib/services/vehicles.service';
+import { findPublicVehicle } from '@/lib/services/public-catalog.service';
 import { getServerAuth } from '@/lib/auth/server';
 import { createClient } from '@/lib/supabase/server';
 import { isUuid } from '@/lib/availability/status';
@@ -21,6 +22,12 @@ function failure(message: string, status: number) {
 export async function GET(_req: NextRequest, context: Ctx) {
   try {
     const { ref } = await context.params;
+    // Catalogue public en cache d'abord (aucune lecture en base) ; un véhicule absent du cache (nouveau,
+    // dépublié) est cherché en base : le résultat est alors revérifié ci-dessous
+    const cached = await findPublicVehicle(ref);
+    if (cached) {
+      return NextResponse.json({ success: true, data: cached }, { headers: { 'Cache-Control': 'public, s-maxage=15' } });
+    }
     let vehicle = await vehiclesService.getVehicleBySlug(ref);
     if (!vehicle) {
       vehicle = await vehiclesService.getVehicleById(ref);

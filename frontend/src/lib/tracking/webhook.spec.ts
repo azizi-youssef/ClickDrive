@@ -54,7 +54,7 @@ describe('webhook de suivi — rejets avant toute lecture de données', () => {
   it('fournisseur inconnu : 404, fournisseur non intégré : 501 (aucune connectivité simulée)', async () => {
     const { deps, ingest } = makeDeps();
     expect((await post(signedRequest('{}'), deps, 'inconnu')).status).toBe(404);
-    const pending = await post(signedRequest('{}'), deps, 'traccar');
+    const pending = await post(signedRequest('{}'), deps, 'flespi');
     expect(pending.status).toBe(501);
     expect(await pending.json()).toMatchObject({ success: false, code: 'PROVIDER_INTEGRATION_PENDING' });
     expect(ingest).not.toHaveBeenCalled();
