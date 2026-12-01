@@ -51,23 +51,47 @@ describe('Abonnements — changement de forfait et statuts réels', () => {
     expect(screen.queryByText('PAST_DUE')).not.toBeInTheDocument();
   });
 
-  it('changer de forfait demande une confirmation avant toute modification', async () => {
+  it('« Gérer » ouvre la gestion de l’abonnement : un paiement exige sa référence et passe par l’API tracée', async () => {
     const user = userEvent.setup();
     const fetchMock = stubApi();
     render(<AdminFinanceClient />);
 
-    const select = await screen.findByRole('combobox', { name: 'Changer le forfait de Agence Test' });
-    await user.selectOptions(select, 'pro');
-
-    expect(screen.getByRole('dialog', { name: 'Changer le forfait de Agence Test ?' })).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Gérer l’abonnement de Agence Test' }));
+    expect(screen.getByRole('dialog', { name: 'Abonnement de Agence Test' })).toBeInTheDocument();
     expect(patchCalls(fetchMock)).toHaveLength(0);
 
-    await user.click(screen.getByRole('button', { name: 'Annuler' }));
+    // Référence absente : le formulaire n'est pas envoyé
+    await user.click(screen.getByRole('button', { name: 'Confirmer' }));
     expect(patchCalls(fetchMock)).toHaveLength(0);
 
-    await user.selectOptions(select, 'pro');
-    await user.click(screen.getByRole('button', { name: 'Changer le forfait' }));
+    await user.type(screen.getByLabelText('Référence du paiement'), 'VIR-2026-01');
+    await user.click(screen.getByRole('button', { name: 'Confirmer' }));
     expect(patchCalls(fetchMock)).toHaveLength(1);
-    expect(JSON.parse(String((patchCalls(fetchMock)[0]![1] as RequestInit).body))).toEqual({ agencyId: 'a1', planSlug: 'pro' });
+    expect(JSON.parse(String((patchCalls(fetchMock)[0]![1] as RequestInit).body))).toMatchObject({
+      action: 'record_payment',
+      agencyId: 'a1',
+      paymentReference: 'VIR-2026-01',
+      months: 1,
+    });
+  });
+
+  it('un changement de formule direct demande un motif', async () => {
+    const user = userEvent.setup();
+    const fetchMock = stubApi();
+    render(<AdminFinanceClient />);
+
+    await user.click(await screen.findByRole('button', { name: 'Gérer l’abonnement de Agence Test' }));
+    await user.selectOptions(screen.getByLabelText('Action'), 'change_plan');
+    await user.selectOptions(screen.getByLabelText('Formule'), 'pro');
+    await user.click(screen.getByRole('button', { name: 'Confirmer' }));
+    expect(patchCalls(fetchMock)).toHaveLength(0);
+
+    await user.type(screen.getByLabelText(/Motif/), 'Accord commercial');
+    await user.click(screen.getByRole('button', { name: 'Confirmer' }));
+    expect(JSON.parse(String((patchCalls(fetchMock)[0]![1] as RequestInit).body))).toMatchObject({
+      action: 'change_plan',
+      planSlug: 'pro',
+      reason: 'Accord commercial',
+    });
   });
 });

@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { cn, formatPrice } from '@/lib/utils';
 import { heading } from '@/lib/design/tokens';
-import type { AgencySubscription, PlanChangeRequest, SubscriptionPlan } from '@/types';
+import type { AgencySubscription, PlanChangeRequest, SubscriptionPayment, SubscriptionPlan } from '@/types';
 import { PendingPlanChangeBanner } from './PendingPlanChangeBanner';
 import { FleetCapacityCard } from './FleetCapacityCard';
 import { AgencySubscriptionModal } from './AgencySubscriptionModal';
@@ -30,6 +30,7 @@ export function AgencySubscriptionPanel({ agencyId }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [pendingChange, setPendingChange] = useState<PlanChangeRequest | null>(null);
+  const [payments, setPayments] = useState<SubscriptionPayment[]>([]);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -49,6 +50,7 @@ export function AgencySubscriptionPanel({ agencyId }: Props) {
 
       setSubscription(subJson.data);
       setPendingChange(subJson.pendingChange ?? null);
+      setPayments(Array.isArray(subJson.payments) ? subJson.payments : []);
       if (plansJson.success && Array.isArray(plansJson.data)) {
         setPlans(plansJson.data);
       }
@@ -164,9 +166,13 @@ export function AgencySubscriptionPanel({ agencyId }: Props) {
             })}
           </div>
           <p className="mt-1 text-xs text-slate-500">
-            {subscription.days_remaining > 0
-              ? `Dans ${subscription.days_remaining} jour${subscription.days_remaining > 1 ? 's' : ''}`
-              : 'Renouvellement en cours'}
+            {subscription.status === 'CANCELLED'
+              ? 'Abonnement résilié'
+              : subscription.status === 'EXPIRED' || subscription.status === 'PAST_DUE'
+                ? 'Échéance dépassée'
+                : subscription.days_remaining > 0
+                  ? `Dans ${subscription.days_remaining} jour${subscription.days_remaining > 1 ? 's' : ''}`
+                  : 'Échéance aujourd’hui'}
           </p>
         </div>
 
@@ -180,7 +186,11 @@ export function AgencySubscriptionPanel({ agencyId }: Props) {
                   ? 'bg-emerald-100 text-emerald-800'
                   : subscription.status === 'TRIAL'
                     ? 'bg-blue-100 text-blue-800'
-                    : 'bg-amber-100 text-amber-800'
+                    : subscription.status === 'CANCELLED'
+                      ? 'bg-slate-100 text-slate-700'
+                      : subscription.status === 'EXPIRED'
+                        ? 'bg-red-100 text-red-800'
+                        : 'bg-amber-100 text-amber-800'
               )}
             >
               <span className="h-1.5 w-1.5 rounded-full bg-current" />
@@ -188,12 +198,59 @@ export function AgencySubscriptionPanel({ agencyId }: Props) {
                 ? 'Actif'
                 : subscription.status === 'TRIAL'
                   ? 'Période d’essai'
-                  : subscription.status}
+                  : subscription.status === 'PAST_DUE'
+                    ? 'Paiement en retard'
+                    : subscription.status === 'EXPIRED'
+                      ? 'Expiré'
+                      : 'Résilié'}
             </span>
           </div>
-          <p className="mt-1 text-xs text-slate-500">Renouvellement automatique actif</p>
+          <p className="mt-1 text-xs text-slate-500">
+            {subscription.auto_renew ? 'Renouvellement attendu à chaque échéance' : 'Sans renouvellement : arrêt à l’échéance'}
+          </p>
         </div>
       </div>
+
+      {/* État de paiement : ce que l'agence doit faire, et ce qui se passe si elle ne fait rien */}
+      {(subscription.status === 'PAST_DUE' ||
+        subscription.status === 'EXPIRED' ||
+        (subscription.status !== 'CANCELLED' && subscription.days_remaining <= 7)) && (
+        <div
+          role="status"
+          className={cn(
+            'flex flex-col gap-3 rounded-2xl border p-5 sm:flex-row sm:items-center sm:justify-between',
+            subscription.status === 'PAST_DUE' || subscription.status === 'EXPIRED'
+              ? 'border-amber-300 bg-amber-50 text-amber-950'
+              : 'border-slate-200 bg-white text-slate-900'
+          )}
+        >
+          <div className="text-sm leading-6">
+            <p className="font-bold">
+              {subscription.status === 'EXPIRED'
+                ? 'Votre abonnement a expiré'
+                : subscription.status === 'PAST_DUE'
+                  ? 'Le paiement de votre abonnement est en retard'
+                  : subscription.status === 'TRIAL'
+                    ? 'Votre essai se termine bientôt'
+                    : 'Votre abonnement arrive à échéance'}
+            </p>
+            <p>
+              Réglez {formatPrice(subscription.price_monthly)} par virement, puis envoyez la référence du paiement à
+              l’équipe ClickDrive : l’échéance est prolongée dès réception.
+              {subscription.status === 'EXPIRED' &&
+                ' Tant que l’abonnement n’est pas régularisé, la capacité de votre catalogue suit le palier de votre flotte actuelle.'}
+            </p>
+          </div>
+          <a
+            href={platformWhatsAppUrl(`Bonjour, voici la référence de mon paiement d’abonnement ClickDrive (${subscription.agency_name ?? 'mon agence'}) : `)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-ink px-4 text-sm font-bold text-white hover:bg-ink-hover"
+          >
+            Envoyer ma référence
+          </a>
+        </div>
+      )}
 
       {/* Rassurance : le montant des locations revient entièrement à l'agence (modèle par abonnement) */}
       <div className="overflow-hidden rounded-2xl border border-emerald-200 bg-linear-to-r from-emerald-50/80 via-white to-teal-50/40 p-6 shadow-xs">
@@ -223,6 +280,28 @@ export function AgencySubscriptionPanel({ agencyId }: Props) {
           </a>
         </div>
       </div>
+
+      {/* Historique des règlements validés par ClickDrive */}
+      {payments.length > 0 && (
+        <div className="space-y-3">
+          <h2 className={heading.block}>Vos derniers paiements</h2>
+          <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+            {payments.map((payment) => (
+              <li key={payment.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 text-sm">
+                <span className="min-w-0">
+                  <span className="font-semibold text-slate-900">{payment.plan_name}</span>
+                  <span className="block text-xs text-slate-500">
+                    {new Date(payment.period_start).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} →{' '}
+                    {new Date(payment.period_end).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })}
+                    {payment.payment_reference ? ` · Réf. ${payment.payment_reference}` : ''}
+                  </span>
+                </span>
+                <span className="font-black tabular-nums text-slate-900">{formatPrice(payment.amount)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {/* Grille comparative des formules disponibles */}
       <div className="space-y-4">

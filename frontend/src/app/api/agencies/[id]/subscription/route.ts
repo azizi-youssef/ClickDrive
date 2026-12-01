@@ -5,18 +5,20 @@ import { subscriptionService } from '@/lib/services/subscription.service';
 
 type RouteContext = { params: Promise<{ id: string }> };
 
-/** Formule en cours + demande de changement en attente de paiement (le cas échéant) */
+/** Formule en cours, demande de changement en attente de paiement (le cas échéant) et derniers règlements */
 export async function GET(_request: NextRequest, context: RouteContext) {
   const { id: agencyId } = await context.params;
   const gate = await requireAgencyPermissionApi(agencyId, 'reports.read');
   if (gate.denied) return gate.denied;
 
   try {
-    const [subscription, pendingChange] = await Promise.all([
+    const [subscription, pendingChange, payments] = await Promise.all([
       subscriptionService.getAgencySubscription(agencyId),
       subscriptionService.getPendingPlanChange(agencyId),
+      // Historique des règlements de l'agence : une panne du registre ne bloque pas l'écran d'abonnement
+      subscriptionService.listPayments({ agencyId, limit: 12 }).catch(() => []),
     ]);
-    return NextResponse.json({ success: true, data: subscription, pendingChange });
+    return NextResponse.json({ success: true, data: subscription, pendingChange, payments });
   } catch (error: unknown) {
     return serverError(error, '/api/agencies/[id]/subscription', "Erreur lors du chargement de l'abonnement.");
   }

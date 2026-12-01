@@ -8,7 +8,51 @@ import {
   SubscriptionStatus,
   type PlanChangeRequest,
   type PlanChangeRequestStatus,
+  type SubscriptionPayment,
+  type SubscriptionReminderKind,
 } from '@/types';
+
+export type ManageSubscriptionAction =
+  | 'change_plan'
+  | 'record_payment'
+  | 'start_trial'
+  | 'set_custom_limit'
+  | 'cancel'
+  | 'set_auto_renew';
+
+export type ManageSubscriptionInput = {
+  agencyId: string;
+  action: ManageSubscriptionAction;
+  reason?: string | null;
+  planSlug?: string | null;
+  months?: number;
+  amount?: number | null;
+  paymentReference?: string | null;
+  days?: number | null;
+  /** null efface la limite sur mesure */
+  limit?: number | null;
+  autoRenew?: boolean | null;
+};
+
+export type SubscriptionLifecycleReport = {
+  applied: boolean;
+  toPastDue: number;
+  toCancelled: number;
+  trialsExpired: number;
+  toExpired: number;
+};
+
+export type SubscriptionReminderCandidate = {
+  agencyId: string;
+  agencyName: string;
+  agencyEmail: string | null;
+  planName: string;
+  amount: number;
+  billingCycleEnd: string;
+  status: SubscriptionStatus;
+  kind: SubscriptionReminderKind;
+  daysLeft: number;
+};
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -128,7 +172,7 @@ export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
     id: 'plan-starter',
     name: 'Starter',
     slug: 'starter',
-    min_vehicles: 5,
+    min_vehicles: 1,
     max_vehicles: 15,
     price_monthly: 300,
     currency: 'MAD',
@@ -137,17 +181,18 @@ export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
     is_active: true,
     sort_order: 1,
     features: [
-      'De 5 à 15 véhicules actifs au catalogue',
+      'Jusqu’à 15 véhicules actifs au catalogue',
       'Montant des locations encaissé en totalité par l’agence',
-      'Gestion en direct du calendrier & des indisponibilités',
-      'Support client et assistance WhatsApp standard',
+      'Gestion en direct du calendrier et des indisponibilités',
+      'Demandes de réservation reçues par e-mail et WhatsApp',
+      'Assistance standard par WhatsApp',
     ],
   },
   {
     id: 'plan-pro',
     name: 'Pro',
     slug: 'pro',
-    min_vehicles: 15,
+    min_vehicles: 16,
     max_vehicles: 25,
     price_monthly: 400,
     currency: 'MAD',
@@ -156,19 +201,18 @@ export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
     is_active: true,
     sort_order: 2,
     features: [
-      'De 15 à 25 véhicules actifs au catalogue',
+      'De 16 à 25 véhicules actifs au catalogue',
       'Montant des locations encaissé en totalité par l’agence',
-      'Mise en avant prioritaire sur le moteur de recherche ClickDrive',
-      "Suivi opérationnel simple de la flotte",
-      'Gestion multi-utilisateurs (propriétaire & collaborateurs)',
-      'Support prioritaire 7j/7',
+      'Gestion multi-utilisateurs (propriétaire et collaborateurs)',
+      'Exports Excel des réservations et des finances',
+      'Assistance prioritaire 7j/7',
     ],
   },
   {
     id: 'plan-business',
     name: 'Flotte Business',
     slug: 'business',
-    min_vehicles: 25,
+    min_vehicles: 26,
     max_vehicles: 35,
     price_monthly: 500,
     currency: 'MAD',
@@ -177,19 +221,18 @@ export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
     is_active: true,
     sort_order: 3,
     features: [
-      'De 25 à 35 véhicules actifs au catalogue',
+      'De 26 à 35 véhicules actifs au catalogue',
       'Montant des locations encaissé en totalité par l’agence',
-      'Badge Concessionnaire Officiel Vérifié',
-      'Export comptable automatisé et facturation proforma',
-      'Gestionnaire de compte ClickDrive dédié',
-      'Notifications WhatsApp immédiates pour chaque réservation',
+      'Gestion multi-utilisateurs (propriétaire et collaborateurs)',
+      'Exports Excel des réservations et des finances',
+      'Interlocuteur ClickDrive dédié',
     ],
   },
   {
     id: 'plan-unlimited',
     name: 'Concession Premium',
     slug: 'unlimited',
-    min_vehicles: 35,
+    min_vehicles: 36,
     max_vehicles: 45,
     price_monthly: 600,
     currency: 'MAD',
@@ -198,12 +241,11 @@ export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
     is_active: true,
     sort_order: 4,
     features: [
-      "De 35 à 45 véhicules actifs au catalogue",
+      'De 36 à 45 véhicules actifs au catalogue',
       'Montant des locations encaissé en totalité par l’agence',
-      'Gestion multi-agences et succursales régionales',
-      'Accès API pour synchronisation flotte & ERP',
-      'Visibilité marketplace maximale garantie',
-      'Ligne directe assistance VIP 24h/24',
+      'Gestion multi-utilisateurs (propriétaire et collaborateurs)',
+      'Exports Excel des réservations et des finances',
+      'Au-delà de 45 véhicules : limite sur mesure sur devis',
     ],
   },
 ];
@@ -244,7 +286,7 @@ class SubscriptionService {
       console.error('[SubscriptionService] Formules illisibles en base :', error instanceof Error ? error.message : error);
     }
 
-    // Affichage seulement : identifiants non-UUID, refusés par toute écriture (updateAgencyPlan, requestPlanChange)
+    // Affichage seulement : identifiants non-UUID, refusés par toute écriture (manageAgencySubscription, requestPlanChange)
     console.warn('[SubscriptionService] Grille par défaut affichée : formules indisponibles en base.');
     return DEFAULT_SUBSCRIPTION_PLANS;
   }
@@ -427,58 +469,130 @@ class SubscriptionService {
   }
 
   /**
-   * Met à jour le forfait d'une agence.
+   * Action de l'administration sur l'abonnement d'une agence (changement direct avec motif, paiement /
+   * renouvellement, essai, limite sur mesure, résiliation, renouvellement automatique). Une seule transaction
+   * SQL (admin_manage_subscription) : contrôle de la flotte, registre des paiements et journal d'audit ensemble.
+   * Service-role : la route a vérifié la permission d'administration plateforme.
    */
-  async updateAgencyPlan(
-    agencyId: string,
-    planSlug: string
-  ): Promise<{ success: boolean; subscription?: AgencySubscription; error?: string }> {
-    const plans = await this.getSubscriptionPlans();
-    const targetPlan = plans.find((p) => p.slug === planSlug);
-    if (!targetPlan) {
-      return { success: false, error: 'Forfait introuvable' };
-    }
-    // Jamais d'écriture à partir de la grille par défaut (identifiants fictifs)
-    if (!UUID_PATTERN.test(targetPlan.id)) {
-      return { success: false, error: 'Les formules sont momentanément indisponibles.' };
-    }
+  async manageAgencySubscription(
+    input: ManageSubscriptionInput,
+    adminId: string
+  ): Promise<{ success: true; subscription: AgencySubscription } | { success: false; error: string; code?: string }> {
+    if (!UUID_PATTERN.test(input.agencyId)) return { success: false, error: 'Agence introuvable.', code: 'not_found' };
+    const supabase = await requireServiceRoleClient('subscription.manage');
 
-    try {
-      // Service-role explicite : appelé par l'administration (permission plateforme vérifiée par la route)
-      const supabase = await requireServiceRoleClient('subscription.update_plan');
-      if (supabase) {
-        const start = new Date().toISOString().slice(0, 10);
-        const end = new Date();
-        end.setMonth(end.getMonth() + 1);
-
-        const { error } = await supabase.from('agency_subscriptions').upsert(
-          {
-            agency_id: agencyId,
-            plan_id: targetPlan.id,
-            status: 'ACTIVE',
-            price_paid: targetPlan.price_monthly,
-            billing_cycle_start: start,
-            billing_cycle_end: end.toISOString().slice(0, 10),
-            auto_renew: true,
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: 'agency_id' }
-        );
-
-        if (error) {
-          console.error('[SubscriptionService] Formule non enregistrée :', error.message);
-          return { success: false, error: 'La formule n’a pas pu être enregistrée.' };
-        }
-      } else {
-        return { success: false, error: 'Base de données indisponible.' };
-      }
-    } catch (err: unknown) {
-      console.error('[SubscriptionService] Changement de formule impossible :', err);
-      return { success: false, error: 'La formule n’a pas pu être enregistrée.' };
+    const { data: outcome, error } = await supabase.rpc('admin_manage_subscription', {
+      p_agency_id: input.agencyId,
+      p_action: input.action,
+      p_admin_id: adminId,
+      p_reason: input.reason ?? null,
+      p_plan_slug: input.planSlug ?? null,
+      p_months: input.months ?? 1,
+      p_amount: input.amount ?? null,
+      p_payment_reference: input.paymentReference ?? null,
+      p_days: input.days ?? null,
+      p_limit: input.limit ?? null,
+      p_auto_renew: input.autoRenew ?? null,
+    });
+    if (error) {
+      console.error('[SubscriptionService] Action d’abonnement non enregistrée :', error.code, error.message);
+      return { success: false, error: 'L’action n’a pas pu être enregistrée.' };
     }
 
-    const updated = await this.getAgencySubscription(agencyId);
-    return { success: true, subscription: updated };
+    const result = (outcome ?? {}) as { ok?: boolean; code?: string; vehicles?: number; max_vehicles?: number };
+    if (!result.ok) {
+      const messages: Record<string, string> = {
+        not_found: 'Agence introuvable.',
+        reason_required: 'Indiquez le motif de cette action (3 caractères minimum).',
+        plan_unavailable: 'Cette formule n’est pas disponible.',
+        fleet_exceeds_plan: `La flotte actuelle (${result.vehicles ?? '?'} véhicules) dépasse la capacité de cette formule (${result.max_vehicles ?? '?'}).`,
+        payment_reference_required: 'Indiquez la référence du paiement reçu.',
+        amount_invalid: 'Le montant est invalide.',
+        months_invalid: 'La durée doit être de 1 à 12 mois.',
+        days_invalid: 'La durée de l’essai doit être de 1 à 90 jours.',
+        no_subscription: 'Cette agence n’a pas encore d’abonnement : choisissez d’abord une formule.',
+        limit_below_fleet: `La limite ne peut pas être inférieure à la flotte actuelle (${result.vehicles ?? '?'} véhicules).`,
+        auto_renew_required: 'Indiquez si le renouvellement est automatique.',
+      };
+      return { success: false, code: result.code, error: messages[result.code ?? ''] ?? 'L’action n’a pas pu être enregistrée.' };
+    }
+
+    return { success: true, subscription: await this.getAgencySubscription(input.agencyId) };
+  }
+
+  /* ── Registre des paiements d'abonnement ──────────────────────────────────── */
+
+  /** Derniers paiements enregistrés (toutes agences, ou une seule). Erreur de lecture levée. */
+  async listPayments(options: { agencyId?: string; limit?: number } = {}): Promise<SubscriptionPayment[]> {
+    const supabase = await requireServiceRoleClient('subscription.list_payments');
+    let query = supabase
+      .from('subscription_payments')
+      .select('id, agency_id, agency_name, plan_name, kind, amount, currency, period_start, period_end, payment_method, payment_reference, note, created_at')
+      .order('created_at', { ascending: false })
+      .limit(Math.min(Math.max(options.limit ?? 50, 1), 200));
+    if (options.agencyId) query = query.eq('agency_id', options.agencyId);
+    const { data, error } = await query;
+    if (error) throw new Error(`Registre des paiements illisible : ${error.message}`);
+    return ((data ?? []) as Array<Record<string, unknown>>).map((row) => ({
+      id: String(row.id),
+      agency_id: (row.agency_id as string | null) ?? null,
+      agency_name: String(row.agency_name ?? ''),
+      plan_name: String(row.plan_name ?? ''),
+      kind: row.kind as SubscriptionPayment['kind'],
+      amount: Number(row.amount) || 0,
+      currency: String(row.currency ?? 'MAD'),
+      period_start: String(row.period_start),
+      period_end: String(row.period_end),
+      payment_method: String(row.payment_method ?? 'VIREMENT'),
+      payment_reference: (row.payment_reference as string | null) ?? null,
+      note: (row.note as string | null) ?? null,
+      created_at: String(row.created_at),
+    }));
+  }
+
+  /* ── Cycle de vie (tâche planifiée) ───────────────────────────────────────── */
+
+  /** Applique (ou simule) les échéances : retard, résiliation, fin d'essai, expiration */
+  async runLifecycle(apply: boolean): Promise<SubscriptionLifecycleReport> {
+    const supabase = await requireServiceRoleClient('subscription.lifecycle');
+    const { data, error } = await supabase.rpc('process_subscription_lifecycle', { p_apply: apply });
+    if (error) throw new Error(`Cycle de vie des abonnements impossible : ${error.message}`);
+    const report = (data ?? {}) as Record<string, unknown>;
+    return {
+      applied: Boolean(report.applied),
+      toPastDue: Number(report.toPastDue) || 0,
+      toCancelled: Number(report.toCancelled) || 0,
+      trialsExpired: Number(report.trialsExpired) || 0,
+      toExpired: Number(report.toExpired) || 0,
+    };
+  }
+
+  /** Abonnements à relancer (J-7, J-1, retard, expiration) qui n'ont pas encore reçu leur relance */
+  async reminderCandidates(): Promise<SubscriptionReminderCandidate[]> {
+    const supabase = await requireServiceRoleClient('subscription.reminders');
+    const { data, error } = await supabase.rpc('subscription_reminder_candidates');
+    if (error) throw new Error(`Relances d’abonnement illisibles : ${error.message}`);
+    return ((data ?? []) as Array<Record<string, unknown>>).map((row) => ({
+      agencyId: String(row.agency_id),
+      agencyName: String(row.agency_name ?? ''),
+      agencyEmail: (row.agency_email as string | null) ?? null,
+      planName: String(row.plan_name ?? ''),
+      amount: Number(row.amount) || 0,
+      billingCycleEnd: String(row.billing_cycle_end),
+      status: String(row.status) as SubscriptionStatus,
+      kind: row.kind as SubscriptionReminderKind,
+      daysLeft: Number(row.days_left) || 0,
+    }));
+  }
+
+  /** Journalise une relance envoyée : elle ne sera pas renvoyée pour la même échéance */
+  async recordReminder(candidate: SubscriptionReminderCandidate, channelStatus: string): Promise<void> {
+    const supabase = await requireServiceRoleClient('subscription.record_reminder');
+    const { error } = await supabase.from('subscription_reminders').upsert(
+      { agency_id: candidate.agencyId, kind: candidate.kind, cycle_end: candidate.billingCycleEnd, channel_status: channelStatus },
+      { onConflict: 'agency_id,kind,cycle_end', ignoreDuplicates: true }
+    );
+    if (error) throw new Error(`Relance non journalisée : ${error.message}`);
   }
 
   /* ── Demandes de changement de formule (validées après paiement) ───────────── */
@@ -632,6 +746,7 @@ class SubscriptionService {
         not_found: 'Demande introuvable.',
         already_decided: 'Cette demande a déjà été traitée.',
         plan_unavailable: 'La formule demandée n’est plus disponible.',
+        payment_reference_required: 'Indiquez la référence du paiement reçu avant de valider.',
         fleet_exceeds_plan: `La flotte actuelle (${result.vehicles ?? '?'} véhicules) dépasse la capacité de la formule demandée (${result.max_vehicles ?? '?'}).`,
       };
       return { success: false, error: messages[result.code ?? ''] ?? 'La décision n’a pas pu être enregistrée.' };

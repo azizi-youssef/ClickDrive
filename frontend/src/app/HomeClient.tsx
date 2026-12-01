@@ -290,18 +290,18 @@ export function HomeClient({
           BANDE DE CONFIANCE UNIQUE — Fusionnée, lisible et factuelle
       ================================================================= */}
       <section className="border-b border-slate-200 bg-white">
-        <div className="page-container py-5 sm:py-8">
+        <div className="page-container py-4 sm:py-8">
           {/* Téléphone : grille 2 × 2, titres seuls (la bande tenait ~400 px en pile) ; détails à partir de 640 px */}
           <GsapReveal
             stagger
-            className="grid grid-cols-2 gap-x-4 gap-y-4 sm:gap-6 lg:grid-cols-4 lg:gap-x-0 lg:divide-x lg:divide-slate-100"
+            className="grid grid-cols-2 gap-x-3 gap-y-3.5 sm:gap-6 lg:grid-cols-4 lg:gap-x-0 lg:divide-x lg:divide-slate-100"
           >
             {unifiedTrustItems.map((item) => {
               const Icon = item.icon;
               return (
                 // Marge des deux côtés du séparateur (le texte ne touche plus le filet vertical)
-                <div key={item.title} className="flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-3.5 lg:px-6 lg:first:ps-0 lg:last:pe-0">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ink text-white shadow-xs sm:h-11 sm:w-11">
+                <div key={item.title} className="flex items-center gap-2.5 sm:items-start sm:gap-3.5 lg:px-6 lg:first:ps-0 lg:last:pe-0">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-ink text-white shadow-xs sm:h-11 sm:w-11">
                     <Icon className="h-4.5 w-4.5 text-brand sm:h-5 sm:w-5" aria-hidden="true" />
                   </div>
                   <div className="min-w-0">

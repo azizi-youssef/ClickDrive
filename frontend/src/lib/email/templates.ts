@@ -338,3 +338,85 @@ export function customerFallbacks(locale: Locale | null | undefined): { vehicle:
   const copy = copyFor(locale);
   return { vehicle: copy.fallbackVehicle, agency: copy.fallbackAgency };
 }
+
+/* ── Abonnements des agences ───────────────────────────────────────────────── */
+
+export type SubscriptionReminderEmailInput = {
+  kind: 'DUE_SOON_7' | 'DUE_SOON_1' | 'PAST_DUE' | 'EXPIRED';
+  agencyName: string;
+  planName: string;
+  amount: number;
+  /** Échéance AAAA-MM-JJ */
+  billingCycleEnd: string;
+  daysLeft: number;
+  /** Abonnement d'essai : la relance annonce la fin de l'essai, pas un renouvellement */
+  trial?: boolean;
+  subscriptionUrl: string;
+};
+
+/** Relance d'échéance envoyée à l'agence (français : l'espace agence est en français) */
+export function subscriptionReminderEmail(input: SubscriptionReminderEmailInput): Rendered {
+  const end = formatDate(input.billingCycleEnd);
+  const amount = formatMad(input.amount);
+  const days = Math.max(0, input.daysLeft);
+
+  let title: string;
+  let intro: string;
+  if (input.kind === 'DUE_SOON_7' || input.kind === 'DUE_SOON_1') {
+    const when = days === 0 ? 'aujourd’hui' : days === 1 ? 'demain' : `dans ${days} jours (${end})`;
+    title = input.trial ? 'Votre essai se termine bientôt' : 'Votre abonnement arrive à échéance';
+    intro = input.trial
+      ? `L’essai gratuit de la formule ${input.planName} de ${input.agencyName} se termine ${when}. Pour garder votre catalogue et vos capacités actuelles, choisissez votre formule avant cette date.`
+      : `L’abonnement ${input.planName} de ${input.agencyName} arrive à échéance ${when}. Le renouvellement est de ${amount} pour un mois.`;
+  } else if (input.kind === 'PAST_DUE') {
+    title = 'Paiement de votre abonnement en retard';
+    intro = `L’échéance de l’abonnement ${input.planName} de ${input.agencyName} (${end}) est dépassée. Vos véhicules restent en ligne pendant le délai de grâce ; au-delà, la capacité de votre catalogue sera limitée.`;
+  } else {
+    title = 'Votre abonnement a expiré';
+    intro = `L’abonnement ${input.planName} de ${input.agencyName} a expiré (échéance du ${end}). Vous ne pouvez plus ajouter de véhicules au-delà du palier correspondant à votre flotte actuelle. Régularisez pour retrouver votre formule.`;
+  }
+
+  const details = rows([
+    ['Formule', input.planName],
+    ['Montant mensuel', amount],
+    ['Échéance', end],
+  ]);
+  const how = 'Réglez par virement, puis envoyez la référence du paiement à l’équipe ClickDrive (en répondant à ce message ou par WhatsApp) : votre abonnement est prolongé dès réception.';
+  return {
+    subject: `${title} — ${input.agencyName}`,
+    html: layout(
+      title,
+      `<p>${escapeHtml(intro)}</p>${details.html}<p>${escapeHtml(how)}</p>${button(input.subscriptionUrl, 'Voir mon abonnement')}`
+    ),
+    text: `${intro}\n\n${details.text}\n\n${how}\n\nMon abonnement : ${input.subscriptionUrl}`,
+  };
+}
+
+/** Récapitulatif quotidien pour l'équipe : changements d'état appliqués et relances parties */
+export function subscriptionTeamDigestEmail(input: {
+  toPastDue: number;
+  toCancelled: number;
+  trialsExpired: number;
+  toExpired: number;
+  reminders: ReadonlyArray<{ agencyName: string; kind: string; billingCycleEnd: string }>;
+  adminUrl: string;
+}): Rendered {
+  const lines = [
+    ['Passés en retard de paiement', input.toPastDue],
+    ['Résiliés (renouvellement refusé)', input.toCancelled],
+    ['Essais terminés', input.trialsExpired],
+    ['Expirés après le délai de grâce', input.toExpired],
+    ['Relances envoyées', input.reminders.length],
+  ] as const;
+  const summary = rows(lines.map(([label, value]) => [label, value] as const));
+  const list = input.reminders.length
+    ? `<ul>${input.reminders
+        .map((r) => `<li>${escapeHtml(r.agencyName)} — ${escapeHtml(r.kind)} (échéance ${escapeHtml(formatDate(r.billingCycleEnd))})</li>`)
+        .join('')}</ul>`
+    : '';
+  return {
+    subject: 'Abonnements : récapitulatif du jour',
+    html: layout('Abonnements des agences', `${summary.html}${list}${button(input.adminUrl, 'Ouvrir les abonnements')}`),
+    text: `${summary.text}\n\n${input.reminders.map((r) => `- ${r.agencyName} : ${r.kind}`).join('\n')}\n\n${input.adminUrl}`,
+  };
+}

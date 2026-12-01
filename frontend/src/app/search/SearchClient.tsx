@@ -512,7 +512,7 @@ function SearchPageContent({ preload, vehicleType }: { preload: SearchPreload | 
         </div>
 
         {/* ── Barre de résultats ───────────────────────────────────────── */}
-        <div className="page-container pt-8">
+        <div className="page-container pt-5 sm:pt-8">
           <div className="lg:grid lg:grid-cols-[272px_minmax(0,1fr)] lg:gap-8">
             {/* Sidebar filtres (desktop) */}
             <aside className="hidden lg:block" aria-label={catalog.filtersAria}>

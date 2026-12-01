@@ -313,6 +313,25 @@ export interface AgencySubscription {
   agency_active?: boolean;
 }
 
+export type SubscriptionReminderKind = 'DUE_SOON_7' | 'DUE_SOON_1' | 'PAST_DUE' | 'EXPIRED';
+
+/** Ligne du registre des paiements d'abonnement */
+export interface SubscriptionPayment {
+  id: string;
+  agency_id: string | null;
+  agency_name: string;
+  plan_name: string;
+  kind: 'PLAN_CHANGE' | 'RENEWAL' | 'ADJUSTMENT';
+  amount: number;
+  currency: string;
+  period_start: string;
+  period_end: string;
+  payment_method: string;
+  payment_reference: string | null;
+  note: string | null;
+  created_at: string;
+}
+
 export type PlanChangeRequestStatus = 'PENDING_PAYMENT' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
 
 /** Demande de changement de formule : la nouvelle formule ne s'applique qu'après validation du paiement */

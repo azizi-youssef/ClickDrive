@@ -1,0 +1,32 @@
+# Échéances des abonnements d'agences et relances (frontend/src/app/api/cron/subscriptions).
+# Mêmes secrets que booking-follow-up.yml : CLICKDRIVE_APP_URL et CRON_SECRET. Sans eux, la tâche s'arrête sans erreur.
+# Côté serveur, SUBSCRIPTION_LIFECYCLE_ENABLED=true active les changements de statut et l'envoi des relances ;
+# sinon la route ne fait que SIMULER (réponse JSON avec les nombres d'abonnements concernés).
+name: Échéances des abonnements
+
+on:
+  schedule:
+    # Tous les jours à 08:15 UTC (09:15 au Maroc) : les relances arrivent en début de journée de travail
+    - cron: '15 8 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lifecycle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Appeler la tâche d'échéances
+        env:
+          APP_URL: ${{ secrets.CLICKDRIVE_APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$APP_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "Secrets CLICKDRIVE_APP_URL / CRON_SECRET absents : échéances non configurées."
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error --max-time 90 \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            "${APP_URL%/}/api/cron/subscriptions"

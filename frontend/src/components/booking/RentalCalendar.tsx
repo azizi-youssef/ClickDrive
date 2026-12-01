@@ -429,13 +429,13 @@ export function RentalDateButton({
       aria-describedby={describedBy}
       onClick={onClick}
       className={cn(
-        'flex h-12 w-full items-center justify-between gap-2 rounded-xl border bg-canvas px-3 text-start text-[15px] font-semibold text-ink transition focus:outline-none focus-visible:ring-2 focus-visible:ring-ink/20 data-[invalid=true]:border-brand data-[invalid=true]:bg-brand-soft sm:text-sm',
+        'flex h-12 w-full items-center justify-between gap-2 rounded-xl border bg-canvas px-2.5 text-start text-sm font-semibold min-[360px]:px-3 min-[360px]:text-[15px] text-ink transition focus:outline-none focus-visible:ring-2 focus-visible:ring-ink/20 data-[invalid=true]:border-brand data-[invalid=true]:bg-brand-soft sm:text-sm',
         expanded ? 'border-ink bg-white ring-2 ring-ink/10' : 'border-slate-200 hover:border-slate-300',
         className
       )}
     >
       <span className="min-w-0 truncate tabular-nums">{isValidDateOnly(value) ? date(value, 'medium') : '—'}</span>
-      <CalendarDays className="h-4 w-4 shrink-0 text-ink-secondary" aria-hidden="true" />
+      <CalendarDays className="hidden h-4 w-4 shrink-0 text-ink-secondary min-[360px]:block" aria-hidden="true" />
     </button>
   );
 }

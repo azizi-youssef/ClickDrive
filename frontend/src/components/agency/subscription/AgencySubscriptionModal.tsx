@@ -171,7 +171,7 @@ export function AgencySubscriptionModal({
                       Capacité :{' '}
                       <strong className="text-slate-900">
                         {plan.max_vehicles === null
-                          ? 'Illimitée (31+)'
+                          ? 'Sur devis'
                           : `${plan.min_vehicles} à ${plan.max_vehicles} véhicules`}
                       </strong>
                     </div>

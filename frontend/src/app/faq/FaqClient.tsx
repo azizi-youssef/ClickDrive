@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from '@/components/i18n/LocalizedLink';
 import Image from 'next/image';
 import faqHeroImage from '../../../public/faq.jpg';
@@ -93,21 +93,23 @@ function FaqAccordionItem({
             <Highlight text={item.question} query={query} />
           </span>
           <ChevronDown
-            className={`h-5 w-5 shrink-0 text-slate-400 transition-transform duration-fast motion-reduce:transition-none ${
+            className={`h-5 w-5 shrink-0 text-slate-500 transition-transform duration-fast motion-reduce:transition-none ${
               open ? 'rotate-180 text-accent-text' : ''
             }`}
             aria-hidden="true"
           />
         </button>
       </h3>
-      <div id={panelId} role="region" aria-labelledby={buttonId} hidden={!open}>
+      {/* Pas de role="region" : onze repères de page (un par réponse) noieraient la navigation au lecteur d'écran ;
+          le bouton annonce déjà l'état (aria-expanded) et le panneau qu'il commande (aria-controls). */}
+      <div id={panelId} hidden={!open}>
         <div className="border-t border-slate-100 px-4 pb-5 pt-4 sm:px-6 sm:ps-20">
           <p className="text-[15px] leading-7 text-slate-600">
             <Highlight text={item.answer} query={query} />
           </p>
           <a
             href={`#${item.id}`}
-            className="mt-3 inline-flex min-h-9 items-center gap-1.5 rounded-lg text-xs font-semibold text-ink-secondary transition-colors hover:text-accent-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            className="mt-3 inline-flex min-h-11 items-center gap-1.5 sm:min-h-9 rounded-lg text-xs font-semibold text-ink-secondary transition-colors hover:text-accent-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           >
             <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
             {t.faq.ui.linkToQuestion}
@@ -125,7 +127,14 @@ export function FaqClient() {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<CategoryFilter>('all');
   const [openIds, setOpenIds] = useState<Set<string>>(() => new Set([FAQ_ENTRIES[0].id]));
+  // Pendant une recherche, les réponses s'ouvrent toutes ; l'utilisateur peut en refermer (remis à zéro à chaque saisie)
+  const [collapsedInSearch, setCollapsedInSearch] = useState<Set<string>>(() => new Set());
   const [scrollTarget, setScrollTarget] = useState<{ id: string; at: number } | null>(null);
+
+  const updateQuery = useCallback((next: string) => {
+    setQuery(next);
+    setCollapsedInSearch((current) => (current.size === 0 ? current : new Set()));
+  }, []);
 
   // Lien direct (/faq#caution) : ouvre la question ciblée, retire les filtres qui la masqueraient…
   useEffect(() => {
@@ -133,14 +142,14 @@ export function FaqClient() {
       const id = decodeURIComponent(window.location.hash.slice(1));
       if (!FAQ_ENTRIES.some((item) => item.id === id)) return;
       setCategory('all');
-      setQuery('');
+      updateQuery('');
       setOpenIds((current) => new Set(current).add(id));
       setScrollTarget({ id, at: Date.now() });
     };
     openFromHash();
     window.addEventListener('hashchange', openFromHash);
     return () => window.removeEventListener('hashchange', openFromHash);
-  }, []);
+  }, [updateQuery]);
 
   // …puis la fait défiler une fois la liste complète affichée
   useEffect(() => {
@@ -165,13 +174,16 @@ export function FaqClient() {
     return counts;
   }, []);
 
-  const toggle = (id: string) =>
-    setOpenIds((current) => {
+  const toggle = (id: string) => {
+    const flip = (current: Set<string>) => {
       const next = new Set(current);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
-    });
+    };
+    if (searching) setCollapsedInSearch(flip);
+    else setOpenIds(flip);
+  };
 
   // Sans recherche ni filtre : questions regroupées par thème
   const groups =
@@ -179,7 +191,7 @@ export function FaqClient() {
       ? FAQ_CATEGORIES.map((cat) => ({ ...cat, items: results.filter((item) => item.category === cat.id) }))
       : null;
 
-  const isOpen = (id: string) => searching || openIds.has(id);
+  const isOpen = (id: string) => (searching ? !collapsedInSearch.has(id) : openIds.has(id));
 
   const categoryButtons: { id: CategoryFilter; label: string; count: number }[] = [
     { id: 'all', label: ui.allQuestions, count: FAQ_ITEMS.length },
@@ -243,16 +255,18 @@ export function FaqClient() {
               id="faq-search"
               type="search"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => updateQuery(e.target.value)}
               placeholder={ui.searchPlaceholder}
-              className="h-14 w-full rounded-xl bg-canvas pe-12 ps-12 text-base font-medium text-ink placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-ink/10 [&::-webkit-search-cancel-button]:hidden"
+              // Anneau de focus de la charte (contour 2 px, visible en mode contraste élevé) ; la croix n'occupe la place
+              // de droite que lorsqu'il y a une saisie ; un placeholder trop long se termine par « … » au lieu d'être coupé
+              className={`h-14 w-full text-ellipsis rounded-xl bg-canvas ps-12 text-base font-medium text-ink placeholder:text-ink-secondary focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus [&::-webkit-search-cancel-button]:hidden ${query ? 'pe-12' : 'pe-4'}`}
             />
             {query && (
               <button
                 type="button"
-                onClick={() => setQuery('')}
+                onClick={() => updateQuery('')}
                 aria-label={ui.clearSearch}
-                className="absolute end-2 flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+                className="absolute end-2 flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -327,7 +341,7 @@ export function FaqClient() {
                 <button
                   type="button"
                   onClick={() => {
-                    setQuery('');
+                    updateQuery('');
                     setCategory('all');
                   }}
                   className="inline-flex h-11 items-center justify-center rounded-xl bg-ink px-5 text-sm font-bold text-white transition-colors hover:bg-slate-800"
@@ -368,17 +382,21 @@ export function FaqClient() {
               })}
             </div>
           ) : (
-            <ul className="space-y-3">
-              {results.map((item) => (
-                <FaqAccordionItem
-                  key={item.id}
-                  item={item}
-                  open={isOpen(item.id)}
-                  query={query}
-                  onToggle={() => toggle(item.id)}
-                />
-              ))}
-            </ul>
+            <>
+              {/* Recherche ou thème choisi : plus de titres de thèmes (h2), ce titre masqué évite de passer du h1 au h3 */}
+              <h2 className="sr-only">{ui.qaAria}</h2>
+              <ul className="space-y-3">
+                {results.map((item) => (
+                  <FaqAccordionItem
+                    key={item.id}
+                    item={item}
+                    open={isOpen(item.id)}
+                    query={query}
+                    onToggle={() => toggle(item.id)}
+                  />
+                ))}
+              </ul>
+            </>
           )}
 
           {/* ── Encore une question ? ─────────────────────────────── */}
@@ -395,17 +413,18 @@ export function FaqClient() {
                 <h2 className="mt-4 text-2xl font-extrabold leading-tight">{ui.moreTitle}</h2>
                 <p className="mt-2 text-sm leading-6 text-slate-300">{ui.moreText}</p>
               </div>
-              <div className="flex flex-col gap-3 sm:flex-row md:flex-col lg:flex-row">
+              {/* Boutons sur une ligne, jamais comprimés : à partir de md ils s'empilent à droite du texte, qui se réduit à leur place */}
+              <div className="flex shrink-0 flex-col gap-3 sm:flex-row md:flex-col">
                 <Link
                   href="/search"
-                  className="group inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-action px-6 text-sm font-bold text-white transition-colors hover:bg-action-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                  className="group inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-action px-6 text-sm font-bold text-white transition-colors hover:bg-action-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                 >
                   <Search className="h-4 w-4" aria-hidden="true" />
                   {ui.searchCar}
                 </Link>
                 <Link
                   href="/contact"
-                  className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-white/20 px-6 text-sm font-bold text-white transition-colors hover:border-white/40 hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                  className="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-white/20 px-6 text-sm font-bold text-white transition-colors hover:border-white/40 hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                 >
                   <MessageSquare className="h-4 w-4" aria-hidden="true" />
                   {ui.contactUs}

@@ -8,10 +8,11 @@ import {
   Download,
   Settings,
   Sparkles,
-  Loader2,
+  Settings2,
 } from 'lucide-react';
 import type { Booking, AgencySubscription, SubscriptionPlan, SubscriptionStatus } from '@/types';
-import { ConfirmDialog } from '@/components/agency/shell/Dialog';
+import { AdminSubscriptionManager } from './AdminSubscriptionManager';
+import { AdminSubscriptionPaymentsCard } from './AdminSubscriptionPaymentsCard';
 import {
   AdminCard,
   SectionHeader,
@@ -53,6 +54,23 @@ function formatDay(value: string | null | undefined): string {
   return Number.isNaN(date.getTime()) ? value : dayFormat.format(date);
 }
 
+/** Échéance dépassée ou dans moins de 8 jours, retard de paiement, expiration : à traiter par l'administration */
+function needsAttention(sub: AgencySubscription): boolean {
+  if (sub.status === 'PAST_DUE' || sub.status === 'EXPIRED') return true;
+  if (sub.status === 'CANCELLED') return false;
+  return sub.days_remaining <= 7;
+}
+
+function dueLabel(sub: AgencySubscription): string {
+  if (sub.status === 'CANCELLED') return 'Résilié';
+  const end = new Date(`${sub.billing_cycle_end}T00:00:00Z`).getTime();
+  const today = new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z').getTime();
+  const days = Math.round((end - today) / 86_400_000);
+  if (days < 0) return `Échue depuis ${-days} j`;
+  if (days === 0) return 'Échéance aujourd’hui';
+  return `Dans ${days} j`;
+}
+
 export function AdminFinanceClient() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [subscriptions, setSubscriptions] = useState<AgencySubscription[]>([]);
@@ -64,10 +82,10 @@ export function AdminFinanceClient() {
 
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(0);
-  const [updatingAgencyId, setUpdatingAgencyId] = useState<string | null>(null);
-  const [planError, setPlanError] = useState<string | null>(null);
-  // Changement de forfait : il modifie la facturation de l'agence, donc il est confirmé avant l'envoi
-  const [pendingPlanChange, setPendingPlanChange] = useState<{ subscription: AgencySubscription; plan: SubscriptionPlan } | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [managed, setManaged] = useState<AgencySubscription | null>(null);
+  const [paymentsKey, setPaymentsKey] = useState(0);
+  const [onlyToWatch, setOnlyToWatch] = useState(false);
 
   const abortRef = useRef<AbortController | null>(null);
   const { exporting, exportError, exportXlsx } = useXlsxExport();
@@ -110,30 +128,6 @@ export function AdminFinanceClient() {
     return () => abortRef.current?.abort();
   }, [load]);
 
-  const handleUpdatePlan = async (agencyId: string, newPlanSlug: string) => {
-    setPendingPlanChange(null);
-    setUpdatingAgencyId(agencyId);
-    setPlanError(null);
-    try {
-      const res = await fetch('/api/admin/subscriptions', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ agencyId, planSlug: newPlanSlug }),
-      });
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        setPlanError(json.error || 'Erreur lors de la modification du forfait.');
-        return;
-      }
-      // Recharger les données
-      void load('refresh');
-    } catch (err: unknown) {
-      setPlanError(err instanceof Error && err.message ? err.message : 'Erreur réseau.');
-    } finally {
-      setUpdatingAgencyId(null);
-    }
-  };
-
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return bookings;
@@ -144,6 +138,12 @@ export function AdminFinanceClient() {
         (b.agency?.name ?? '').toLowerCase().includes(q)
     );
   }, [bookings, search]);
+
+  const toWatchCount = useMemo(() => subscriptions.filter(needsAttention).length, [subscriptions]);
+  const watchedSubscriptions = useMemo(
+    () => (onlyToWatch ? subscriptions.filter(needsAttention) : subscriptions),
+    [subscriptions, onlyToWatch]
+  );
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paginated = useMemo(
@@ -156,10 +156,10 @@ export function AdminFinanceClient() {
     <div className="space-y-8">
       {error && <ErrorBanner message={error} onRetry={() => void load('refresh')} retrying={refreshing} />}
       {exportError && <ErrorBanner message={exportError} />}
-      {planError && (
-        <div role="alert" className="flex items-start justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-          <span><strong>Forfait non modifié.</strong> {planError}</span>
-          <button type="button" onClick={() => setPlanError(null)} className="shrink-0 font-semibold underline">Fermer</button>
+      {notice && (
+        <div role="status" className="flex items-start justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+          <span>{notice}</span>
+          <button type="button" onClick={() => setNotice(null)} className="shrink-0 font-semibold underline">Fermer</button>
         </div>
       )}
 
@@ -183,7 +183,7 @@ export function AdminFinanceClient() {
                 Rémunération par abonnement mensuel basé sur la capacité en véhicules
               </h2>
               <p className="text-xs text-slate-500 mt-1 max-w-2xl">
-                Chaque agence souscrit un abonnement proportionnel à la taille de sa flotte (Starter, Pro, Business, Illimité). Le montant des locations revient entièrement aux agences.
+                Chaque agence souscrit un abonnement proportionnel à la taille de sa flotte (Starter, Pro, Business, Premium). Le montant des locations revient entièrement aux agences.
               </p>
             </div>
           </div>
@@ -207,10 +207,15 @@ export function AdminFinanceClient() {
               Suivi des quotas de véhicules, forfaits souscrits et renouvellements.
             </p>
           </div>
-          <Btn variant="secondary" size="sm" onClick={() => void load('refresh')} disabled={refreshing}>
-            <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
-            Actualiser
-          </Btn>
+          <div className="flex items-center gap-2">
+            <Btn variant={onlyToWatch ? 'primary' : 'secondary'} size="sm" aria-pressed={onlyToWatch} onClick={() => setOnlyToWatch((value) => !value)}>
+              À surveiller{toWatchCount > 0 ? ` (${toWatchCount})` : ''}
+            </Btn>
+            <Btn variant="secondary" size="sm" onClick={() => void load('refresh')} disabled={refreshing}>
+              <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+              Actualiser
+            </Btn>
+          </div>
         </div>
 
         <TableWrapper>
@@ -228,15 +233,14 @@ export function AdminFinanceClient() {
           <tbody className="divide-y divide-slate-100">
             {loading ? (
               <TableSkeletonRows cols={7} rows={4} />
-            ) : subscriptions.length === 0 ? (
+            ) : watchedSubscriptions.length === 0 ? (
               <tr>
                 <td colSpan={7} className="py-6 text-center text-xs text-slate-500">
-                  Aucune concession enregistrée.
+                  {onlyToWatch ? 'Aucun abonnement à surveiller.' : 'Aucune concession enregistrée.'}
                 </td>
               </tr>
             ) : (
-              subscriptions.map((sub) => {
-                const isUpdating = updatingAgencyId === sub.agency_id;
+              watchedSubscriptions.map((sub) => {
                 const isUnlimited = sub.vehicle_capacity === null;
 
                 return (
@@ -304,9 +308,14 @@ export function AdminFinanceClient() {
                     </Td>
 
                     <Td>
-                      <span className="text-xs text-slate-600 whitespace-nowrap">
+                      <span className={`text-xs whitespace-nowrap ${needsAttention(sub) ? 'font-bold text-amber-800' : 'text-slate-600'}`}>
                         {formatDay(sub.billing_cycle_end)}
                       </span>
+                      {!sub.is_deduced && (
+                        <span className={`block text-[11px] ${sub.days_remaining < 0 || needsAttention(sub) ? 'text-amber-800' : 'text-slate-500'}`}>
+                          {dueLabel(sub)}
+                        </span>
+                      )}
                     </Td>
 
                     <Td>
@@ -316,28 +325,10 @@ export function AdminFinanceClient() {
                     </Td>
 
                     <Td className="text-right">
-                      {isUpdating ? (
-                        <div className="flex items-center justify-end gap-1.5 text-xs text-slate-500">
-                          <Loader2 className="h-3.5 w-3.5 animate-spin text-ink" />
-                          <span>Mise à jour...</span>
-                        </div>
-                      ) : (
-                        <select
-                          value={sub.plan.slug}
-                          aria-label={`Changer le forfait de ${sub.agency_name}`}
-                          onChange={(e) => {
-                            const plan = plans.find((candidate) => candidate.slug === e.target.value);
-                            if (plan && plan.slug !== sub.plan.slug) setPendingPlanChange({ subscription: sub, plan });
-                          }}
-                          className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-700 outline-none hover:border-slate-300 focus:border-ink"
-                        >
-                          {plans.map((p) => (
-                            <option key={p.id} value={p.slug}>
-                              {p.name} ({formatPrice(p.price_monthly)})
-                            </option>
-                          ))}
-                        </select>
-                      )}
+                      <Btn variant="secondary" size="sm" onClick={() => setManaged(sub)} aria-label={`Gérer l’abonnement de ${sub.agency_name}`}>
+                        <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        Gérer
+                      </Btn>
                     </Td>
                   </tr>
                 );
@@ -451,14 +442,19 @@ export function AdminFinanceClient() {
         </div>
       </AdminCard>
 
-      {pendingPlanChange && (
-        <ConfirmDialog
-          title={`Changer le forfait de ${pendingPlanChange.subscription.agency_name ?? 'cette agence'} ?`}
-          message={`${pendingPlanChange.subscription.plan.name} (${formatPrice(pendingPlanChange.subscription.price_monthly)} / mois) → ${pendingPlanChange.plan.name} (${formatPrice(pendingPlanChange.plan.price_monthly)} / mois). Le changement est enregistré immédiatement et modifie la capacité de la flotte.`}
-          confirmLabel="Changer le forfait"
-          busy={updatingAgencyId === pendingPlanChange.subscription.agency_id}
-          onConfirm={() => void handleUpdatePlan(pendingPlanChange.subscription.agency_id, pendingPlanChange.plan.slug)}
-          onCancel={() => setPendingPlanChange(null)}
+      <AdminSubscriptionPaymentsCard refreshKey={paymentsKey} />
+
+      {managed && (
+        <AdminSubscriptionManager
+          subscription={managed}
+          plans={plans}
+          onClose={() => setManaged(null)}
+          onDone={(message) => {
+            setManaged(null);
+            setNotice(message);
+            setPaymentsKey((key) => key + 1);
+            void load('refresh');
+          }}
         />
       )}
     </div>
