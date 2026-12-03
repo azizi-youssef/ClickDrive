@@ -1,19 +1,10 @@
-import { timingSafeEqual } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
+import { requireCronAuth } from '@/lib/api/cron-auth';
 import { serverError } from '@/lib/api/server-error';
 import { runSubscriptionLifecycle } from '@/lib/subscriptions/lifecycle-runner';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
-
-function authorized(req: NextRequest): boolean | null {
-  const secret = process.env.CRON_SECRET?.trim();
-  if (!secret) return null;
-  const header = req.headers.get('authorization') ?? '';
-  const expected = Buffer.from(`Bearer ${secret}`);
-  const received = Buffer.from(header);
-  return expected.length === received.length && timingSafeEqual(expected, received);
-}
 
 /**
  * Échéances des abonnements d'agences et relances (J-7, J-1, retard, expiration).
@@ -21,13 +12,8 @@ function authorized(req: NextRequest): boolean | null {
  * Simulation seule tant que SUBSCRIPTION_LIFECYCLE_ENABLED n'est pas « true ».
  */
 export async function GET(req: NextRequest) {
-  const allowed = authorized(req);
-  if (allowed === null) {
-    return NextResponse.json({ success: false, error: 'CRON_SECRET non configuré.' }, { status: 503 });
-  }
-  if (!allowed) {
-    return NextResponse.json({ success: false, error: 'Accès refusé.' }, { status: 401 });
-  }
+  const denied = requireCronAuth(req);
+  if (denied) return denied;
   try {
     const appUrl = (process.env.NEXT_PUBLIC_APP_URL?.trim() || req.nextUrl.origin).replace(/\/$/, '');
     const enabled = process.env.SUBSCRIPTION_LIFECYCLE_ENABLED?.trim().toLowerCase() === 'true';

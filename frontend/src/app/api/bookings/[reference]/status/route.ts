@@ -5,6 +5,7 @@ import { notifyBookingStatusByReference } from '@/lib/bookings/notifications';
 import { trackServerEvent } from '@/lib/analytics/server';
 import { getServerAuth, hasAccessPermission } from '@/lib/auth/server';
 import { bookingsService, type AgencyDecisionResult } from '@/lib/services/bookings.service';
+import { prepareContractAfterApproval } from '@/lib/contracts/automation';
 
 /** Code HTTP d'une décision agence (la réponse ne contient jamais de détail technique) */
 function decisionStatus(result: AgencyDecisionResult): number {
@@ -55,6 +56,8 @@ export async function POST(
       if (result.success) {
         after(() => notifyBookingStatusByReference(reference, 'APPROVED', appUrl));
         after(() => trackServerEvent('Demande acceptée', `${appUrl}/agency`).then(() => undefined));
+        // Contrat de location : préparé après la réponse (jamais généré automatiquement ; sans effet si l'agence n'a pas de modèle actif)
+        after(() => prepareContractAfterApproval({ bookingId: booking.id, agencyId: booking.agency_id, actorId: auth.userId, appUrl }));
       }
       return NextResponse.json(result, { status: decisionStatus(result) });
     }

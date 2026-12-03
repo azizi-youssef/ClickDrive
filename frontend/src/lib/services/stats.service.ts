@@ -71,6 +71,13 @@ export type AgencyDashboardAgenda = {
   recentActivity: AgencyActivityEntry[];
 };
 
+export type AgencyFinanceSummary = {
+  revenue: number;
+  completedRevenue: number;
+  revenueBookings: number;
+  completedBookings: number;
+};
+
 export type AgencyDashboardStats = {
   totalVehicles: number;
   availableVehicles: number;
@@ -142,6 +149,29 @@ export class StatsService {
       confirmedBookings: numeric(result.confirmedBookings),
       totalRevenue: numeric(result.totalRevenue),
       occupancyRate: numeric(result.occupancyRate),
+    };
+  }
+
+  /**
+   * Indicateurs de la page Revenus, calculés en base avec la même définition que le tableau de bord
+   * (montants de RÉSERVATIONS, pas d'encaissements : aucun paiement n'est suivi).
+   */
+  async getAgencyFinanceSummary(agencyId: string): Promise<AgencyFinanceSummary> {
+    requireSupabase();
+    const supabase = await createClient();
+    if (!supabase) throw new Error('Service de statistiques indisponible.');
+
+    const { data, error } = await supabase.rpc('agency_finance_summary', { p_agency_id: agencyId, p_from: null, p_to: null });
+    if (error) {
+      console.error('[StatsService] Agency finance summary failed:', error.message);
+      throw new Error('Impossible de charger les données financières.');
+    }
+    const result = asRecord(data);
+    return {
+      revenue: numeric(result.revenue),
+      completedRevenue: numeric(result.completedRevenue),
+      revenueBookings: numeric(result.revenueBookings),
+      completedBookings: numeric(result.completedBookings),
     };
   }
 

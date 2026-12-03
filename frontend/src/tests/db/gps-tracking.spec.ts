@@ -30,8 +30,6 @@ const ID = {
 const PROVIDER = 'testprov';
 const LAT0 = 35.1688;
 const LON0 = -2.9335;
-/** 1° de latitude ≈ 111,195 km */
-const KM_PER_DEG = 111.195;
 
 async function seed(db: PGlite) {
   const users: [string, string][] = [

@@ -1,16 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
-import {
-  X,
-  CheckCircle2,
-  Sparkles,
-  ArrowRight,
-  Loader2,
-  AlertCircle,
-} from 'lucide-react';
+import React, { useId, useState } from 'react';
+import { AnimatePresence, MotionConfig, motion, type Variants } from 'framer-motion';
+import { X, Check, ArrowRight, Loader2, AlertCircle, Car } from 'lucide-react';
 import { cn, formatPrice } from '@/lib/utils';
-import { heading } from '@/lib/design/tokens';
+import { useModalDialog } from '@/lib/a11y/useModalDialog';
 import type { AgencySubscription, PlanChangeRequest, SubscriptionPlan } from '@/types';
 
 interface Props {
@@ -25,6 +19,56 @@ interface Props {
   pendingChange?: PlanChangeRequest | null;
 }
 
+const focusRing =
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
+
+/*
+ * Animations : uniquement transform et opacité (aucun déplacement de mise en page), 180 à 240 ms.
+ * MotionConfig reducedMotion="user" : avec « réduire les animations », les mouvements sont supprimés
+ * et seuls les fondus subsistent.
+ */
+const EASE = [0.16, 1, 0.3, 1] as const;
+
+const overlayMotion = {
+  initial: { opacity: 0 },
+  animate: { opacity: 1 },
+  exit: { opacity: 0 },
+  transition: { duration: 0.2 },
+};
+
+const panelMotion = {
+  initial: { opacity: 0, scale: 0.97, y: 8 },
+  animate: { opacity: 1, scale: 1, y: 0 },
+  exit: { opacity: 0, scale: 0.98, y: 4 },
+  transition: { duration: 0.24, ease: EASE },
+};
+
+const headerReveal = (delay: number) => ({
+  initial: { opacity: 0, y: 4 },
+  animate: { opacity: 1, y: 0 },
+  transition: { duration: 0.22, ease: EASE, delay },
+});
+
+/** Cartes : apparition en cascade, puis leurs fonctionnalités et leur pastille */
+const listVariants: Variants = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.04, delayChildren: 0.06 } },
+};
+const cardVariants: Variants = {
+  hidden: { opacity: 0, y: 8 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.22, ease: EASE, staggerChildren: 0.025, delayChildren: 0.06 } },
+};
+const itemVariants: Variants = {
+  hidden: { opacity: 0, y: 4 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.18, ease: EASE } },
+};
+const chipVariants: Variants = {
+  hidden: { opacity: 0, scale: 0.92 },
+  show: { opacity: 1, scale: 1, transition: { duration: 0.18, ease: EASE } },
+};
+
+const TAP = { scale: 0.97 };
+
 export function AgencySubscriptionModal({
   agencyId,
   subscription,
@@ -37,11 +81,13 @@ export function AgencySubscriptionModal({
   const [selectedPlanSlug, setSelectedPlanSlug] = useState<string>(subscription.plan.slug);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  if (!isOpen) return null;
+  const titleId = useId();
+  const panelRef = useModalDialog<HTMLDivElement>(isOpen, { onClose, closeDisabled: busy });
 
   const currentSlug = subscription.plan.slug;
   const currentVehicleCount = subscription.current_vehicles_count;
+  const selectedPlan = plans.find((plan) => plan.slug === selectedPlanSlug);
+  const isSameAsCurrent = selectedPlanSlug === currentSlug;
 
   const handleUpgrade = async () => {
     if (selectedPlanSlug === currentSlug) {
@@ -74,184 +120,253 @@ export function AgencySubscriptionModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/70 p-4 backdrop-blur-sm motion-safe:animate-cd-fade-in">
-      <div className="relative w-full max-w-4xl overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl motion-safe:animate-cd-slide-up">
-        
-        {/* Header */}
-        <div className="relative bg-linear-to-r from-ink to-[#0A4B9C] px-6 py-6 text-white sm:px-8">
-          <button
-            type="button"
-            onClick={onClose}
-            className="absolute right-5 top-5 rounded-full p-1.5 text-white/70 hover:bg-white/10 hover:text-white transition"
+    <MotionConfig reducedMotion="user">
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            {...overlayMotion}
+            className="fixed inset-0 z-50 flex items-end justify-center bg-ink/70 backdrop-blur-sm sm:items-center sm:p-6"
           >
-            <X className="h-5 w-5" />
-          </button>
-
-          <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold backdrop-blur-xs mb-2">
-            <Sparkles className="h-3.5 w-3.5 text-amber-300" />
-            <span>Abonnement Mensuel Concessionnaire</span>
-          </div>
-
-          <h2 className={heading.dialog}>
-            Gérez votre capacité de flotte ClickDrive
-          </h2>
-          <p className="mt-1 text-xs sm:text-sm text-blue-100 max-w-xl">
-            Abonnement calculé en fonction de la taille de votre parc de véhicules.
-            <strong> Le montant de vos locations vous revient entièrement.</strong>
-          </p>
-
-          <div className="mt-4 flex flex-wrap items-center gap-4 text-xs bg-white/10 rounded-xl px-4 py-2 w-fit">
-            <span>
-              Flotte actuelle : <strong className="text-white">{currentVehicleCount} véhicule{currentVehicleCount > 1 ? 's' : ''}</strong>
-            </span>
-            <span className="text-blue-300">•</span>
-            <span>
-              Forfait actuel : <strong className="text-amber-300">{subscription.plan.name}</strong>
-            </span>
-          </div>
-        </div>
-
-        {/* Error Alert */}
-        {error && (
-          <div className="mx-6 mt-4 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700 sm:mx-8">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
-
-        {/* Plans Grid */}
-        <div className="p-6 sm:p-8 max-h-[60vh] overflow-y-auto">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {plans.map((plan) => {
-              const isCurrent = plan.slug === currentSlug;
-              const isSelected = plan.slug === selectedPlanSlug;
-              const isTooSmall = plan.max_vehicles !== null && plan.max_vehicles < currentVehicleCount;
-
-              return (
-                <div
-                  key={plan.id}
-                  onClick={() => {
-                    if (!isTooSmall) setSelectedPlanSlug(plan.slug);
-                  }}
-                  className={cn(
-                    'relative flex flex-col justify-between rounded-2xl border p-5 transition-all cursor-pointer',
-                    isSelected
-                      ? 'border-ink bg-blue-50/40 ring-2 ring-ink shadow-md'
-                      : 'border-slate-200 bg-white hover:border-slate-300 hover:shadow-xs',
-                    isTooSmall && 'opacity-50 cursor-not-allowed bg-slate-50'
-                  )}
-                >
-                  {/* Badge */}
-                  {plan.badge && (
-                    <div className="absolute -top-2.5 left-4">
-                      <span className="rounded-full bg-action px-2.5 py-0.5 text-[11px] font-bold text-white shadow-xs">
-                        {plan.badge}
-                      </span>
-                    </div>
-                  )}
-
-                  <div>
-                    <div className="flex items-center justify-between mb-2">
-                      <h3 className={heading.block}>{plan.name}</h3>
-                      {isCurrent && (
-                        <span className="rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold px-2 py-0.5">
-                          Actuel
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="mb-3">
-                      <span className="text-2xl font-black text-slate-950">
-                        {formatPrice(plan.price_monthly)}
-                      </span>
-                      <span className="text-xs text-slate-500 font-medium"> / mois</span>
-                    </div>
-
-                    <div className="rounded-xl bg-slate-100/80 p-2.5 text-xs text-slate-700 font-medium mb-3">
-                      Capacité :{' '}
-                      <strong className="text-slate-900">
-                        {plan.max_vehicles === null
-                          ? 'Sur devis'
-                          : `${plan.min_vehicles} à ${plan.max_vehicles} véhicules`}
-                      </strong>
-                    </div>
-
-                    {/* Features list */}
-                    <ul className="space-y-2 text-xs text-slate-600 mb-4">
-                      {plan.features.slice(0, 4).map((f, i) => (
-                        <li key={i} className="flex items-start gap-1.5 leading-tight">
-                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                          <span>{f}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <div>
-                    {isTooSmall ? (
-                      <div className="text-[11px] font-medium text-amber-700 text-center py-1.5 bg-amber-50 rounded-lg">
-                        Flotte actuelle trop grande ({currentVehicleCount} véh.)
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        className={cn(
-                          'w-full py-2 rounded-xl text-xs font-bold transition',
-                          isSelected
-                            ? 'bg-ink text-white shadow-xs'
-                            : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                        )}
-                      >
-                        {isCurrent ? 'Forfait Actif' : isSelected ? 'Sélectionné' : 'Choisir ce palier'}
-                      </button>
+            <motion.div
+              {...panelMotion}
+              ref={panelRef}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby={titleId}
+              tabIndex={-1}
+              // Colonne à trois zones : en-tête et pied fixes, seules les cartes défilent (rien n'est masqué par le pied)
+              className="flex max-h-dvh w-full max-w-6xl flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl outline-none sm:max-h-[min(92dvh,56rem)] sm:rounded-2xl"
+            >
+              {/* En-tête compact, graphite : titre blanc, forfait et flotte lisibles d'un coup d'œil */}
+              <header className="flex-none bg-action px-4 pb-4 pt-4 text-white sm:px-6 sm:pb-5 sm:pt-5">
+                <div className="flex items-start justify-between gap-4">
+                  <motion.div className="min-w-0" {...headerReveal(0.06)}>
+                    <p className="text-overline font-semibold uppercase tracking-[0.08em] text-white/90">
+                      Abonnement mensuel concessionnaire
+                    </p>
+                    <h2 id={titleId} className="mt-1 text-lg font-extrabold leading-tight tracking-tight text-white sm:text-2xl">
+                      Gérez votre capacité de flotte ClickDrive
+                    </h2>
+                  </motion.div>
+                  <motion.button
+                    type="button"
+                    onClick={onClose}
+                    disabled={busy}
+                    aria-label="Fermer"
+                    whileTap={TAP}
+                    className={cn(
+                      '-me-2 -mt-1 inline-flex h-11 w-11 flex-none items-center justify-center rounded-full text-white/90 transition-colors duration-fast hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white'
                     )}
+                  >
+                    <X className="h-5 w-5" aria-hidden="true" />
+                  </motion.button>
+                </div>
+
+                <motion.p className="mt-2 max-w-2xl text-meta text-white/90 sm:text-support" {...headerReveal(0.12)}>
+                  Abonnement calculé en fonction de la taille de votre parc de véhicules.{' '}
+                  <strong className="font-semibold text-white">Le montant de vos locations vous revient entièrement.</strong>
+                </motion.p>
+
+                <motion.dl className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-1.5 text-label" {...headerReveal(0.16)}>
+                  <div className="flex items-center gap-2">
+                    <dt className="inline-flex items-center gap-1.5 text-white/90">
+                      <Car className="h-4 w-4" aria-hidden="true" />
+                      Flotte actuelle
+                    </dt>
+                    <dd className="font-bold text-white">
+                      {currentVehicleCount} véhicule{currentVehicleCount > 1 ? 's' : ''}
+                    </dd>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <dt className="text-white/90">Forfait actuel</dt>
+                    <dd className="rounded-full bg-white/20 px-2.5 py-0.5 font-bold text-white">{subscription.plan.name}</dd>
+                  </div>
+                </motion.dl>
+              </header>
+
+              {/* Cartes : seule zone qui défile */}
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-canvas px-4 py-4 sm:px-6 sm:py-6">
+                {error && (
+                  <div
+                    role="alert"
+                    className="mb-4 flex items-start gap-2 rounded-xl border border-danger-line bg-danger-soft p-3 text-label font-medium text-danger"
+                  >
+                    <AlertCircle className="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />
+                    <span>{error}</span>
+                  </div>
+                )}
+
+                <motion.ul
+                  role="radiogroup"
+                  aria-label="Formules d’abonnement"
+                  variants={listVariants}
+                  initial="hidden"
+                  animate="show"
+                  className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4"
+                >
+                  {plans.map((plan) => {
+                    const isCurrent = plan.slug === currentSlug;
+                    const isSelected = plan.slug === selectedPlanSlug;
+                    const isRecommended = plan.is_popular && !isCurrent;
+                    const isTooSmall = plan.max_vehicles !== null && plan.max_vehicles < currentVehicleCount;
+
+                    return (
+                      <motion.li
+                        key={plan.id}
+                        variants={cardVariants}
+                        // Survol : légère élévation (transform), jamais de changement de taille
+                        whileHover={isTooSmall ? undefined : { y: -2, transition: { duration: 0.18, ease: EASE } }}
+                        className="flex"
+                      >
+                        <div
+                          onClick={() => {
+                            if (!isTooSmall) setSelectedPlanSlug(plan.slug);
+                          }}
+                          className={cn(
+                            // Bordure, anneau et ombre en fondu : la sélection change sans saccade
+                            'relative flex w-full flex-col rounded-2xl border bg-white p-4 transition-[border-color,box-shadow,background-color] duration-base sm:p-5',
+                            isTooSmall
+                              ? 'cursor-not-allowed border-line bg-neutral-soft'
+                              : 'cursor-pointer hover:shadow-card',
+                            isSelected
+                              ? 'border-ink shadow-card ring-1 ring-ink'
+                              : isRecommended
+                                ? 'border-brand-line hover:border-brand'
+                                : !isTooSmall && 'border-line hover:border-line-strong'
+                          )}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <h3 className="text-title font-extrabold text-ink">{plan.name}</h3>
+                            {isCurrent ? (
+                              <motion.span variants={chipVariants} className="flex-none rounded-full bg-ink px-2 py-0.5 text-meta font-bold text-white">
+                                Actuel
+                              </motion.span>
+                            ) : null}
+                          </div>
+
+                          {plan.badge && (
+                            <motion.p
+                              variants={chipVariants}
+                              className={cn(
+                                'mt-1 origin-left text-meta font-semibold',
+                                isRecommended ? 'text-accent-text' : 'text-ink-secondary'
+                              )}
+                            >
+                              {plan.badge}
+                            </motion.p>
+                          )}
+
+                          <p className="mt-3 flex items-baseline gap-1 whitespace-nowrap">
+                            <span className="text-3xl font-black tabular-nums leading-none text-ink">
+                              {formatPrice(plan.price_monthly)}
+                            </span>
+                            <span className="text-label font-medium text-ink-secondary">/ mois</span>
+                          </p>
+
+                          <p className="mt-2 text-label text-ink-tertiary">
+                            Capacité :{' '}
+                            <strong className="whitespace-nowrap font-bold text-ink">
+                              {plan.max_vehicles === null ? 'Sur devis' : `${plan.min_vehicles} à ${plan.max_vehicles} véhicules`}
+                            </strong>
+                          </p>
+
+                          <ul className="mt-4 space-y-2 border-t border-line pt-4 text-label text-ink-tertiary">
+                            {plan.features.map((feature, index) => (
+                              <motion.li key={index} variants={itemVariants} className="flex items-start gap-2 leading-snug">
+                                <Check className="mt-0.5 h-3.5 w-3.5 flex-none text-success" aria-hidden="true" />
+                                <span className="min-w-0">{feature}</span>
+                              </motion.li>
+                            ))}
+                          </ul>
+
+                          <div className="mt-auto pt-4">
+                            {isTooSmall ? (
+                              <p className="rounded-lg bg-warning-soft px-3 py-2 text-center text-meta font-semibold text-warning">
+                                Flotte actuelle trop grande ({currentVehicleCount} véh.)
+                              </p>
+                            ) : (
+                              <motion.button
+                                type="button"
+                                role="radio"
+                                whileTap={TAP}
+                                aria-checked={isSelected}
+                                data-autofocus={isSelected ? '' : undefined}
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  setSelectedPlanSlug(plan.slug);
+                                }}
+                                className={cn(
+                                  'inline-flex min-h-11 w-full items-center justify-center rounded-xl text-label font-bold transition-colors duration-fast',
+                                  focusRing,
+                                  isSelected ? 'bg-ink text-white' : 'border border-line bg-white text-ink hover:border-line-strong hover:bg-neutral-soft'
+                                )}
+                              >
+                                {isCurrent ? 'Forfait actif' : isSelected ? 'Sélectionné' : 'Choisir ce palier'}
+                              </motion.button>
+                            )}
+                          </div>
+                        </div>
+                      </motion.li>
+                    );
+                  })}
+                </motion.ul>
+              </div>
+
+              {/* Pied fixe : message court, fermer, action principale selon la formule choisie */}
+              <footer className="flex-none border-t border-line bg-white px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:py-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+                  <p className="text-meta text-ink-secondary sm:max-w-md sm:text-label">
+                    {pendingChange
+                      ? `Une demande vers la formule ${pendingChange.requested_plan.name} attend déjà son paiement.`
+                      : 'Effectif dès réception du paiement. Votre formule actuelle reste active d’ici là.'}
+                  </p>
+
+                  <div className="flex items-center gap-3 sm:flex-none">
+                    <motion.button
+                      type="button"
+                      onClick={onClose}
+                      disabled={busy}
+                      whileTap={TAP}
+                      className={cn(
+                        'inline-flex min-h-11 flex-none items-center justify-center rounded-xl border border-line bg-white px-4 text-label font-semibold text-ink transition-colors duration-fast hover:border-line-strong hover:bg-neutral-soft disabled:opacity-50',
+                        focusRing
+                      )}
+                    >
+                      Fermer
+                    </motion.button>
+
+                    <motion.button
+                      type="button"
+                      onClick={handleUpgrade}
+                      disabled={busy || isSameAsCurrent || Boolean(pendingChange)}
+                      whileHover={busy || isSameAsCurrent || pendingChange ? undefined : { y: -1 }}
+                      whileTap={busy || isSameAsCurrent || pendingChange ? undefined : TAP}
+                      className={cn(
+                        'inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-action px-5 text-label font-bold text-white transition-colors duration-fast hover:bg-action-hover disabled:cursor-not-allowed disabled:bg-neutral-soft disabled:text-ink-secondary sm:flex-none',
+                        focusRing
+                      )}
+                    >
+                      {busy ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                          <span>Envoi…</span>
+                        </>
+                      ) : isSameAsCurrent || !selectedPlan ? (
+                        <span>Forfait actuel</span>
+                      ) : (
+                        <>
+                          <span className="truncate">Demander la formule {selectedPlan.name}</span>
+                          <ArrowRight className="h-4 w-4 flex-none rtl:rotate-180" aria-hidden="true" />
+                        </>
+                      )}
+                    </motion.button>
                   </div>
                 </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Footer */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-slate-100 bg-slate-50/80 px-6 py-4 sm:px-8">
-          <div className="text-xs text-slate-500">
-            {pendingChange
-              ? `Une demande vers la formule ${pendingChange.requested_plan.name} attend déjà son paiement.`
-              : 'La nouvelle formule s’applique dès réception du paiement ; votre formule actuelle reste active d’ici là.'}
-          </div>
-
-          <div className="flex items-center gap-3 w-full sm:w-auto">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={busy}
-              className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-white transition"
-            >
-              Fermer
-            </button>
-
-            <button
-              type="button"
-              onClick={handleUpgrade}
-              disabled={busy || selectedPlanSlug === currentSlug || Boolean(pendingChange)}
-              className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-ink hover:bg-slate-800 disabled:opacity-40 text-xs font-bold text-white shadow-md shadow-blue-900/15 transition cursor-pointer"
-            >
-              {busy ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Envoi…</span>
-                </>
-              ) : (
-                <>
-                  <span>{selectedPlanSlug === currentSlug ? 'Forfait actuel' : 'Demander ce changement'}</span>
-                  <ArrowRight className="h-4 w-4" />
-                </>
-              )}
-            </button>
-          </div>
-        </div>
-
-      </div>
-    </div>
+              </footer>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </MotionConfig>
   );
 }

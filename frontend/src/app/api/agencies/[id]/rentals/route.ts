@@ -1,8 +1,17 @@
+import { moroccoToday } from '@/lib/date/morocco';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAgencyPermissionApi } from '@/lib/auth/access-api';
 import { createAdminClient } from '@/lib/supabase/server';
 
 type RouteContext = { params: Promise<{ id: string }> };
+
+/** Statuts par onglet : départs (prêts à partir), retours et en cours (sur la route), tout ce qui concerne le terrain */
+const TAB_STATUSES: Record<string, string[]> = {
+  pickups: ['CONFIRMED', 'APPROVED', 'READY_FOR_PICKUP'],
+  returns: ['ACTIVE', 'RENTED'],
+  active: ['ACTIVE'],
+  all: ['CONFIRMED', 'APPROVED', 'READY_FOR_PICKUP', 'ACTIVE', 'COMPLETED'],
+};
 
 function failure(message: string, status: number) {
   return NextResponse.json({ success: false, error: message }, { status });
@@ -15,35 +24,23 @@ export async function GET(request: NextRequest, context: RouteContext) {
 
   const params = request.nextUrl.searchParams;
   const tab = params.get('tab') || 'all'; // 'pickups', 'returns', 'active', 'all'
-  const today = new Date().toISOString().split('T')[0]!;
+  const today = moroccoToday();
 
   const supabase = await createAdminClient();
   if (!supabase) return failure('Service de base de données indisponible.', 503);
 
   await supabase.rpc('expire_completed_bookings');
 
-  let query = supabase
+  const query = supabase
     .from('bookings')
     .select(
       'id, booking_ref, reference, customer_name, customer_phone, customer_email, cin, start_date, end_date, pickup_time, dropoff_time, status, total_price, deposit_amount, delivery_type, flight_number, vehicle:vehicles(id, brand, model, license_plate, unit_number, mileage, images:vehicle_images(url, is_primary))'
     )
     .eq('agency_id', agencyId)
-    .gte('end_date', today)
+    // Les locations en cours dont le retour est dépassé restent affichées : c'est le cas le plus urgent
+    .or(`end_date.gte.${today},status.in.(ACTIVE,RENTED)`)
+    .in('status', TAB_STATUSES[tab] ?? TAB_STATUSES.all!)
     .order('start_date', { ascending: true });
-
-  if (tab === 'pickups') {
-    // Départs : Confirmés ou prêts pour départ
-    query = query.in('status', ['CONFIRMED', 'APPROVED', 'READY_FOR_PICKUP']);
-  } else if (tab === 'returns') {
-    // Retours : Locations actuellement en cours
-    query = query.in('status', ['ACTIVE', 'RENTED']);
-  } else if (tab === 'active') {
-    // Véhicules actuellement sur les routes
-    query = query.eq('status', 'ACTIVE');
-  } else {
-    // Tout ce qui concerne les opérations terrain
-    query = query.in('status', ['CONFIRMED', 'APPROVED', 'READY_FOR_PICKUP', 'ACTIVE', 'COMPLETED']);
-  }
 
   const { data, error } = await query.limit(100);
   if (error) {

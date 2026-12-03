@@ -69,7 +69,7 @@ export function AgencySubscriptionPanel({ agencyId }: Props) {
     return (
       <div className="flex h-64 items-center justify-center rounded-2xl border border-slate-200 bg-white">
         <div className="flex items-center gap-3 text-slate-500">
-          <Loader2 className="h-6 w-6 animate-spin text-[#02306B]" />
+          <Loader2 className="h-6 w-6 animate-spin text-ink" />
           <span className="text-sm font-medium">Chargement de votre forfait…</span>
         </div>
       </div>
@@ -84,7 +84,7 @@ export function AgencySubscriptionPanel({ agencyId }: Props) {
         <button
           type="button"
           onClick={() => void loadData()}
-          className="mt-4 inline-flex items-center gap-2 rounded-xl bg-red-700 px-4 py-2 text-xs font-semibold text-white hover:bg-red-800 transition"
+          className="mt-4 inline-flex items-center gap-2 rounded-xl bg-action px-4 py-2 text-xs font-semibold text-white hover:bg-action-hover transition-colors duration-fast"
         >
           <RefreshCw className="h-3.5 w-3.5" />
           Réessayer
@@ -110,9 +110,9 @@ export function AgencySubscriptionPanel({ agencyId }: Props) {
         <button
           type="button"
           onClick={() => setModalOpen(true)}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#02306B] px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm hover:bg-[#064181] transition focus-visible:outline-2 focus-visible:outline-[#02306B]"
+          className="inline-flex items-center justify-center gap-2 min-h-11 rounded-xl bg-action px-4 py-2.5 text-xs sm:text-sm font-bold text-white hover:bg-action-hover transition-colors duration-fast focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
-          <Sparkles className="h-4 w-4 text-amber-300" />
+          <Sparkles className="h-4 w-4" aria-hidden="true" />
           Changer de formule / Capacité
         </button>
       </div>
@@ -134,7 +134,7 @@ export function AgencySubscriptionPanel({ agencyId }: Props) {
           <div className="mt-2 flex items-center gap-2">
             <span className="text-xl font-black text-slate-900">{plan.name}</span>
             {plan.badge && (
-              <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[11px] font-bold text-[#02306B]">
+              <span className="rounded-full bg-neutral-soft px-2 py-0.5 text-[11px] font-bold text-ink">
                 {plan.badge}
               </span>
             )}
@@ -185,7 +185,7 @@ export function AgencySubscriptionPanel({ agencyId }: Props) {
                 subscription.status === 'ACTIVE'
                   ? 'bg-emerald-100 text-emerald-800'
                   : subscription.status === 'TRIAL'
-                    ? 'bg-blue-100 text-blue-800'
+                    ? 'bg-info-soft text-info'
                     : subscription.status === 'CANCELLED'
                       ? 'bg-slate-100 text-slate-700'
                       : subscription.status === 'EXPIRED'
@@ -321,14 +321,14 @@ export function AgencySubscriptionPanel({ agencyId }: Props) {
               <div
                 key={p.id}
                 className={cn(
-                  'relative flex flex-col justify-between rounded-2xl border p-5 transition-all',
+                  'relative flex flex-col justify-between rounded-2xl border p-5 transition-colors duration-base',
                   isCurrent
-                    ? 'border-[#02306B] bg-blue-50/30 ring-2 ring-[#02306B]/20 shadow-sm'
+                    ? 'border-ink bg-white ring-1 ring-ink shadow-card'
                     : 'border-slate-200 bg-white hover:border-slate-300'
                 )}
               >
                 {isCurrent && (
-                  <span className="absolute -top-3 right-4 rounded-full bg-[#02306B] px-3 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-white shadow-xs">
+                  <span className="absolute -top-3 right-4 rounded-full bg-ink px-3 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-white shadow-xs">
                     Formule actuelle
                   </span>
                 )}
@@ -348,7 +348,7 @@ export function AgencySubscriptionPanel({ agencyId }: Props) {
                     <span className="text-xs text-slate-500">/ mois</span>
                   </div>
 
-                  <p className="mt-1 text-xs font-semibold text-[#02306B]">
+                  <p className="mt-1 text-xs font-semibold text-ink-tertiary">
                     {p.max_vehicles ? `Jusqu'à ${p.max_vehicles} véhicules` : 'Véhicules illimités'}
                   </p>
 

@@ -6,8 +6,8 @@ import { fileURLToPath } from 'node:url';
  * - `*.spec.ts`  : tests unitaires / d'intégration (environnement Node) ;
  * - `*.spec.tsx` : tests de composants (jsdom) ;
  * - `src/tests/db/*.spec.ts` : migrations et RLS sur un vrai PostgreSQL (PGlite), plus lents.
- * Les anciennes suites `src/tests/*.test.ts` (node:test) restent exécutées par `npm run test:legacy`
- * jusqu'à leur migration complète.
+ * Les anciennes suites `src/tests/*.test.ts` (node:assert) sont lancées par `src/tests/legacy-suites.spec.ts`
+ * (un processus `tsx` par suite) jusqu'à leur réécriture en `*.spec.ts` ; `npm run test:legacy` reste disponible.
  */
 export default defineConfig({
   resolve: {

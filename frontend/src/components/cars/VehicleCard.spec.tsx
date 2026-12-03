@@ -31,7 +31,7 @@ describe('VehicleCard — navigation fluide des images', () => {
       engine_cc: 560,
       images: [],
     });
-    const { container } = render(<VehicleCard vehicle={moto} />);
+    render(<VehicleCard vehicle={moto} />);
     expect(screen.getByText('Yamaha')).toBeInTheDocument();
     expect(screen.getByText('TMAX')).toBeInTheDocument();
     // Le badge et les spécifications moto

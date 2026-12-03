@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Calendar,
   Check,
@@ -147,7 +147,10 @@ export function BookingDetailModal({
   onReload,
   onAction,
   onDownloadPdf,
+  extraSections,
 }: {
+  /** Blocs supplémentaires (ex. contrat de location), affichés avant l'historique */
+  extraSections?: ReactNode;
   booking: BookingDetail;
   detail: BookingDetail | null;
   loadingDetail: boolean;
@@ -588,6 +591,8 @@ export function BookingDetailModal({
             )}
           </section>
         )}
+
+        {extraSections}
 
         {/* ── 7. Historique du dossier ── */}
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">

@@ -22,10 +22,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Download,
-  Clock,
-  ShieldCheck,
   Search,
-  Filter,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';

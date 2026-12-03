@@ -121,7 +121,7 @@ function FaqAccordionItem({
 }
 
 export function FaqClient() {
-  const { t, fmt, plural } = useTranslation();
+  const { t, plural } = useTranslation();
   const ui = t.faq.ui;
   const { categories: FAQ_CATEGORIES, items: FAQ_ITEMS } = useMemo(() => localizeFaq(t.faq), [t.faq]);
   const [query, setQuery] = useState('');

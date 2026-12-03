@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAgencyPermissionApi } from '@/lib/auth/access-api';
 import { createAdminClient } from '@/lib/supabase/server';
+import { moroccoCalendarWindow, moroccoToday } from '@/lib/date/morocco';
 import { isBlockingBookingStatus } from '@clickdrive/shared/booking-status';
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -19,17 +20,10 @@ export async function GET(request: NextRequest, context: RouteContext) {
   const params = request.nextUrl.searchParams;
   const vehicleFilter = params.get('vehicleId');
 
-  // Dates par défaut : 30 jours autour d'aujourd'hui
-  const today = new Date();
-  const defaultStart = new Date(today.getFullYear(), today.getMonth(), 1)
-    .toISOString()
-    .split('T')[0]!;
-  const defaultEnd = new Date(today.getFullYear(), today.getMonth() + 2, 0)
-    .toISOString()
-    .split('T')[0]!;
-
-  const startDate = params.get('start') || defaultStart;
-  const endDate = params.get('end') || defaultEnd;
+  // Dates par défaut : mois courant et mois suivant, en jours du Maroc (jamais le jour UTC)
+  const window = moroccoCalendarWindow();
+  const startDate = params.get('start') || window.start;
+  const endDate = params.get('end') || window.end;
 
   const supabase = await createAdminClient();
   if (!supabase) return failure('Service de base de données indisponible.', 503);
@@ -60,7 +54,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
   }
 
   // 2. Récupérer les réservations
-  const todayIso = new Date().toISOString().split('T')[0]!;
+  const todayIso = moroccoToday();
   const bookingsQuery = supabase
     .from('bookings')
     .select(
@@ -93,13 +87,13 @@ export async function GET(request: NextRequest, context: RouteContext) {
   // Assembler les événements calendaires avec types uniformes
   const events = [
     ...(bookings ?? [])
-      .filter((b) => b.end_date >= todayIso && isBlockingBookingStatus(b.status))
+      .filter((b) => isBlockingBookingStatus(b.status))
       .map((b) => ({
       id: b.id,
       vehicleId: b.vehicle_id,
       type: 'BOOKING' as const,
       status: b.status,
-      isBlocking: isBlockingBookingStatus(b.status),
+      isBlocking: true,
       title: `${b.customer_name || 'Client'} (${b.reference || b.booking_ref || 'Réservation'})`,
       subtitle: `${b.total_price} MAD`,
       startDate: b.start_date,
@@ -111,7 +105,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
         customerPhone: b.customer_phone,
         reference: b.reference || b.booking_ref,
       },
-    }),
+    })),
     ...(unavailability ?? []).map((period) => {
       const isMaintenance = period.reason === 'MAINTENANCE';
       return {
@@ -126,7 +120,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
         endDate: period.end_date,
         details: { reason: period.notes || period.reason, cost: period.cost },
       };
-    })),
+    }),
   ];
 
   const normalizedVehicles = (vehicles ?? []).map((v: any) => {

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '@/tests/setup/dom';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { VehicleFormModal, type EditableVehicle } from './VehicleFormModal';
@@ -122,5 +122,73 @@ describe('VehicleFormModal — formulaire véhicule de l’agence', () => {
     await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
     await user.keyboard('{Escape}');
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('bouton Suivant : valide l’étape 1 (champs, immatriculation) et l’étape 2 (tarif min 50 DH, plafond semaine)', async () => {
+    const user = userEvent.setup();
+    renderForm();
+
+    // Étape 1 incomplète : Suivant reste à l'étape 1 avec erreur
+    await user.type(screen.getByLabelText(/Marque/), 'Dacia');
+    await user.type(screen.getByLabelText(/Modèle/), 'Duster');
+    await user.click(screen.getByRole('button', { name: 'Suivant' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Choisissez la catégorie du véhicule');
+    expect(screen.getByRole('button', { name: /Caractéristiques/ })).toHaveAttribute('aria-current', 'step');
+
+    // Immatriculation invalide détectée dès l'étape 1
+    await user.selectOptions(screen.getByLabelText(/Catégorie/), 'SUV');
+    await user.type(screen.getByLabelText(/Immatriculation/), 'bad');
+    await user.click(screen.getByRole('button', { name: 'Suivant' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Format d’immatriculation marocaine invalide');
+
+    // Correction -> passage à l'étape 2
+    await user.clear(screen.getByLabelText(/Immatriculation/));
+    await user.type(screen.getByLabelText(/Immatriculation/), '12345-A-50');
+    await user.click(screen.getByRole('button', { name: 'Suivant' }));
+    expect(screen.getByRole('button', { name: /Tarifs & Conditions/ })).toHaveAttribute('aria-current', 'step');
+
+    // Étape 2 : tarif < 50 DH bloqué
+    await user.type(screen.getByLabelText(/Prix par jour/), '30');
+    await user.click(screen.getByRole('button', { name: 'Suivant' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('au moins 50 DH');
+    expect(screen.getByRole('button', { name: /Tarifs & Conditions/ })).toHaveAttribute('aria-current', 'step');
+
+    // Étape 2 : prix semaine > 7 * jour bloqué
+    await user.clear(screen.getByLabelText(/Prix par jour/));
+    await user.type(screen.getByLabelText(/Prix par jour/), '100');
+    await user.type(screen.getByLabelText(/Prix semaine/), '800');
+    await user.click(screen.getByRole('button', { name: 'Suivant' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('7 fois le tarif journalier');
+
+    // Correction -> passage à l'étape 3
+    await user.clear(screen.getByLabelText(/Prix semaine/));
+    await user.type(screen.getByLabelText(/Prix semaine/), '650');
+    await user.click(screen.getByRole('button', { name: 'Suivant' }));
+    expect(screen.getByRole('button', { name: /Photos & Publication/ })).toHaveAttribute('aria-current', 'step');
+  });
+
+  it('glisser-déposer : téléverse la photo déposée et affiche les boutons accessibles', async () => {
+    const user = userEvent.setup();
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(JSON.stringify({ success: true, data: { urls: ['https://example.com/car.jpg'] } }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    );
+
+    try {
+      renderForm();
+      await user.click(screen.getByRole('button', { name: /Photos & Publication/ }));
+      const dropzone = screen.getByRole('button', { name: 'Photos du véhicule' });
+      const file = new File(['img'], 'car.jpg', { type: 'image/jpeg' });
+
+      fireEvent.dragOver(dropzone);
+      fireEvent.drop(dropzone, { dataTransfer: { files: [file] } });
+
+      await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(1));
+      expect(await screen.findByRole('button', { name: 'Supprimer la photo' })).toBeInTheDocument();
+    } finally {
+      fetchSpy.mockRestore();
+    }
   });
 });

@@ -4,6 +4,7 @@ import { PLATFORM_WHATSAPP_NUMBER } from '@/lib/constants/contact';
 import type { Locale } from '@/lib/i18n/config';
 import { formatDate as formatLocaleDate, formatMoney, interpolate, plural } from '@/lib/i18n/format';
 import { CUSTOMER_EMAIL_COPY, type CustomerEmailCopy } from './customer-copy';
+import { CUSTOMER_INFO_COPY, type CopyLocale } from '@/lib/contracts/customer-info-copy';
 
 /**
  * Gabarits des e-mails transactionnels. Les e-mails aux clients suivent la langue de leur demande
@@ -418,5 +419,35 @@ export function subscriptionTeamDigestEmail(input: {
     subject: 'Abonnements : récapitulatif du jour',
     html: layout('Abonnements des agences', `${summary.html}${list}${button(input.adminUrl, 'Ouvrir les abonnements')}`),
     text: `${summary.text}\n\n${input.reminders.map((r) => `- ${r.agencyName} : ${r.kind}`).join('\n')}\n\n${input.adminUrl}`,
+  };
+}
+
+/* ── Contrat de location : demande d'informations au client ───────────────── */
+
+export type ContractInfoRequestEmailInput = {
+  customerName: string;
+  agencyName: string;
+  reference: string;
+  /** Libellés des informations demandées (jamais de valeur) */
+  fieldLabels: readonly string[];
+  /** Lien personnel signé */
+  url: string;
+  locale: CopyLocale;
+};
+
+/** E-mail envoyé au client quand le contrat de sa réservation attend des informations de sa part */
+export function contractInfoRequestEmail(input: ContractInfoRequestEmailInput): Rendered {
+  const copy = CUSTOMER_INFO_COPY[input.locale].email;
+  const hello = interpolate(copyFor(input.locale).hello, { name: input.customerName });
+  const intro = interpolate(copy.intro, { agency: input.agencyName, reference: input.reference });
+  const list = `<ul style="margin:8px 0 16px;padding-inline-start:20px">${input.fieldLabels.map((label) => `<li>${escapeHtml(label)}</li>`).join('')}</ul>`;
+  return {
+    subject: `${copy.subject} — ${input.reference}`,
+    html: layout(
+      copy.title,
+      `<p>${escapeHtml(hello)}</p><p>${escapeHtml(intro)}</p><p style="margin-bottom:0">${escapeHtml(copy.listIntro)}</p>${list}${button(input.url, copy.button)}<p style="color:#5b6472;font-size:13px">${escapeHtml(copy.notice)}</p>`,
+      input.locale
+    ),
+    text: `${hello}\n\n${intro}\n\n${copy.listIntro}\n${input.fieldLabels.map((label) => `- ${label}`).join('\n')}\n\n${copy.button} : ${input.url}\n\n${copy.notice}`,
   };
 }

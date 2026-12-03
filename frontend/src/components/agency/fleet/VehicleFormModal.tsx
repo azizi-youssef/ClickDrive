@@ -25,6 +25,11 @@ import {
 } from '@/lib/vehicles/kind';
 import { cn } from '@/lib/utils';
 import { heading } from '@/lib/design/tokens';
+import {
+  MOROCCAN_PLATE_REGEX,
+  vehicleKindIssues,
+  vehiclePricingIssues,
+} from '@/lib/validations/vehicle';
 
 export type EditableVehicle = {
   id?: string;
@@ -113,6 +118,7 @@ export function VehicleFormModal({
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [form, setForm] = useState<EditableVehicle>(() => {
@@ -244,6 +250,54 @@ export function VehicleFormModal({
     });
   };
 
+  /** Valide les champs d'une étape avant d'avancer ou de soumettre (aligné sur le schéma Zod serveur). */
+  const validateStep = (targetStep: 1 | 2): string | null => {
+    if (targetStep === 1) {
+      if (!form.brand.trim() || !form.model.trim()) {
+        return 'La marque et le modèle sont obligatoires.';
+      }
+      if (form.brand.trim().length < 2) {
+        return 'La marque doit comporter au moins 2 caractères.';
+      }
+      if (!form.category) {
+        return isMoto
+          ? 'Choisissez la catégorie de la moto (Scooter, Roadster, Trail, Sportive ou Custom).'
+          : 'Choisissez la catégorie du véhicule (Économique, SUV, Luxe…).';
+      }
+      if (isMoto && form.fuel !== 'ELECTRIC' && !form.engine_cc) {
+        return 'Indiquez la cylindrée de la moto (en cm³).';
+      }
+      const plate = form.license_plate?.trim();
+      if (plate && !MOROCCAN_PLATE_REGEX.test(plate)) {
+        return 'Format d’immatriculation marocaine invalide (ex: 12345-A-50).';
+      }
+      const kindIssues = vehicleKindIssues(form);
+      if (kindIssues.length > 0) return kindIssues[0]!;
+      return null;
+    }
+
+    if (form.daily_price < 50) {
+      return 'Le tarif journalier doit être d’au moins 50 DH.';
+    }
+    if (form.deposit < 0) {
+      return 'La caution ne peut pas être négative.';
+    }
+    const pricingIssues = vehiclePricingIssues(form);
+    if (pricingIssues.length > 0) return pricingIssues[0]!;
+    return null;
+  };
+
+  const handleNextStep = () => {
+    if (step !== 1 && step !== 2) return;
+    const stepError = validateStep(step);
+    if (stepError) {
+      setError(stepError);
+      return;
+    }
+    setError(null);
+    setStep((s) => (s + 1) as 2 | 3);
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
 
@@ -252,34 +306,31 @@ export function VehicleFormModal({
       return;
     }
 
-    if (!form.brand.trim() || !form.model.trim()) {
-      setError('La marque et le modèle sont obligatoires.');
+    const step1Error = validateStep(1);
+    if (step1Error) {
+      setError(step1Error);
       setStep(1);
       return;
     }
-    if (!form.category) {
-      setError(
-        isMoto
-          ? 'Choisissez la catégorie de la moto (Scooter, Roadster, Trail, Sportive ou Custom).'
-          : 'Choisissez la catégorie du véhicule (Économique, SUV, Luxe…).'
-      );
-      setStep(1);
-      return;
-    }
-    if (isMoto && form.fuel !== 'ELECTRIC' && !form.engine_cc) {
-      setError('Indiquez la cylindrée de la moto (en cm³).');
-      setStep(1);
-      return;
-    }
-    if (form.daily_price <= 0) {
-      setError('Le tarif journalier doit être supérieur à 0.');
+
+    // Si l'utilisateur appuie sur Entrée à l'étape 1, avancer après validation de l'étape 1
+    if (step === 1) {
+      setError(null);
       setStep(2);
       return;
     }
 
-    // Si l'utilisateur appuie sur Entrée lors des étapes 1 ou 2, avancer sans soumettre
-    if (step < 3) {
-      setStep((s) => (s + 1) as 2 | 3);
+    const step2Error = validateStep(2);
+    if (step2Error) {
+      setError(step2Error);
+      setStep(2);
+      return;
+    }
+
+    // Si l'utilisateur appuie sur Entrée à l'étape 2, avancer après validation de l'étape 2
+    if (step === 2) {
+      setError(null);
+      setStep(3);
       return;
     }
 
@@ -315,7 +366,7 @@ export function VehicleFormModal({
     if (e.key === 'Enter' && (e.target as HTMLElement)?.tagName === 'INPUT') {
       e.preventDefault();
       if (step < 3) {
-        setStep((s) => (s + 1) as 2 | 3);
+        handleNextStep();
       }
     }
   };
@@ -360,13 +411,13 @@ export function VehicleFormModal({
         </div>
 
         {/* Stepper Tabs */}
-        <div className="flex border-b border-slate-200 bg-slate-50 px-6 pt-3 text-sm font-medium">
+        <div className="flex overflow-x-auto border-b border-slate-200 bg-slate-50 px-3 pt-3 text-xs font-medium sm:px-6 sm:text-sm">
           <button
             type="button"
             onClick={() => setStep(1)}
             aria-current={step === 1 ? 'step' : undefined}
             className={cn(
-              'flex items-center gap-2 border-b-2 px-4 pb-3 transition-colors',
+              'flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-2.5 pb-2.5 transition-colors sm:px-4 sm:pb-3',
               step === 1
                 ? 'border-brand font-semibold text-ink'
                 : 'border-transparent text-slate-500 hover:text-slate-900'
@@ -387,7 +438,7 @@ export function VehicleFormModal({
             onClick={() => setStep(2)}
             aria-current={step === 2 ? 'step' : undefined}
             className={cn(
-              'flex items-center gap-2 border-b-2 px-4 pb-3 transition-colors',
+              'flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-2.5 pb-2.5 transition-colors sm:px-4 sm:pb-3',
               step === 2
                 ? 'border-brand font-semibold text-ink'
                 : 'border-transparent text-slate-500 hover:text-slate-900'
@@ -408,7 +459,7 @@ export function VehicleFormModal({
             onClick={() => setStep(3)}
             aria-current={step === 3 ? 'step' : undefined}
             className={cn(
-              'flex items-center gap-2 border-b-2 px-4 pb-3 transition-colors',
+              'flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-2.5 pb-2.5 transition-colors sm:px-4 sm:pb-3',
               step === 3
                 ? 'border-brand font-semibold text-ink'
                 : 'border-transparent text-slate-500 hover:text-slate-900'
@@ -945,15 +996,37 @@ export function VehicleFormModal({
                   tabIndex={uploading ? -1 : 0}
                   aria-labelledby="vehicle-photos-label"
                   aria-disabled={uploading || undefined}
-                  onClick={() => fileInputRef.current?.click()}
+                  onClick={() => {
+                    if (!uploading) fileInputRef.current?.click();
+                  }}
+                  onDragOver={(event) => {
+                    event.preventDefault();
+                    if (!uploading) setIsDragging(true);
+                  }}
+                  onDragLeave={(event) => {
+                    event.preventDefault();
+                    setIsDragging(false);
+                  }}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    setIsDragging(false);
+                    if (!uploading) {
+                      void handleFileUpload(event.dataTransfer.files);
+                    }
+                  }}
                   onKeyDown={(event) => {
                     // Activation clavier de la zone de dépôt (Entrée / Espace)
                     if (event.key === 'Enter' || event.key === ' ') {
                       event.preventDefault();
-                      fileInputRef.current?.click();
+                      if (!uploading) fileInputRef.current?.click();
                     }
                   }}
-                  className="flex cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 p-6 transition-colors hover:border-brand hover:bg-red-50/20"
+                  className={cn(
+                    'flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed p-6 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
+                    isDragging
+                      ? 'border-brand bg-red-50/40'
+                      : 'border-slate-300 bg-slate-50/70 hover:border-brand hover:bg-red-50/20'
+                  )}
                 >
                   {uploading ? (
                     <div className="flex flex-col items-center gap-2">
@@ -1024,24 +1097,26 @@ export function VehicleFormModal({
                             Principale
                           </span>
                         )}
-                        <div className="absolute inset-0 flex items-center justify-center gap-2 bg-slate-950/50 opacity-0 backdrop-blur-xs transition-opacity group-hover:opacity-100">
+                        <div className="absolute inset-0 flex items-center justify-center gap-2 bg-slate-950/30 opacity-100 transition-opacity sm:bg-slate-950/50 sm:opacity-0 sm:backdrop-blur-xs sm:group-hover:opacity-100 sm:focus-within:opacity-100">
                           {idx !== 0 && (
                             <button
                               type="button"
                               onClick={() => makePrimaryImage(idx)}
                               title="Définir comme photo principale"
-                              className="rounded-lg bg-white/90 p-1.5 text-amber-600 hover:bg-white"
+                              aria-label="Définir comme photo principale"
+                              className="rounded-lg bg-white/95 p-2 text-amber-600 shadow-sm hover:bg-white"
                             >
-                              <Star className="h-4 w-4" />
+                              <Star className="h-4 w-4" aria-hidden="true" />
                             </button>
                           )}
                           <button
                             type="button"
                             onClick={() => removeImage(idx)}
                             title="Supprimer la photo"
-                            className="rounded-lg bg-white/90 p-1.5 text-red-600 hover:bg-white"
+                            aria-label="Supprimer la photo"
+                            className="rounded-lg bg-white/95 p-2 text-red-600 shadow-sm hover:bg-white"
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
                           </button>
                         </div>
                       </div>
@@ -1102,7 +1177,7 @@ export function VehicleFormModal({
               {step < 3 ? (
                 <button
                   type="button"
-                  onClick={() => setStep((s) => (s + 1) as 2 | 3)}
+                  onClick={handleNextStep}
                   className="rounded-xl bg-ink px-5 py-2 text-sm font-semibold text-white hover:bg-slate-800"
                 >
                   Suivant

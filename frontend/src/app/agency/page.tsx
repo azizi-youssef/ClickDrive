@@ -24,11 +24,19 @@ export default async function AgencyPage() {
   // Suivi GPS : l'entrée de navigation n'apparaît que pour tracking.read (la base et l'API revérifient)
   const canViewTracking = await hasAccessPermission('tracking.read', agencyId);
 
+  // Contrats : droits de la session, évalués côté serveur (affichage seulement ; chaque API et la base les revérifient)
+  const [read, manage, generate, sign, archive] = await Promise.all(
+    (['contracts.read', 'contracts.manage', 'contracts.generate', 'contracts.sign', 'contracts.archive'] as const).map((permission) =>
+      hasAccessPermission(permission, agencyId)
+    )
+  );
+
   // L'espace lit la section et la réservation ouverte dans l'adresse (useSearchParams)
   return (
     <Suspense>
     <AgencyWorkspace
       canViewTracking={canViewTracking}
+      contractPermissions={{ read, manage, generate, sign, archive }}
       agency={{
         id: agencyId,
         name: auth.agencyName ?? 'Mon agence',

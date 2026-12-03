@@ -8,6 +8,7 @@ const LOCALIZED_PRIVATE = PREFIXED_LOCALES.flatMap((locale) => [
   `/${locale}/login`,
   `/${locale}/suivi/`,
   `/${locale}/avis/`,
+  `/${locale}/contrat/`,
 ]);
 
 export default function robots(): MetadataRoute.Robots {
@@ -42,6 +43,7 @@ export default function robots(): MetadataRoute.Robots {
           // Liens personnels signés (suivi d'une demande, avis) : jamais indexés
           '/suivi/',
           '/avis/',
+          '/contrat/',
           ...LOCALIZED_PRIVATE,
         ],
       },

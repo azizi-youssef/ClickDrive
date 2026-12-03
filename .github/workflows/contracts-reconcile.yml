@@ -1,0 +1,37 @@
+# Réconciliation du stockage des contrats avec la base (frontend/src/app/api/cron/contracts-reconcile).
+# Mêmes secrets que les autres tâches : CLICKDRIVE_APP_URL et CRON_SECRET. Sans eux, la tâche s'arrête sans erreur.
+# Côté serveur, CONTRACTS_RECONCILE_ENABLED=true active la suppression des fichiers `generated/` orphelins ;
+# sinon la route ne fait que SIMULER. La tâche ÉCHOUE (alerte GitHub) si un contrat ou un modèle a perdu son fichier.
+name: Réconciliation des contrats
+
+on:
+  schedule:
+    # Tous les jours à 03:30 UTC
+    - cron: '30 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Appeler la réconciliation
+        env:
+          APP_URL: ${{ secrets.CLICKDRIVE_APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$APP_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "Secrets CLICKDRIVE_APP_URL / CRON_SECRET absents : réconciliation non configurée."
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error --max-time 90 \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            "${APP_URL%/}/api/cron/contracts-reconcile" | tee report.json
+          echo
+          if grep -q '"healthy":false' report.json; then
+            echo "::error::Un contrat ou un modèle référence un fichier absent du stockage."
+            exit 1
+          fi

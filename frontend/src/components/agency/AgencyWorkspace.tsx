@@ -7,7 +7,10 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { canPerformAgencyBookingAction } from '@clickdrive/shared/booking-state-machine';
 import { signOutEverywhere } from '@/lib/auth/client';
 import { canManageAgencyBookings, canManageAgencyFleet } from '@/lib/auth/portals';
-import { Sidebar, TRACKING_SECTION, type AgencySection } from '@/components/agency/shell/Sidebar';
+import { CONTRACTS_SECTION, Sidebar, TRACKING_SECTION, type AgencySection } from '@/components/agency/shell/Sidebar';
+import { BookingContractCard } from '@/components/contracts/BookingContractCard';
+import { ContractsPanel } from '@/components/contracts/ContractsPanel';
+import { NO_CONTRACT_PERMISSIONS, type ContractPermissions } from '@/components/contracts/contracts-client';
 import { Topbar } from '@/components/agency/shell/Topbar';
 import { Toast } from '@/components/agency/shell/Feedback';
 import { ConfirmDialog } from '@/components/agency/shell/Dialog';
@@ -73,7 +76,7 @@ const PAGE_SIZE = 15;
 /** Tables écoutées pour la cloche « demandes à traiter » (constante : aucun réabonnement à chaque rendu) */
 const PENDING_REALTIME_TABLES: RealtimeTable[] = ['bookings'];
 
-const SECTION_IDS = new Set<string>(AGENCY_SECTIONS.map((entry) => entry.id));
+const SECTION_IDS = new Set<string>([...AGENCY_SECTIONS.map((entry) => entry.id), CONTRACTS_SECTION.id]);
 const STATUS_VALUES = new Set<string>(STATUS_FILTERS.map((entry) => entry.value));
 
 function bookingRefOf(booking: { booking_ref?: string | null; reference?: string | null; id: string }): string {
@@ -104,9 +107,12 @@ export function AgencyWorkspace({
   agency,
   profile,
   canViewTracking = false,
+  contractPermissions = NO_CONTRACT_PERMISSIONS,
 }: {
   agency: AgencyIdentity;
   profile: AgencyProfile | null;
+  /** Droits de contrat de la session (calculés côté serveur) : affichent ou masquent les boutons ; l'API et la base décident */
+  contractPermissions?: ContractPermissions;
   /** tracking.read, vérifié côté serveur : affiche l'entrée « Suivi GPS » (l'API et la base revérifient) */
   canViewTracking?: boolean;
 }) {
@@ -649,6 +655,7 @@ export function AgencyWorkspace({
   });
 
   if (canViewTracking) sections.push({ ...TRACKING_SECTION });
+  if (contractPermissions.read) sections.push({ ...CONTRACTS_SECTION });
 
   const currentLabel = sections.find((entry) => entry.id === section)?.label ?? 'Agence';
   const canBookings = canActOnBookings(profile?.role);
@@ -901,6 +908,10 @@ export function AgencyWorkspace({
             <AgencyAnalyticsPanel agencyId={agency.id} agencyName={agency.name} />
           )}
 
+          {section === 'contracts' && contractPermissions.read && (
+            <ContractsPanel agencyId={agency.id} permissions={contractPermissions} />
+          )}
+
           {section === 'access' && (
             <AgencyAccessPanel
               agencyId={agency.id}
@@ -945,6 +956,16 @@ export function AgencyWorkspace({
             });
           }}
           onDownloadPdf={() => void downloadPdf(selected)}
+          extraSections={
+            contractPermissions.read ? (
+              <BookingContractCard
+                agencyId={agency.id}
+                bookingId={selected.id}
+                bookingStatus={(detail ?? selected).status}
+                permissions={contractPermissions}
+              />
+            ) : undefined
+          }
         />
       )}
 

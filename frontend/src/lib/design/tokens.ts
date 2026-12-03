@@ -63,8 +63,9 @@ export const RANGE_PRESETS: readonly { value: RangePreset; label: string }[] = [
   { value: 'all', label: 'Tout' },
 ] as const;
 
+/** Date locale AAAA-MM-JJ : toISOString() passerait en UTC et décalerait d'un jour autour de minuit */
 function isoDate(date: Date): string {
-  return date.toISOString().slice(0, 10);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
 /** Convertit un preset en bornes [from, to] (bornes exclues = non definies). */

@@ -125,6 +125,29 @@ const securityHeaders = [
   },
 ];
 
+/**
+ * Le PDF d'un contrat s'affiche dans un cadre de la même origine : le lecteur PDF du navigateur est un objet intégré, que
+ * « object-src none » bloquerait (cadre vide). Seule cette réponse reçoit donc une politique dédiée, sans ouvrir le
+ * reste de l'application : aucun script, style ou connexion, et seule la même origine peut l'afficher.
+ */
+const CONTRACT_DOCUMENT_SOURCE = "/api/agencies/:id/contracts/:contractId/document";
+const contractDocumentHeaders = securityHeaders.map((header) =>
+  header.key === "Content-Security-Policy"
+    ? { key: header.key, value: "default-src 'none'; object-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'" }
+    : header
+);
+
+/**
+ * Espace agence : l'aperçu d'un modèle de contrat est un PDF créé dans le navigateur (adresse blob:) et affiché dans un
+ * cadre qui HÉRITE de la politique de la page ; « object-src none » y bloquerait le lecteur PDF (cadre « interdit »).
+ * Seul l'espace agence l'autorise pour la même origine et blob: ; le reste du site garde « object-src none ».
+ */
+const agencyAreaHeaders = securityHeaders.map((header) =>
+  header.key === "Content-Security-Policy"
+    ? { key: header.key, value: header.value.replace("object-src 'none'", "object-src 'self' blob:") }
+    : header
+);
+
 const nextConfig: NextConfig = {
   transpilePackages: ["@clickdrive/shared"],
   outputFileTracingIncludes: {
@@ -148,9 +171,11 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        source: "/(.*)",
+        source: "/((?!agency(?:/|$)|api/agencies/[^/]+/contracts/[^/]+/document$).*)",
         headers: securityHeaders,
       },
+      { source: "/agency/:path*", headers: agencyAreaHeaders },
+      { source: CONTRACT_DOCUMENT_SOURCE, headers: contractDocumentHeaders },
     ];
   },
   // Compress output

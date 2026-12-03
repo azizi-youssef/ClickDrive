@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import { History, Info, Link2, Pause, Play, Plus, Unplug } from 'lucide-react';
 import { button, input } from '@/lib/design/tokens';
 import { errorMessage, trackingApi } from '@/lib/tracking/client';
@@ -137,7 +137,15 @@ type Action =
  * Gestion des boîtiers : inventaire, enregistrement, affectation / réaffectation (historique conservé),
  * pause, déconnexion (confirmée). Toutes les écritures sont revérifiées et auditées côté base.
  */
+const noSubscription = () => () => {};
+
+/** Origine du site : vide au rendu serveur et à l'hydratation (sinon écart de texte), puis la vraie valeur */
+function useSiteOrigin(): string {
+  return useSyncExternalStore(noSubscription, () => window.location.origin, () => '');
+}
+
 export function TrackerManagement() {
+  const siteOrigin = useSiteOrigin();
   const access = useTrackingAccess();
   const apiAgency = useApiAgency();
   const now = useNow();
@@ -188,7 +196,7 @@ export function TrackerManagement() {
         <p className="flex gap-2 text-sm text-slate-600">
           <Info aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
           <span>
-            Les positions arrivent par le webhook sécurisé <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs">{typeof window !== 'undefined' ? window.location.origin : ''}/api/webhooks/tracking/&lt;fournisseur&gt;</code>, signé avec un secret serveur.
+            Les positions arrivent par le webhook sécurisé <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs">{siteOrigin}/api/webhooks/tracking/&lt;fournisseur&gt;</code>, signé avec un secret serveur.
             Aucune position n’est simulée : sans émetteur configuré, un boîtier reste « en attente de position ».
           </span>
         </p>

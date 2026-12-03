@@ -47,10 +47,10 @@ export function FleetCapacityCard({ subscription, loading, error, onRetry, onOpe
   return (
     <div
       className={cn(
-        'relative overflow-hidden rounded-2xl border p-5 sm:p-6 transition-all',
+        'relative overflow-hidden rounded-2xl border p-5 sm:p-6 transition-colors duration-base',
         is_at_capacity
-          ? 'border-red-200 bg-linear-to-br from-red-50/70 via-white to-amber-50/40 shadow-xs'
-          : 'border-blue-100 bg-linear-to-br from-blue-50/60 via-white to-slate-50/50 shadow-xs'
+          ? 'border-brand-line bg-brand-soft shadow-xs'
+          : 'border-line bg-white shadow-xs'
       )}
     >
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -59,7 +59,7 @@ export function FleetCapacityCard({ subscription, loading, error, onRetry, onOpe
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-ink px-3 py-1 text-xs font-bold text-white shadow-xs">
-              <Sparkles className="h-3 w-3 text-amber-300" />
+              <Sparkles className="h-3 w-3" aria-hidden="true" />
               Forfait {plan.name}
             </span>
             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800">
@@ -67,7 +67,7 @@ export function FleetCapacityCard({ subscription, loading, error, onRetry, onOpe
 Aucun prélèvement sur vos locations
             </span>
             {is_at_capacity && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2.5 py-1 text-xs font-bold text-red-700 animate-pulse">
+              <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-xs font-bold text-accent-text ring-1 ring-brand-line">
                 <AlertTriangle className="h-3.5 w-3.5" />
                 Capacité atteinte
               </span>
@@ -100,10 +100,10 @@ export function FleetCapacityCard({ subscription, loading, error, onRetry, onOpe
             type="button"
             onClick={onOpenUpgradeModal}
             className={cn(
-              'flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2.5 text-xs font-bold transition shadow-xs cursor-pointer sm:min-h-0',
+              'flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2.5 text-xs font-bold transition-colors duration-fast shadow-xs cursor-pointer sm:min-h-0',
               is_at_capacity
-                ? 'bg-action hover:bg-red-700 text-white'
-                : 'bg-white hover:bg-slate-50 text-ink border border-blue-200'
+                ? 'bg-action hover:bg-action-hover text-white'
+                : 'bg-white hover:bg-neutral-soft text-ink border border-line-strong'
             )}
           >
             <span>{is_at_capacity ? 'Augmenter ma capacité' : "Changer de forfait"}</span>

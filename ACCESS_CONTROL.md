@@ -57,6 +57,14 @@ Les rôles d’agence sont conservés sur `agency_members.role`; le rôle du pro
 | `tracking.manage` | — | ✓ | ✓ | — | — |
 | `tracking.alerts.manage` | — | ✓ | ✓ | — | — |
 | `tracking.settings.manage` | — | ✓ | — | — | — |
+| `contracts.read` | — (aucun accès implicite) | ✓ | ✓ | ✓ | — |
+| `contracts.manage` | — | ✓ | — | — | — |
+| `contracts.generate` | — | ✓ | ✓ | ✓ | — |
+| `contracts.sign` | — | ✓ | ✓ | ✓ | — |
+| `contracts.archive` | — | ✓ | — | — | — |
+
+Contrats de location (migrations `20261202000100` à `20261202000300`, voir `docs/contrats-agences.md`) : comme le suivi GPS, le `super_admin`
+n'a **aucun** accès implicite (`has_agency_permission` l'exclut pour `contracts.*`). Les contrats contiennent des données d'identité des clients.
 
 Suivi GPS (migration `20261119000100`) : le `super_admin` n'a **aucun** accès implicite aux positions des agences (`has_agency_permission` ne lui accorde pas les permissions `tracking.*`). Il ne peut lire qu'avec une autorisation de support explicite, motivée, de 5 à 120 minutes, en lecture seule, visible et révocable par l'agence, et chaque lecture est journalisée (`tracking_audit_log`). Voir `docs/gps-tracking.md`.
 

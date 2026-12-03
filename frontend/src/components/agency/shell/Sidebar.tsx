@@ -23,6 +23,7 @@ import {
   Motorbike,
   Satellite,
   BarChart3,
+  FileSignature,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { eyebrowMuted } from '@/lib/design/tokens';
@@ -40,6 +41,12 @@ export type AgencySection = {
  * seulement pour les comptes disposant de tracking.read (vérifié côté serveur).
  */
 export const TRACKING_SECTION: AgencySection = { id: 'tracking', label: 'Suivi GPS', icon: Satellite };
+
+/**
+ * Documents et contrats : modèles de contrat de l'agence. Ajouté à la navigation seulement pour les comptes disposant de
+ * contracts.read (vérifié côté serveur ; l'API et la base revérifient).
+ */
+export const CONTRACTS_SECTION: AgencySection = { id: 'contracts', label: 'Documents et contrats', icon: FileSignature };
 
 export const AGENCY_SECTIONS: readonly {
   id:
@@ -81,7 +88,7 @@ export const AGENCY_SECTIONS: readonly {
 export const SECTION_GROUPS: { title: string; ids: string[] }[] = [
   { title: 'Pilotage', ids: ['overview', 'bookings', 'rentals', 'calendar', 'analytics'] },
   { title: 'Flotte', ids: ['fleet', 'fleet_motos', 'tracking', 'add_vehicle', 'subscription'] },
-  { title: 'Agence', ids: ['customers', 'finances', 'access', 'settings'] },
+  { title: 'Agence', ids: ['customers', 'contracts', 'finances', 'access', 'settings'] },
 ];
 
 export function Sidebar({

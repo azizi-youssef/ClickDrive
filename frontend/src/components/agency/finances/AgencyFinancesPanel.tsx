@@ -43,6 +43,8 @@ export type FinanceData = {
     completedBookingsCount: number;
   };
   transactions: TransactionItem[];
+  /** Nombre total de réservations : supérieur à la liste quand seules les plus récentes sont listées */
+  transactionsTotal?: number;
 };
 
 /** Libellé court et couleur du statut d'une opération (tableau et cartes mobiles) */
@@ -217,10 +219,10 @@ export function AgencyFinancesPanel({ agencyId }: { agencyId: string }) {
             </p>
           </div>
 
-          {/* Encaissé */}
+          {/* Locations terminées : montant des réservations COMPLETED, pas un encaissement (aucun paiement n'est suivi) */}
           <div className="flex flex-col gap-2 rounded-2xl border border-blue-200 bg-blue-50/60 p-5 shadow-xs">
             <div className="flex items-center justify-between">
-              <span className={cn(eyebrow, 'text-blue-700')}>Encaissé</span>
+              <span className={cn(eyebrow, 'text-blue-700')}>Locations terminées</span>
               <CheckSquare className="h-4 w-4 text-blue-500" />
             </div>
             <p className="text-2xl font-extrabold text-blue-800">{formatPrice(data.kpis.settledRevenue)}</p>
@@ -239,6 +241,12 @@ export function AgencyFinancesPanel({ agencyId }: { agencyId: string }) {
             </p>
           </div>
         </div>
+      )}
+
+      {data && (data.transactionsTotal ?? 0) > data.transactions.length && (
+        <p className="text-xs text-slate-500" role="note">
+          Les {data.transactions.length} réservations les plus récentes sont listées sur {data.transactionsTotal}. Les indicateurs ci-dessus portent sur toutes les réservations.
+        </p>
       )}
 
       {/* Transactions Table */}

@@ -40,6 +40,12 @@ export const ACCESS_PERMISSIONS = [
   'tracking.manage',
   'tracking.alerts.manage',
   'tracking.settings.manage',
+  // Contrats de location : jamais accordé implicitement à un Super Admin (données d'identité des clients)
+  'contracts.read',
+  'contracts.manage',
+  'contracts.generate',
+  'contracts.sign',
+  'contracts.archive',
 ] as const;
 
 export type AccessPermission = (typeof ACCESS_PERMISSIONS)[number];
@@ -62,6 +68,27 @@ export const AGENCY_ROLE_TRACKING_PERMISSIONS: Record<AgencyMemberRole, readonly
   agency_admin: ['tracking.read', 'tracking.manage', 'tracking.alerts.manage', 'tracking.settings.manage'],
   agency_manager: ['tracking.read', 'tracking.manage', 'tracking.alerts.manage'],
   agency_agent: [],
+  viewer: [],
+};
+
+export const CONTRACT_PERMISSIONS = [
+  'contracts.read',
+  'contracts.manage',
+  'contracts.generate',
+  'contracts.sign',
+  'contracts.archive',
+] as const satisfies readonly AccessPermission[];
+
+export type ContractPermission = (typeof CONTRACT_PERMISSIONS)[number];
+
+/**
+ * Miroir TypeScript de la matrice `role_permissions` des contrats (migration 20261202000100) : sert à
+ * l'interface et aux tests de parité. La sécurité réelle est appliquée par la base (has_agency_permission).
+ */
+export const AGENCY_ROLE_CONTRACT_PERMISSIONS: Record<AgencyMemberRole, readonly ContractPermission[]> = {
+  agency_admin: ['contracts.read', 'contracts.manage', 'contracts.generate', 'contracts.sign', 'contracts.archive'],
+  agency_manager: ['contracts.read', 'contracts.generate', 'contracts.sign'],
+  agency_agent: ['contracts.read', 'contracts.generate', 'contracts.sign'],
   viewer: [],
 };
 

@@ -479,3 +479,70 @@ describe('Analytics & BI — rapports agence et plateforme (migration 2026112300
     });
   });
 });
+
+describe('Revenu des agences — une seule définition (migration 20261209000100)', () => {
+  let db: PGlite;
+
+  beforeAll(async () => {
+    const created = await createTestDatabase();
+    const failed = created.migrations.find((report) => !report.ok);
+    if (failed) throw new Error(`Migration en échec : ${failed.file} — ${failed.error}`);
+    db = created.db;
+    await db.query(`INSERT INTO auth.users (id, email) VALUES ($1, 'rev.manager@test.invalid'), ($2, 'rev.agent@test.invalid')`, [ID.manager, ID.agent]);
+    const agency = `INSERT INTO public.agencies (id, name, slug, phone, whatsapp, email, address, status, city)
+                    VALUES ($1, $2, $3, '0536000000', '0661000000', $4, 'Nador', 'ACTIVE', 'Nador')`;
+    await db.query(agency, [ID.agencyA, 'Agence Rev A', 'rev-a', 'reva@test.invalid']);
+    await db.query(agency, [ID.agencyB, 'Agence Rev B', 'rev-b', 'revb@test.invalid']);
+    const member = `INSERT INTO public.agency_members (agency_id, user_id, role, status) VALUES ($1, $2, $3, 'ACTIVE')`;
+    await db.query(member, [ID.agencyA, ID.manager, 'agency_manager']);
+    await db.query(member, [ID.agencyA, ID.agent, 'agency_agent']);
+    const vehicle = `INSERT INTO public.vehicles (id, agency_id, unit_number, brand, model, slug, year, category, transmission, fuel,
+                       daily_price, published, vehicle_type, license_plate)
+                     VALUES ($1, $2, $3, 'Dacia', 'Logan', $4, 2025, 'Économique', 'MANUAL', 'GASOLINE', 300, true, 'CAR', NULL)`;
+    await db.query(vehicle, [ID.car1, ID.agencyA, 'R-1', 'rev-car1']);
+    await db.query(vehicle, [ID.carB, ID.agencyB, 'R-2', 'rev-carb']);
+    const seed = (status: string, createdAt: string, price: number, day: number) =>
+      createBooking(db, { vehicleId: ID.car1, status, createdAt, start: `2026-11-${String(day).padStart(2, '0')}`, end: `2026-11-${String(day + 1).padStart(2, '0')}`, totalPrice: price, confirmed: true });
+    await seed('COMPLETED', '2026-10-02 09:00', 900, 1);
+    await seed('ACTIVE', '2026-10-03 09:00', 1500, 3);
+    await seed('READY_FOR_PICKUP', '2026-10-04 09:00', 700, 5);
+    await seed('APPROVED', '2026-10-05 09:00', 400, 7);
+    await seed('REQUESTED', '2026-10-06 09:00', 5000, 9);
+    await seed('CANCELLED', '2026-10-07 09:00', 3000, 11);
+    await createBooking(db, { agencyId: ID.agencyB, vehicleId: ID.carB, status: 'COMPLETED', createdAt: '2026-10-08 09:00', start: '2026-11-13', end: '2026-11-14', totalPrice: 8000, confirmed: true });
+  });
+
+  afterAll(async () => {
+    await db?.close();
+  });
+
+  const asManager = <T,>(fn: (tx: Parameters<Parameters<typeof asRole>[3]>[0]) => Promise<T>) => asRole(db, 'authenticated', ID.manager, fn);
+
+  it('les revenus comptent READY_FOR_PICKUP et ignorent demandes, annulations et autres agences', async () => {
+    const summary = await asManager(async (tx) => (await tx.query<{ r: Json }>(`SELECT public.agency_finance_summary($1, NULL, NULL) AS r`, [ID.agencyA])).rows[0].r);
+    expect(summary).toEqual({ revenue: 3500, completedRevenue: 900, revenueBookings: 4, completedBookings: 1 });
+  });
+
+  it('le tableau de bord donne le même chiffre d’affaires et ne parle plus de commission', async () => {
+    const stats = await asManager(async (tx) => (await tx.query<{ r: Json }>(`SELECT public.agency_dashboard_statistics($1, NULL, NULL) AS r`, [ID.agencyA])).rows[0].r);
+    expect(stats.grossRevenue).toBe(3500);
+    expect(stats.confirmedBookings).toBe(3);
+    expect(stats.completedBookings).toBe(1);
+    expect(stats).not.toHaveProperty('platformCommission');
+    expect(stats).not.toHaveProperty('agencyNet');
+  });
+
+  it('période : sur la date de création, bornes incluses ; période inversée refusée', async () => {
+    const summary = await asManager(async (tx) => (await tx.query<{ r: Json }>(`SELECT public.agency_finance_summary($1, '2026-10-03', '2026-10-04') AS r`, [ID.agencyA])).rows[0].r);
+    expect(summary).toMatchObject({ revenue: 2200, revenueBookings: 2 });
+    expect(await errorOf(asManager((tx) => tx.query(`SELECT public.agency_finance_summary($1, '2026-10-05', '2026-10-01')`, [ID.agencyA])))).toMatch(/Invalid date range/);
+  });
+
+  it('droits : agent sans reports.read, autre agence et anonyme refusés', async () => {
+    const call = (user: string | null, agency: string) =>
+      asRole(db, user ? 'authenticated' : 'anon', user, (tx) => tx.query(`SELECT public.agency_finance_summary($1, NULL, NULL)`, [agency]));
+    expect(await errorOf(call(ID.agent, ID.agencyA))).toMatch(/Not authorized/);
+    expect(await errorOf(call(ID.manager, ID.agencyB))).toMatch(/Not authorized/);
+    expect(await errorOf(call(null, ID.agencyA))).toMatch(/permission denied/);
+  });
+});

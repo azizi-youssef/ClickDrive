@@ -27,6 +27,8 @@ const eslintConfig = defineConfig([
     "coverage/**",
     "playwright-report/**",
     "test-results/**",
+    // Copié depuis maplibre-gl par scripts/copy-maplibre-worker.mjs (code minifié tiers)
+    "public/maplibre/**",
   ]),
 ]);
 

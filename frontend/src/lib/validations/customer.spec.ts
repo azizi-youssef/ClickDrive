@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 import {
   MOROCCAN_CIN_REGEX,
   PASSPORT_REGEX,
-  IDENTITY_DOCUMENT_REGEX,
   DRIVING_LICENSE_REGEX,
   calculateAge,
   customerIdentitySchema,
