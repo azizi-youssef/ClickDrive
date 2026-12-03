@@ -22,8 +22,8 @@ describe('suites historiques (node:assert)', () => {
 
   it.concurrent.each(suites)('%s', async (suite) => {
     try {
-      // `npx tsx` comme l'ancien script `test:legacy` (tsx n'est pas une dépendance du projet) ; shell requis sous Windows
-      await run('npx', ['tsx', `"${dir}${suite}"`], { cwd: `${dir}../..`, timeout: 120_000, shell: true });
+      // Utilise le binaire local `tsx` (devDependency) sans téléchargement concurrent via _npx ; shell requis sous Windows
+      await run('npx', ['--no-install', 'tsx', `"${dir}${suite}"`], { cwd: `${dir}../..`, timeout: 120_000, shell: true });
     } catch (error) {
       const { stdout = '', stderr = '' } = error as { stdout?: string; stderr?: string };
       throw new Error(`${suite} a échoué\n${stderr || stdout}`);
