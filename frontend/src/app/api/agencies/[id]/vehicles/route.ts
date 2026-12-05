@@ -1,3 +1,4 @@
+import { sortVehicleImages, type VehicleFeatureRow, type VehicleImageRow } from '@/lib/api/vehicle-media';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAgencyPermissionApi } from '@/lib/auth/access-api';
 import { createAdminClient } from '@/lib/supabase/server';
@@ -117,15 +118,9 @@ export async function GET(request: NextRequest, context: RouteContext) {
   }
 
   // Normaliser les véhicules et récupérer le compte de réservations actives pour chacun
-  const vehicleList = (data ?? []).map((row: any) => {
-    const rawImages = (row.images ?? []) as any[];
-    rawImages.sort((a, b) => {
-      if (a.is_primary && !b.is_primary) return -1;
-      if (!a.is_primary && b.is_primary) return 1;
-      return (a.display_order ?? 0) - (b.display_order ?? 0);
-    });
-    const images = rawImages.map((img) => img.url);
-    const features = ((row.features ?? []) as any[]).map((f) => f.name);
+  const vehicleList = (data ?? []).map((row) => {
+    const images = sortVehicleImages(row.images as VehicleImageRow[] | null).map((img) => img.url);
+    const features = ((row.features ?? []) as VehicleFeatureRow[]).map((f) => f.name);
 
     return {
       ...row,

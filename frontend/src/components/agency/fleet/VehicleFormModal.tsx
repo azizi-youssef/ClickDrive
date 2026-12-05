@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useRef, useEffect, useId, type FormEvent } from 'react';
+import { useResetOnChange } from '@/lib/hooks/useResetOnChange';
+import { useState, useRef, useId, type FormEvent } from 'react';
 import { useModalDialog } from '@/lib/a11y/useModalDialog';
 import Image from 'next/image';
 import {
@@ -153,11 +154,11 @@ export function VehicleFormModal({
     };
   });
 
-  useEffect(() => {
+  useResetOnChange([initialVehicle], () => {
     if (initialVehicle) {
       setForm({ ...initialVehicle });
     }
-  }, [initialVehicle]);
+  });
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const titleId = useId();

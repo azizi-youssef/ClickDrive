@@ -37,6 +37,7 @@ export function AgencyLogoMark({
   size,
   fallback = 'contain',
   className,
+  decorative,
 }: {
   slug: string;
   name: string;
@@ -45,6 +46,8 @@ export function AgencyLogoMark({
   size: number;
   fallback?: 'contain' | 'cover';
   className?: string;
+  /** Nom de l'agence déjà affiché à côté : logo sans texte alternatif */
+  decorative?: boolean;
 }) {
   const art = useArtFit(logoUrl?.trim() || `slug:${slug}`, LOGO_SPEC);
   const fallbackClass = fallback === 'cover' ? 'h-full w-full object-cover' : 'h-full w-full object-contain';
@@ -58,6 +61,7 @@ export function AgencyLogoMark({
         style={art.fit ? fitImageStyle(art.fit) : art.fit === undefined ? { opacity: 0 } : undefined}
         onLoad={art.onLoad}
         size={size}
+        decorative={decorative}
       />
     </div>
   );

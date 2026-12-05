@@ -571,6 +571,7 @@ function VehicleCardComponent({
                 logoUrl={agency.logo_url}
                 className="h-full w-full object-cover"
                 size={24}
+                decorative
               />
             </div>
             <span className="min-w-0 truncate text-xs font-bold text-slate-700">{agency.name}</span>

@@ -124,7 +124,7 @@ export function AdminFinanceClient() {
   }, []);
 
   useEffect(() => {
-    void load('initial');
+    queueMicrotask(() => void load('initial'));
     return () => abortRef.current?.abort();
   }, [load]);
 
@@ -150,7 +150,6 @@ export function AdminFinanceClient() {
     () => filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE),
     [filtered, page]
   );
-  useEffect(() => setPage(0), [search]);
 
   return (
     <div className="space-y-8">
@@ -350,7 +349,7 @@ export function AdminFinanceClient() {
           <div className="flex items-center gap-2 sm:ml-auto">
             <SearchInput
               value={search}
-              onChange={setSearch}
+              onChange={(value) => { setSearch(value); setPage(0); }}
               placeholder="Dossier, client, agence…"
               className="w-60"
             />

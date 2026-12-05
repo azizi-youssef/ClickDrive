@@ -35,17 +35,27 @@ export function priceReduction(price: PriceLike): PriceReduction | null {
     price.applied_rate === 'duration' && price.duration_discount
       ? price.duration_discount.percent
       : Math.round((saving / full) * 100);
+  if (percent <= 0) return null;
   return { kind: price.applied_rate, percent, saving, full, total };
 }
 
 /**
  * Palier suivant annoncé seulement s'il est à portée : au plus une semaine de plus, ou au plus la durée
  * déjà choisie (« encore 22 jours » pour une location de 8 jours ne serait qu'un bruit).
+ * `maxGapDays` permet aux appelants de personnaliser l'écart maximal toléré.
  */
-export function reachableNextTier(tiers: readonly DurationDiscount[], days: number): DurationDiscount | null {
-  const next = tiers.find((tier) => tier.min_days > days);
+export function reachableNextTier(
+  tiers: readonly DurationDiscount[],
+  days: number,
+  options?: { maxGapDays?: number }
+): DurationDiscount | null {
+  const safeDays = Math.max(1, Math.round(days));
+  const next = [...tiers]
+    .sort((a, b) => a.min_days - b.min_days)
+    .find((tier) => tier.min_days > safeDays);
   if (!next) return null;
-  return next.min_days - days <= Math.max(7, days) ? next : null;
+  const maxGap = options?.maxGapDays ?? Math.max(7, safeDays);
+  return next.min_days - safeDays <= maxGap ? next : null;
 }
 
 /** État d'un palier pour la durée choisie : appliqué (meilleur palier atteint), dépassé, ou à venir */

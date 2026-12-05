@@ -137,7 +137,7 @@ export function VersionEditor({
     setDirty(false);
     setNotice('Configuration enregistrée.');
     return true;
-  }, [base, config, dirty, readOnly, versionId]);
+  }, [base, collectVariables, config, dirty, readOnly, versionId]);
 
   async function go(next: number) {
     if (next > step && !(await save())) return;

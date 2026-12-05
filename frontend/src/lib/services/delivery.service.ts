@@ -1,3 +1,4 @@
+import { moroccoToday } from '@/lib/date/morocco';
 import { canPerformHandover, targetStatusForHandover, type HandoverAction } from '@clickdrive/shared/booking-state-machine';
 import { normalizeBookingStatus } from '@clickdrive/shared/booking-status';
 import { Booking, BookingStatus, VehicleStatus } from '@/types';
@@ -451,7 +452,7 @@ export class DeliveryService {
     const supabase = await createAdminClient();
     if (!supabase) return { departures: [], returns: [] };
 
-    const date = targetDate || new Date().toISOString().slice(0, 10);
+    const date = targetDate || moroccoToday();
 
     const [depRes, retRes] = await Promise.all([
       supabase

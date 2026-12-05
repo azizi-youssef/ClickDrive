@@ -119,7 +119,7 @@ const mount = () =>
   render(
     <AgencyWorkspace
       agency={{ id: 'ag-1', name: 'Atlas Rent Oujda', verified: true, logoUrl: null }}
-      profile={{ role: 'AGENCY_OWNER', email: 'a@b.c', displayName: 'Youssef', avatarUrl: null }}
+      profile={{ id: 'u-1', agencyMemberships: [], role: 'AGENCY_OWNER', email: 'a@b.c', displayName: 'Youssef', avatarUrl: null }}
     />
   );
 

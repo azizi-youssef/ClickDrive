@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import { useResetOnChange } from '@/lib/hooks/useResetOnChange';
+import React, { useState } from 'react';
 import {
   X,
   Building2,
@@ -80,7 +81,7 @@ export function AddAgencyModal({ isOpen, onClose, onSuccess }: AddAgencyModalPro
   const [manualEmailEdit, setManualEmailEdit] = useState(false);
 
   // Auto-génération de l'email et du mot de passe lors de la saisie du nom
-  useEffect(() => {
+  useResetOnChange([isOpen], () => {
     if (!isOpen) {
       // Reset form on close
       setName('');
@@ -104,7 +105,7 @@ export function AddAgencyModal({ isOpen, onClose, onSuccess }: AddAgencyModalPro
 
     // Initialisation d'un mot de passe par défaut à l'ouverture
     setPassword(generateTemporaryPassword(14));
-  }, [isOpen]);
+  });
 
   const handleNameChange = (val: string) => {
     setName(val);

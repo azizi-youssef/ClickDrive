@@ -1,5 +1,6 @@
 'use client';
 
+import { useResetOnChange } from '@/lib/hooks/useResetOnChange';
 import React, { Suspense, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { brandLogo } from '@/lib/brand/logo';
@@ -658,7 +659,7 @@ function PortalLoginForm() {
   const locked = lockLeft > 0;
 
   // Changement de portail ou de mode (connexion / inscription) : on repart d'un formulaire propre.
-  useEffect(() => {
+  useResetOnChange([portal, isRegistration], () => {
     setError(null);
     setNotice(null);
     setFieldErrors({});
@@ -666,14 +667,14 @@ function PortalLoginForm() {
     setPasswordConfirmation('');
     setShowPassword(false);
     setCapsLock(false);
-  }, [portal, isRegistration]);
+  });
 
-  useEffect(() => {
+  useResetOnChange([searchParams, s], () => {
     const code = searchParams?.get('error');
     if (code && s.urlErrors[code]) {
       setError(s.urlErrors[code]);
     }
-  }, [searchParams, s]);
+  });
 
   useEffect(() => {
     if (lockUntil === null) return;

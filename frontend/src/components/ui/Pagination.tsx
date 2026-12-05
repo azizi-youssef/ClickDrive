@@ -81,7 +81,7 @@ function NavButton({ onClick, disabled, ariaLabel, children }: NavButtonProps) {
       disabled={disabled}
       aria-label={ariaLabel}
       className={cn(
-        'inline-flex h-9 w-9 items-center justify-center rounded-xl',
+        'inline-flex h-11 w-11 items-center justify-center rounded-xl sm:h-9 sm:w-9',
         'border border-slate-200 bg-white text-ink',
         'transition-colors duration-fast motion-reduce:transition-none',
         'hover:border-slate-300 hover:bg-canvas',
@@ -110,7 +110,7 @@ function PageButton({ page, isActive, onClick, pageLabel }: PageButtonProps) {
       aria-current={isActive ? 'page' : undefined}
       aria-label={pageLabel}
       className={cn(
-        'inline-flex h-9 min-w-9 items-center justify-center rounded-xl px-1',
+        'inline-flex h-11 min-w-11 items-center justify-center rounded-xl px-1.5 sm:h-9 sm:min-w-9 sm:px-1',
         'text-sm font-semibold',
         'transition-colors duration-fast motion-reduce:transition-none',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-1',
@@ -129,7 +129,7 @@ function Ellipsis() {
   return (
     <span
       aria-hidden="true"
-      className="inline-flex h-9 w-9 items-center justify-center select-none text-sm font-semibold text-slate-400"
+      className="inline-flex h-11 w-11 items-center justify-center select-none text-sm font-semibold text-slate-400 sm:h-9 sm:w-9"
     >
       …
     </span>

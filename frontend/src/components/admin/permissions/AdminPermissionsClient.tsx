@@ -108,7 +108,7 @@ export function AdminPermissionsClient() {
   }, []);
 
   useEffect(() => {
-    void loadData(true);
+    queueMicrotask(() => void loadData(true));
   }, [loadData]);
 
   // Rafraîchissement automatique

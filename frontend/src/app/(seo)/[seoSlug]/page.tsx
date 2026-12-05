@@ -1,4 +1,5 @@
 import React from 'react';
+import Image from 'next/image';
 import Link from '@/components/i18n/LocalizedLink';
 import { notFound } from 'next/navigation';
 import { Metadata } from 'next';
@@ -13,13 +14,10 @@ import { getTranslations, localizedAlternates } from '@/lib/i18n/server';
 import { localizeHref } from '@/lib/i18n/routing';
 import { formatMoney, interpolate, plural } from '@/lib/i18n/format';
 import {
-  ShieldCheck,
-  CheckCircle2,
-  Sparkles,
   HelpCircle,
   ChevronRight,
+  ChevronDown,
   ArrowRight,
-  Clock,
 } from 'lucide-react';
 import { absoluteUrl } from '@/config/site';
 
@@ -113,6 +111,16 @@ export default async function SeoLandingPage({ params }: PageProps) {
         { name: pageData.zoneName, path: pageHref },
       ]),
       {
+        '@type': 'ItemList',
+        '@id': `${absoluteUrl(pageHref)}#vehicles`,
+        itemListElement: vehicles.slice(0, 12).map((car, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          url: absoluteUrl(localizeHref(`/cars/${encodeURIComponent(car.slug)}`, locale)),
+          name: `${car.brand} ${car.model} ${car.year}`,
+        })),
+      },
+      {
         '@type': 'FAQPage',
         '@id': `${absoluteUrl(pageHref)}#faq`,
         inLanguage: locale,
@@ -151,16 +159,32 @@ export default async function SeoLandingPage({ params }: PageProps) {
         </div>
 
         {/* Hero Section */}
-        <section className="bg-gradient-to-b from-ink via-slate-900 to-ink text-white hero-pt pb-10 sm:pb-12 lg:pb-16 relative overflow-hidden">
-          <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none" />
+        <section className="relative isolate overflow-hidden bg-gradient-to-b from-ink via-slate-900 to-ink text-white py-8 sm:py-10 lg:py-12">
+          {pageData.heroImage ? (
+            <>
+              <Image
+                src={pageData.heroImage}
+                alt={pageData.zoneName}
+                fill
+                priority
+                sizes="100vw"
+                className="-z-20 object-cover object-center"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 -z-10 bg-linear-to-r from-[#05080D]/90 via-[#05080D]/75 to-[#05080D]/50 rtl:bg-linear-to-l"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 -z-10 bg-linear-to-t from-[#05080D]/80 via-transparent to-[#05080D]/30"
+              />
+            </>
+          ) : (
+            <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none" />
+          )}
 
           <div className="page-container relative z-10">
             <div className="max-w-3xl">
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold mb-4">
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>{catalogFacts ?? copy.factsFallback}</span>
-              </div>
-
               <h1 className="text-display">
                 {pageData.h1}
               </h1>
@@ -169,21 +193,13 @@ export default async function SeoLandingPage({ params }: PageProps) {
                 {pageData.introText}
               </p>
 
-              {/* Badges USP */}
-              <div className="mt-6 flex flex-wrap gap-4 text-xs sm:text-sm text-slate-200">
-                <div className="flex items-center gap-1.5 bg-white/10 backdrop-blur-md px-3 py-1.5 rounded-lg border border-white/10">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                  <span>{copy.badgeFree}</span>
-                </div>
-                <div className="flex items-center gap-1.5 bg-white/10 backdrop-blur-md px-3 py-1.5 rounded-lg border border-white/10">
-                  <ShieldCheck className="w-4 h-4 text-blue-400" />
-                  <span>{copy.badgeVerified}</span>
-                </div>
-                <div className="flex items-center gap-1.5 bg-white/10 backdrop-blur-md px-3 py-1.5 rounded-lg border border-white/10">
-                  <Clock className="w-4 h-4 text-amber-400" />
-                  <span>{copy.badgePayment}</span>
-                </div>
-              </div>
+              <Link
+                href="/search"
+                className="mt-8 inline-flex h-12 items-center gap-2 rounded-xl bg-brand px-6 text-sm font-bold text-white shadow-lg transition-colors hover:bg-brand/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              >
+                {copy.ctaRequest}
+                <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
+              </Link>
             </div>
           </div>
         </section>
@@ -225,7 +241,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
             </div>
             <Link
               href="/search"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-accent-text hover:underline self-start sm:self-auto"
+              className="inline-flex min-h-11 items-center gap-2 self-start text-sm font-semibold text-accent-text hover:underline sm:min-h-0 sm:self-auto"
             >
               {copy.seeAll}
               <ArrowRight className="w-4 h-4 rtl:rotate-180" />
@@ -277,17 +293,17 @@ export default async function SeoLandingPage({ params }: PageProps) {
 
           <div className="space-y-4">
             {pageData.faqs.map((faq, idx) => (
-              <div
+              <details
                 key={idx}
-                className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm hover:border-blue-200 transition"
+                open={idx === 0}
+                className="group bg-white rounded-xl border border-slate-200 shadow-sm transition hover:border-slate-300"
               >
-                <h3 className="text-base font-bold text-slate-900 mb-2">
-                  {faq.question}
-                </h3>
-                <p className="text-sm text-slate-600 leading-relaxed">
-                  {faq.answer}
-                </p>
-              </div>
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-xl p-5 outline-none focus-visible:ring-2 focus-visible:ring-brand [&::-webkit-details-marker]:hidden">
+                  <h3 className="text-base font-bold text-slate-900">{faq.question}</h3>
+                  <ChevronDown className="h-5 w-5 shrink-0 text-slate-500 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+                </summary>
+                <p className="px-5 pb-5 text-sm text-slate-600 leading-relaxed">{faq.answer}</p>
+              </details>
             ))}
           </div>
         </section>
@@ -295,9 +311,9 @@ export default async function SeoLandingPage({ params }: PageProps) {
         {/* Other Local Destinations Cross-links */}
         <section className="bg-slate-100 section-y border-t border-slate-200">
           <div className="page-container">
-            <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-4">
+            <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-4">
               {copy.otherPages}
-            </h3>
+            </p>
             <div className="flex flex-wrap gap-2 text-xs">
               {ALL_SEO_SLUGS.filter((s) => s !== pageData.slug).map((slug) => {
                 const item = getLandingPage(slug, locale);

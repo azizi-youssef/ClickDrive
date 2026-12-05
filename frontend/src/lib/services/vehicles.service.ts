@@ -56,25 +56,27 @@ async function optionalServiceRoleClient() {
   }
 }
 
+const featureName = (feature: unknown): unknown => (typeof feature === 'string' ? feature : (feature as { name?: unknown } | null)?.name);
+
 /** Normalise les résultats Supabase vers le type Vehicle attendu */
-function normalizeVehicle(row: any): Vehicle {
+function normalizeVehicle(row: Record<string, unknown>): Vehicle {
   const rawImages = Array.isArray(row.images) ? row.images : [];
   const images = rawImages
-    .map((img: any) => (typeof img === 'string' ? img : img?.url))
-    .filter((url: any): url is string => typeof url === 'string' && url.length > 0);
+    .map((img: unknown) => (typeof img === 'string' ? img : (img as { url?: unknown } | null)?.url))
+    .filter((url: unknown): url is string => typeof url === 'string' && url.length > 0);
 
   const rawFeatures =
     Array.isArray(row.vehicle_features) && row.vehicle_features.length > 0
-      ? row.vehicle_features.map((f: any) => (typeof f === 'string' ? f : f?.name))
+      ? row.vehicle_features.map(featureName)
       : Array.isArray(row.features) && row.features.length > 0
-      ? row.features.map((f: any) => (typeof f === 'string' ? f : f?.name))
+      ? row.features.map(featureName)
       : [];
 
   return {
     ...row,
     images,
     features: rawFeatures.filter(Boolean),
-  };
+  } as unknown as Vehicle;
 }
 
 export class VehiclesService {

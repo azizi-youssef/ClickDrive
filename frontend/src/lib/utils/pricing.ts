@@ -157,23 +157,37 @@ export type AppliedRate = 'daily' | 'weekly' | 'monthly' | 'duration';
  * ramenés à la journée. Un tarif plus cher que le prix par jour est ignoré (jamais au détriment du client).
  * La remise longue durée de l'agence ne se cumule pas : elle n'est retenue que si elle donne un meilleur prix.
  */
+function resolveRate(
+  rates: VehicleRates,
+  days: number
+): { rate: number; exactRate: number; applied: AppliedRate; discount?: DurationDiscount } {
+  const daily = Math.max(0, Number(rates.daily_price) || 0);
+  const weekly = Number(rates.weekly_price) > 0 ? Number(rates.weekly_price) / 7 : null;
+  const monthly = Number(rates.monthly_price) > 0 ? Number(rates.monthly_price) / 30 : null;
+  let base: { rate: number; exactRate: number; applied: AppliedRate } = { rate: daily, exactRate: daily, applied: 'daily' };
+  if (days >= 30 && monthly !== null && monthly < daily) {
+    base = { rate: Math.round(monthly * 100) / 100, exactRate: monthly, applied: 'monthly' };
+  } else if (days >= 7 && weekly !== null && weekly < daily) {
+    base = { rate: Math.round(weekly * 100) / 100, exactRate: weekly, applied: 'weekly' };
+  }
+
+  const tier = applicableDurationDiscount(durationDiscountsFor(rates.agency, rates), days);
+  if (tier) {
+    const exactDiscounted = (daily * (100 - tier.percent)) / 100;
+    const discounted = Math.round(exactDiscounted * 100) / 100;
+    if (discounted < base.rate) {
+      return { rate: discounted, exactRate: exactDiscounted, applied: 'duration', discount: tier };
+    }
+  }
+  return base;
+}
+
 export function effectiveDailyRate(
   rates: VehicleRates,
   days: number
 ): { rate: number; applied: AppliedRate; discount?: DurationDiscount } {
-  const daily = Math.max(0, Number(rates.daily_price) || 0);
-  const weekly = Number(rates.weekly_price) > 0 ? Number(rates.weekly_price) / 7 : null;
-  const monthly = Number(rates.monthly_price) > 0 ? Number(rates.monthly_price) / 30 : null;
-  let base: { rate: number; applied: AppliedRate } = { rate: daily, applied: 'daily' };
-  if (days >= 30 && monthly !== null && monthly < daily) base = { rate: Math.round(monthly * 100) / 100, applied: 'monthly' };
-  else if (days >= 7 && weekly !== null && weekly < daily) base = { rate: Math.round(weekly * 100) / 100, applied: 'weekly' };
-
-  const tier = applicableDurationDiscount(durationDiscountsFor(rates.agency, rates), days);
-  if (tier) {
-    const discounted = Math.round(daily * (100 - tier.percent)) / 100;
-    if (discounted < base.rate) return { rate: discounted, applied: 'duration', discount: tier };
-  }
-  return base;
+  const { rate, applied, discount } = resolveRate(rates, days);
+  return discount ? { rate, applied, discount } : { rate, applied };
 }
 
 /**
@@ -185,10 +199,15 @@ export function calculateRentalPrice(
   number_of_days: number
 ): BookingPriceCalculation & { applied_rate: AppliedRate; duration_discount: DurationDiscount | null; full_price: number } {
   const days = Math.max(1, Math.round(Number(number_of_days) || 1));
-  const { rate, applied, discount } = effectiveDailyRate(rates, days);
+  const { rate, exactRate, applied, discount } = resolveRate(rates, days);
   const full_price = Math.round(Math.max(0, Number(rates.daily_price) || 0) * days);
+  // Calcul du sous-total sur le taux exact non arrondi au centime pour éviter toute dérive sur les longues durées
+  const subtotal = Math.round(exactRate * days);
   return {
-    ...calculateBookingPrice(rate, days),
+    daily_price: rate,
+    number_of_days: days,
+    subtotal,
+    total: subtotal,
     applied_rate: applied,
     duration_discount: discount ?? null,
     full_price,

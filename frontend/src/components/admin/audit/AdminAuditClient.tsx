@@ -107,7 +107,7 @@ export function AdminAuditClient() {
   }, []);
 
   useEffect(() => {
-    void load('initial');
+    queueMicrotask(() => void load('initial'));
     return () => abortRef.current?.abort();
   }, [load]);
 
@@ -138,10 +138,6 @@ export function AdminAuditClient() {
     [filteredLogs, page]
   );
 
-  useEffect(() => {
-    setPage(0);
-  }, [search, entityType, actionFilter]);
-
   const getActionBadgeVariant = (action: string) => {
     const act = action.toUpperCase();
     if (act.includes('DELETE') || act.includes('REVOKE') || act.includes('REJECT')) return 'error';
@@ -158,19 +154,19 @@ export function AdminAuditClient() {
           <SearchInput
             placeholder="Rechercher par action, entité, ID ou acteur..."
             value={search}
-            onChange={setSearch}
+            onChange={(value) => { setSearch(value); setPage(0); }}
             className="w-72"
           />
           <SelectFilter
             value={entityType}
-            onChange={setEntityType}
+            onChange={(value) => { setEntityType(value); setPage(0); }}
             options={ENTITY_OPTIONS}
             label="Filtrer par type d’élément"
             className="w-44"
           />
           <SelectFilter
             value={actionFilter}
-            onChange={setActionFilter}
+            onChange={(value) => { setActionFilter(value); setPage(0); }}
             options={ACTION_OPTIONS}
             label="Filtrer par action"
             className="w-48"

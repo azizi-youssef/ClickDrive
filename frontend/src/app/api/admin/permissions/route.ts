@@ -36,7 +36,7 @@ export async function GET() {
       .select('user_id, role, agency:agencies(id, name, slug)');
 
     const memberAgencyMap = new Map<string, { id: string; name: string; slug: string }>();
-    (agencyMembers || []).forEach((am: any) => {
+    ((agencyMembers ?? []) as unknown as Array<{ user_id: string | null; agency: { id: string; name: string; slug: string } | null }>).forEach((am) => {
       if (am.user_id && am.agency) {
         memberAgencyMap.set(am.user_id, am.agency);
       }

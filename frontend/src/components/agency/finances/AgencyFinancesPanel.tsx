@@ -106,7 +106,7 @@ export function AgencyFinancesPanel({ agencyId }: { agencyId: string }) {
   }, [agencyId]);
 
   useEffect(() => {
-    void loadFinances();
+    queueMicrotask(() => void loadFinances());
   }, [loadFinances]);
 
   const { exporting, exportError, exportXlsx } = useXlsxExport();

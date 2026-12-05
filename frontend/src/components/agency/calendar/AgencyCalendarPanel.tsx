@@ -34,7 +34,7 @@ export type CalendarEvent = {
   endDate: string;
   pickupTime?: string;
   dropoffTime?: string;
-  details?: Record<string, any>;
+  details?: { customerName?: string | null; customerPhone?: string | null; reference?: string | null; reason?: string | null; cost?: number | string | null };
 };
 
 export type CalendarVehicle = {
@@ -179,7 +179,7 @@ export function AgencyCalendarPanel({
   }, [agencyId, startStr, endStr, selectedVehicle]);
 
   useEffect(() => {
-    void loadCalendar();
+    queueMicrotask(() => void loadCalendar());
   }, [loadCalendar]);
 
   const prevPeriod = () => {

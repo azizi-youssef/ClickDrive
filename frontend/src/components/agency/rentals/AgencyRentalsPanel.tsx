@@ -50,6 +50,8 @@ export type RentalItem = {
   isOverdueReturn: boolean;
 };
 
+type FuelLevel = 'EMPTY' | '1/4' | '1/2' | '3/4' | 'FULL';
+
 export function AgencyRentalsPanel({
   agencyId,
   canManage,
@@ -71,7 +73,7 @@ export function AgencyRentalsPanel({
 
   const [handoverForm, setHandoverForm] = useState({
     mileage: 0,
-    fuelLevel: 'FULL' as 'EMPTY' | '1/4' | '1/2' | '3/4' | 'FULL',
+    fuelLevel: 'FULL' as FuelLevel,
     cleanliness: 'CLEAN' as 'CLEAN' | 'NORMAL' | 'DIRTY',
     checklist: {
       spareTire: true,
@@ -107,7 +109,7 @@ export function AgencyRentalsPanel({
   }, [agencyId, tab]);
 
   useEffect(() => {
-    void loadRentals();
+    queueMicrotask(() => void loadRentals());
   }, [loadRentals]);
 
   const openHandover = (rental: RentalItem, type: 'PICKUP' | 'RETURN') => {
@@ -458,7 +460,7 @@ export function AgencyRentalsPanel({
                     onChange={(e) =>
                       setHandoverForm({
                         ...handoverForm,
-                        fuelLevel: e.target.value as any,
+                        fuelLevel: e.target.value as FuelLevel,
                       })
                     }
                     className="w-full rounded-xl border border-slate-300 p-2.5 text-sm"

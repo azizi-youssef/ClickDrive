@@ -147,14 +147,9 @@ export function AdminAgenciesClient({ initialStatus = 'ALL' }: { initialStatus?:
   );
 
   useEffect(() => {
-    void load('initial');
+    queueMicrotask(() => void load('initial'));
     return () => abortRef.current?.abort();
   }, [load]);
-
-  // Reset pagination on filter change
-  useEffect(() => {
-    setPage(0);
-  }, [search, statusFilter, cityFilter]);
 
   const handleToggleStatus = async (agency: AdminAgency, confirmed = false) => {
     const isActivating = agency.status !== 'ACTIVE';
@@ -280,7 +275,7 @@ export function AdminAgenciesClient({ initialStatus = 'ALL' }: { initialStatus?:
         <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:p-5 border-b border-slate-100 bg-white">
           <SearchInput
             value={search}
-            onChange={setSearch}
+            onChange={(value) => { setSearch(value); setPage(0); }}
             placeholder="Rechercher par nom, email, ville, téléphone..."
             className="flex-1"
           />
@@ -288,14 +283,14 @@ export function AdminAgenciesClient({ initialStatus = 'ALL' }: { initialStatus?:
           <div className="flex flex-wrap items-center gap-2">
             <SelectFilter
               value={statusFilter}
-              onChange={setStatusFilter}
+              onChange={(value) => { setStatusFilter(value); setPage(0); }}
               options={STATUS_OPTIONS}
               label="Filtrer par statut"
               className="w-full sm:w-44"
             />
             <SelectFilter
               value={cityFilter}
-              onChange={setCityFilter}
+              onChange={(value) => { setCityFilter(value); setPage(0); }}
               options={CITY_OPTIONS}
               label="Filtrer par ville"
               className="w-full sm:w-48"

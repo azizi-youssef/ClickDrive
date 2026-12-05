@@ -46,7 +46,7 @@ import AgencyAccessPanel from '@/components/agency/AgencyAccessPanel';
 import { FleetCapacityCard } from '@/components/agency/subscription/FleetCapacityCard';
 import { AgencySubscriptionPanel } from '@/components/agency/subscription/AgencySubscriptionPanel';
 import type { AgencySubscription } from '@/types';
-import type { UserRole } from '@clickdrive/shared/roles';
+import type { AgencyMemberRole, UserRole } from '@clickdrive/shared/roles';
 import { AGENCY_SECTIONS } from '@/components/agency/shell/Sidebar';
 import { sectionFromUrl, statusFromUrl, workspaceUrl } from '@/lib/agency/workspace-url';
 import { TO_PROCESS_FILTER } from '@/lib/bookings/agency-queue';
@@ -61,6 +61,9 @@ export type AgencyIdentity = {
 };
 
 export type AgencyProfile = {
+  /** Compte connecté et ses rôles par agence (section « Accès ») */
+  id: string;
+  agencyMemberships: { agencyId: string; role: AgencyMemberRole }[];
   role: string;
   email: string;
   displayName: string;
@@ -212,7 +215,7 @@ export function AgencyWorkspace({
   }, [agency.id]);
 
   useEffect(() => {
-    void loadSubscription();
+    queueMicrotask(() => void loadSubscription());
   }, [loadSubscription]);
 
   useEffect(() => {
@@ -343,12 +346,12 @@ export function AgencyWorkspace({
 
   // Les effets ne dependent que des criteres : evite les requetes en boucle.
   useEffect(() => {
-    void loadOverview(resolveRange(rangePreset));
+    queueMicrotask(() => void loadOverview(resolveRange(rangePreset)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rangePreset]);
 
   useEffect(() => {
-    void loadBookings(query, bookingsPage);
+    queueMicrotask(() => void loadBookings(query, bookingsPage));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, bookingsPage]);
 
@@ -543,11 +546,11 @@ export function AgencyWorkspace({
 
   useEffect(() => {
     if (!selected) {
-      setAlternatives([]);
+      queueMicrotask(() => setAlternatives([]));
       return;
     }
     if (!canPerformAgencyBookingAction(selected.status, 'propose_alternative')) return;
-    void loadAlternatives(selected);
+    queueMicrotask(() => void loadAlternatives(selected));
   }, [selected, loadAlternatives]);
 
   /**
@@ -916,7 +919,7 @@ export function AgencyWorkspace({
             <AgencyAccessPanel
               agencyId={agency.id}
               agencyName={agency.name}
-              profile={profile as any}
+              profile={profile}
             />
           )}
 

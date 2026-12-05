@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAgencyPermissionApi } from '@/lib/auth/access-api';
 import { createAdminClient } from '@/lib/supabase/server';
+import { primaryImageUrl, type VehicleImageRow } from '@/lib/api/vehicle-media';
 import { moroccoCalendarWindow, moroccoToday } from '@/lib/date/morocco';
 import { isBlockingBookingStatus } from '@clickdrive/shared/booking-status';
 
@@ -123,9 +124,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
     }),
   ];
 
-  const normalizedVehicles = (vehicles ?? []).map((v: any) => {
-    const rawImages = (v.images ?? []) as any[];
-    rawImages.sort((a, b) => (b.is_primary ? 1 : 0) - (a.is_primary ? 1 : 0));
+  const normalizedVehicles = (vehicles ?? []).map((v) => {
     return {
       id: v.id,
       brand: v.brand,
@@ -135,7 +134,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
       category: v.category,
       status: v.status,
       dailyPrice: v.daily_price,
-      primaryImage: rawImages[0]?.url || null,
+      primaryImage: primaryImageUrl(v.images as VehicleImageRow[] | null),
     };
   });
 

@@ -1,3 +1,4 @@
+import { moroccoToday } from '@/lib/date/morocco';
 import { createAdminClient, createClient, createPublicClient } from '@/lib/supabase/server';
 import { requireServiceRoleClient } from '@/lib/supabase/privileged';
 import { selectAll } from '@/lib/supabase/select-all';
@@ -130,6 +131,18 @@ type SubscriptionRow = {
   plan: Record<string, unknown> | null;
 };
 
+/** Équipements d'un forfait : tableau JSON, ou texte JSON (colonne non typée) */
+function planFeatures(value: unknown): string[] {
+  if (Array.isArray(value)) return value as string[];
+  if (typeof value !== 'string') return [];
+  try {
+    const parsed: unknown = JSON.parse(value || '[]');
+    return Array.isArray(parsed) ? (parsed as string[]) : [];
+  } catch {
+    return [];
+  }
+}
+
 function toSubscriptionPlan(raw: Record<string, unknown>): SubscriptionPlan {
   return {
     id: String(raw.id),
@@ -139,7 +152,7 @@ function toSubscriptionPlan(raw: Record<string, unknown>): SubscriptionPlan {
     max_vehicles: asLimit(raw.max_vehicles),
     price_monthly: Number(raw.price_monthly || 0),
     currency: String(raw.currency || 'MAD'),
-    features: Array.isArray(raw.features) ? (raw.features as string[]) : [],
+    features: planFeatures(raw.features),
     badge: (raw.badge as string | undefined) || undefined,
     is_popular: Boolean(raw.is_popular),
     is_active: Boolean(raw.is_active),
@@ -266,20 +279,7 @@ class SubscriptionService {
           .order('sort_order', { ascending: true });
 
         if (!error && data && data.length > 0) {
-          return data.map((d: any) => ({
-            id: d.id,
-            name: d.name,
-            slug: d.slug,
-            min_vehicles: Number(d.min_vehicles || 1),
-            max_vehicles: d.max_vehicles !== null && d.max_vehicles !== undefined ? Number(d.max_vehicles) : null,
-            price_monthly: Number(d.price_monthly || 0),
-            currency: d.currency || 'MAD',
-            features: Array.isArray(d.features) ? d.features : JSON.parse(d.features || '[]'),
-            badge: d.badge || undefined,
-            is_popular: Boolean(d.is_popular),
-            is_active: Boolean(d.is_active),
-            sort_order: Number(d.sort_order || 0),
-          }));
+          return data.map((row) => toSubscriptionPlan(row as Record<string, unknown>));
         }
       }
     } catch (error) {
@@ -322,7 +322,7 @@ class SubscriptionService {
       ? asLimit(row?.custom_vehicle_limit) ?? plan.max_vehicles
       : this.findPlanForCount(vehicleCount, plans).max_vehicles;
 
-    const today = new Date().toISOString().slice(0, 10);
+    const today = moroccoToday();
     const end = new Date();
     end.setMonth(end.getMonth() + 1);
     const billingEnd = row?.billing_cycle_end || end.toISOString().slice(0, 10);

@@ -154,4 +154,12 @@ describe('Remises longue durée : voitures et motos séparées', () => {
       total: 1500,
     });
   });
+
+  it('pas de dérive d’arrondi intermédiaire sur les longues durées', () => {
+    // 6401 / 30 = 213.3666... ; arrondi au centime (213.37 * 300 = 64011) vs taux exact (64010)
+    expect(calculateRentalPrice({ daily_price: 300, monthly_price: 6401 }, 300)).toMatchObject({
+      applied_rate: 'monthly',
+      total: 64010,
+    });
+  });
 });

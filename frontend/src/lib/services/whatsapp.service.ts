@@ -86,7 +86,7 @@ export interface InboundStatusEvent {
   status: 'sent' | 'delivered' | 'read' | 'failed';
   recipientId: string;
   timestamp: string;
-  errors?: any[];
+  errors?: Array<{ code?: number | string; title?: string; message?: string }>;
 }
 
 /**
@@ -952,8 +952,8 @@ export class WhatsAppService {
     }
   }
 
-  private formatMetaApiError(data: any): string {
-    const err = data?.error;
+  private formatMetaApiError(data: unknown): string {
+    const err = (data as { error?: { code?: number | string; message?: string; fbtrace_id?: string } } | null)?.error;
     if (!err) return 'Erreur inconnue de l\'API WhatsApp Meta';
 
     const code = err.code ? `[Code ${err.code}] ` : '';

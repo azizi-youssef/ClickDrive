@@ -76,7 +76,7 @@ export function AdminBookingsClient() {
     }
   }, []);
 
-  useEffect(() => { void load('initial'); return () => abortRef.current?.abort(); }, [load]);
+  useEffect(() => { queueMicrotask(() => void load('initial')); return () => abortRef.current?.abort(); }, [load]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -97,7 +97,6 @@ export function AdminBookingsClient() {
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paginated = useMemo(() => filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE), [filtered, page]);
 
-  useEffect(() => setPage(0), [search, statusFilter, typeFilter]);
 
   // Totals for filtered view
   const totalVolume = useMemo(() => filtered.reduce((s, b) => s + (b.total_price ?? 0), 0), [filtered]);
@@ -140,15 +139,15 @@ export function AdminBookingsClient() {
         <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:p-5 border-b border-slate-100">
           <SearchInput
             value={search}
-            onChange={setSearch}
+            onChange={(value) => { setSearch(value); setPage(0); }}
             placeholder="Dossier, client, agence, véhicule…"
             className="flex-1"
           />
           <div className="flex items-center gap-2">
-            <SelectFilter value={typeFilter} onChange={setTypeFilter} options={TYPE_OPTIONS} label="Filtrer par type de véhicule" />
+            <SelectFilter value={typeFilter} onChange={(value) => { setTypeFilter(value); setPage(0); }} options={TYPE_OPTIONS} label="Filtrer par type de véhicule" />
             <SelectFilter
               value={statusFilter}
-              onChange={setStatusFilter}
+              onChange={(value) => { setStatusFilter(value); setPage(0); }}
               options={STATUS_OPTIONS}
               label="Filtrer par statut"
             />

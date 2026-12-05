@@ -132,7 +132,7 @@ export function AdminNotificationsClient() {
   }, []);
 
   useEffect(() => {
-    void loadData(true);
+    queueMicrotask(() => void loadData(true));
   }, [loadData]);
 
   // Rafraîchissement automatique en direct

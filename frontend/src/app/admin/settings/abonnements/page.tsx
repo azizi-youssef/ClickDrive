@@ -29,7 +29,7 @@ export default function SubscriptionSettingsPage() {
   }, []);
 
   useEffect(() => {
-    void fetchPlans();
+    queueMicrotask(() => void fetchPlans());
   }, [fetchPlans]);
 
   // Trouver le palier correspondant à la simulation

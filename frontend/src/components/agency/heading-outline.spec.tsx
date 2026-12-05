@@ -90,7 +90,7 @@ async function outline(search: string, scopeSelector: string): Promise<Heading[]
   render(
     <AgencyWorkspace
       agency={{ id: 'demo', name: 'Atlas Rent Nador', verified: true, logoUrl: null }}
-      profile={{ role: 'AGENCY_OWNER', email: 'g@example.invalid', displayName: 'Youssef', avatarUrl: null }}
+      profile={{ id: 'u-1', agencyMemberships: [], role: 'AGENCY_OWNER', email: 'g@example.invalid', displayName: 'Youssef', avatarUrl: null }}
     />
   );
   await waitFor(() => expect(screen.getAllByRole('heading').length).toBeGreaterThan(0));

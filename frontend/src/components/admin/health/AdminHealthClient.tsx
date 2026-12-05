@@ -41,7 +41,7 @@ export function AdminHealthClient() {
     }
   }, []);
 
-  useEffect(() => { void load('initial'); }, [load]);
+  useEffect(() => { queueMicrotask(() => void load('initial')); }, [load]);
 
   const allOk = health && Object.values(health.checks).every((v) => v !== 'error');
 

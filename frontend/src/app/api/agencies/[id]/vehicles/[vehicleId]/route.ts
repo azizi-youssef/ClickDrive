@@ -1,3 +1,4 @@
+import { sortVehicleImages, type VehicleFeatureRow, type VehicleImageRow } from '@/lib/api/vehicle-media';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAgencyPermissionApi } from '@/lib/auth/access-api';
 import { createAdminClient } from '@/lib/supabase/server';
@@ -38,12 +39,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
   }
 
   // Trier les images
-  const rawImages = (vehicle.images ?? []) as any[];
-  rawImages.sort((a, b) => {
-    if (a.is_primary && !b.is_primary) return -1;
-    if (!a.is_primary && b.is_primary) return 1;
-    return (a.display_order ?? 0) - (b.display_order ?? 0);
-  });
+  const rawImages = sortVehicleImages(vehicle.images as VehicleImageRow[] | null);
 
   // Récupérer les réservations récentes/à venir
   const { data: bookings } = await supabase
@@ -59,7 +55,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
     data: {
       ...vehicle,
       images: rawImages.map((img) => img.url),
-      features: ((vehicle.features ?? []) as any[]).map((f) => f.name),
+      features: ((vehicle.features ?? []) as VehicleFeatureRow[]).map((f) => f.name),
       upcoming_bookings: bookings ?? [],
     },
   });
@@ -119,7 +115,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
   const provided = new Set(body && typeof body === 'object' ? Object.keys(body as Record<string, unknown>) : []);
   const input: VehicleUpdateInput = onlyProvidedFields(parsed.data, body);
 
-  const updateData: Record<string, any> = {
+  const updateData: Record<string, unknown> = {
     updated_at: new Date().toISOString(),
   };
 

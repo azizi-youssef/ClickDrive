@@ -1,11 +1,25 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from '@/components/i18n/LocalizedLink';
 import { Cookie } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n/LanguageContext';
 
 const STORAGE_KEY = 'clickdrive_cookie_consent';
+
+/** Le bandeau a-t-il déjà été fermé (lu dans le stockage du navigateur) ? Absent du serveur : masqué jusqu'à l'hydratation. */
+function subscribeToStorage(onChange: () => void) {
+  window.addEventListener('storage', onChange);
+  return () => window.removeEventListener('storage', onChange);
+}
+function readStoredDismissal(): boolean {
+  try {
+    return Boolean(localStorage.getItem(STORAGE_KEY));
+  } catch {
+    return false; // stockage indisponible : le bandeau reste affiché
+  }
+}
+const serverDismissal = () => true;
 
 /**
  * Bandeau d'information cookies, ancré en bas de l'écran (une ligne sur PC, deux blocs serrés sur mobile).
@@ -16,19 +30,10 @@ const STORAGE_KEY = 'clickdrive_cookie_consent';
  */
 export function CookieBanner() {
   const { t, isRTL } = useTranslation();
+  const storedDismissal = useSyncExternalStore(subscribeToStorage, readStoredDismissal, serverDismissal);
   const [dismissed, setDismissed] = useState(false);
-  const [mounted, setMounted] = useState(false);
   const bannerRef = useRef<HTMLElement>(null);
-  const visible = mounted && !dismissed;
-
-  useEffect(() => {
-    setMounted(true);
-    try {
-      if (localStorage.getItem(STORAGE_KEY)) setDismissed(true);
-    } catch {
-      /* stockage indisponible : le bandeau reste affiché */
-    }
-  }, []);
+  const visible = !storedDismissal && !dismissed;
 
   // Hauteur publiée dans --cd-cookie-banner (retirée une fois le bandeau fermé) : les barres d'action
   // fixées en bas de l'écran (enregistrement des paramètres…) et la fin de page se placent au-dessus.

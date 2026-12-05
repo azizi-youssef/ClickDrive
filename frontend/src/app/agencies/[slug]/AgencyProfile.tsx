@@ -92,7 +92,7 @@ export function AgencyProfile({
 
   // Flotte non préchargée par le serveur (erreur passagère) : chargement côté navigateur
   useEffect(() => {
-    if (initialVehicles === null) void loadVehicles();
+    if (initialVehicles === null) queueMicrotask(() => void loadVehicles());
   }, [initialVehicles, loadVehicles]);
 
   // Page publique : sondage espacé, sans WebSocket (flotte servie depuis un cache partagé)

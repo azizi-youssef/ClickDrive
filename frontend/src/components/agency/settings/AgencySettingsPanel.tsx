@@ -402,7 +402,7 @@ export function AgencySettingsPanel({ agencyId, canManage }: { agencyId: string;
   }, [agencyId]);
 
   useEffect(() => {
-    void load();
+    queueMicrotask(() => void load());
   }, [load]);
 
   const changedKeys = useMemo(

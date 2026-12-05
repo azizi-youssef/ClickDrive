@@ -145,7 +145,7 @@ function TrendBadge({ current, previous, label, invert }: { current: number; pre
 }
 
 /* ── Status badge ──────────────────────────────────────────────────── */
-type StatusVariant = 'success' | 'warning' | 'error' | 'info' | 'neutral';
+export type StatusVariant = 'success' | 'warning' | 'error' | 'info' | 'neutral';
 
 const STATUS_STYLES: Record<StatusVariant, string> = {
   success: 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200',

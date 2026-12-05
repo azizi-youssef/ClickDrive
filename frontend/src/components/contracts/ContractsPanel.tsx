@@ -72,7 +72,7 @@ export function ContractsPanel({ agencyId, permissions }: { agencyId: string; pe
   }, [base]);
 
   useEffect(() => {
-    void load();
+    queueMicrotask(() => void load());
   }, [load]);
 
   async function act(template: Template, body: Record<string, unknown>, success: string) {

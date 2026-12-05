@@ -53,6 +53,16 @@ export const es: Record<string, LandingText> = {
         answer:
           'Indicas tu número de vuelo y tu hora de llegada en la solicitud. Tras la confirmación, la agencia acuerda contigo el punto de encuentro; el contrato y la revisión del vehículo se hacen al entregar las llaves.',
       },
+      {
+        question: '¿Qué pasa si mi vuelo se retrasa?',
+        answer:
+          'Indique su número de vuelo en la solicitud para que la agencia conozca su hora de llegada. Si cambia, avise a la agencia por WhatsApp para que ajuste la cita.',
+      },
+      {
+        question: '¿Cuándo pago y qué fianza debo prever?',
+        answer:
+          'Enviar la solicitud es gratuito y sin compromiso. El precio por día y la fianza fijados por la agencia figuran en cada ficha de vehículo; usted paga directamente a la agencia al recoger las llaves.',
+      },
       DELIVERY,
       DOCUMENTS,
     ],

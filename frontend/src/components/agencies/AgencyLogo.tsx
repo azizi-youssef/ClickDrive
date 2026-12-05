@@ -14,6 +14,7 @@ export function AgencyLogo({
   size = 96,
   style,
   onLoad,
+  decorative = false,
 }: {
   slug: string;
   name: string;
@@ -31,6 +32,8 @@ export function AgencyLogo({
    * redimensionné et en AVIF/WebP par l'optimiseur Next, au lieu d'être téléchargé tel quel.
    */
   size?: number;
+  /** Le nom de l'agence est déjà écrit à côté : le logo n'est alors que décoratif (alt vide, pas de répétition pour les lecteurs d'écran) */
+  decorative?: boolean;
 }) {
   const storedLogo = logoUrl?.trim() || '';
   const bundledLogo = AGENCY_LOGO_ASSETS[slug]?.publicPath;
@@ -49,7 +52,7 @@ export function AgencyLogo({
   if (!src) {
     return (
       <span
-        aria-label={`Logo indisponible pour ${name}`}
+        {...(decorative ? { 'aria-hidden': true } : { 'aria-label': `Logo indisponible pour ${name}` })}
         className={`flex h-full w-full items-center justify-center bg-ink text-lg font-bold text-white ${className}`}
       >
         {name.trim().charAt(0).toLocaleUpperCase('fr-FR') || '?'}
@@ -60,7 +63,7 @@ export function AgencyLogo({
   return (
     <Image
       src={src}
-      alt={`Logo ${name}`}
+      alt={decorative ? '' : `Logo ${name}`}
       width={size}
       height={size}
       // Logos souvent larges (3:1) recadrés en carré (object-cover) : la hauteur fixe l'échelle,

@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import { useResetOnChange } from '@/lib/hooks/useResetOnChange';
+import React, { useState } from 'react';
 import {
   X,
   Building2,
@@ -38,6 +39,8 @@ interface EditAgencyModalProps {
   onSuccess: (updated: Agency) => void;
 }
 
+type AgencyStatus = 'ACTIVE' | 'PENDING' | 'SUSPENDED';
+
 export function EditAgencyModal({
   isOpen,
   onClose,
@@ -52,14 +55,14 @@ export function EditAgencyModal({
   const [latitude, setLatitude] = useState(35.1688);
   const [longitude, setLongitude] = useState(-2.9335);
   const [email, setEmail] = useState('');
-  const [status, setStatus] = useState<'ACTIVE' | 'PENDING' | 'SUSPENDED'>('ACTIVE');
+  const [status, setStatus] = useState<AgencyStatus>('ACTIVE');
   const [description, setDescription] = useState('');
   const [logoUrl, setLogoUrl] = useState('');
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  useResetOnChange([agency], () => {
     if (agency) {
       setName(agency.name);
       setPhone(agency.phone);
@@ -69,12 +72,12 @@ export function EditAgencyModal({
       setLatitude(Number(agency.latitude ?? 35.1688));
       setLongitude(Number(agency.longitude ?? -2.9335));
       setEmail(agency.email);
-      setStatus((agency.status as any) || 'ACTIVE');
+      setStatus((agency.status as AgencyStatus) || 'ACTIVE');
       setDescription(agency.description || '');
       setLogoUrl(agency.logo_url || '');
       setError(null);
     }
-  }, [agency]);
+  });
 
   const dialogRef = useModalDialog<HTMLDivElement>(Boolean(isOpen && agency), { onClose, closeDisabled: loading });
 
@@ -242,7 +245,7 @@ export function EditAgencyModal({
               <label className="block text-xs font-semibold text-slate-700 mb-1">Statut</label>
               <select
                 value={status}
-                onChange={(e) => setStatus(e.target.value as any)}
+                onChange={(e) => setStatus(e.target.value as AgencyStatus)}
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none bg-white font-medium"
               >
                 <option value="ACTIVE">Actif (Accès autorisé)</option>

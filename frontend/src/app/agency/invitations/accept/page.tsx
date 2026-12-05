@@ -18,7 +18,7 @@ export default function AcceptAgencyInvitationPage() {
   useEffect(() => {
     const agencyId = new URLSearchParams(window.location.search).get('agencyId');
     if (!agencyId) {
-      setState({ kind: 'error', message: 'Le lien d’invitation est incomplet.' });
+      queueMicrotask(() => setState({ kind: 'error', message: 'Le lien d’invitation est incomplet.' }));
       return;
     }
 

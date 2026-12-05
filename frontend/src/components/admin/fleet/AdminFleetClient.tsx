@@ -14,7 +14,7 @@ import {
 } from '@/lib/vehicles/kind';
 import {
   AdminCard, TableWrapper, Th, Td, TableSkeletonRows,
-  EmptyState, Pagination, SearchInput, SelectFilter, Btn, ErrorBanner, StatusBadge,
+  EmptyState, Pagination, SearchInput, SelectFilter, Btn, ErrorBanner, StatusBadge, type StatusVariant,
 } from '@/components/admin/AdminUI';
 import { useRealtimeRefresh } from '@/lib/supabase/realtime';
 
@@ -55,7 +55,7 @@ export function AdminFleetClient({ vehicleType = 'CAR' }: { vehicleType?: Vehicl
     }
   }, []);
 
-  useEffect(() => { void load('initial'); return () => abortRef.current?.abort(); }, [load]);
+  useEffect(() => { queueMicrotask(() => void load('initial')); return () => abortRef.current?.abort(); }, [load]);
 
   // Rafraîchissement automatique en direct de la flotte
   useRealtimeRefresh({
@@ -86,9 +86,8 @@ export function AdminFleetClient({ vehicleType = 'CAR' }: { vehicleType?: Vehicl
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paginated = useMemo(() => filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE), [filtered, page]);
-  useEffect(() => setPage(0), [search, category]);
 
-  const vehicleStatusVariant = (s: string) =>
+  const vehicleStatusVariant = (s: string): StatusVariant =>
     s === 'AVAILABLE' ? 'success' : s === 'RENTED' ? 'error' : s === 'MAINTENANCE' ? 'warning' : 'neutral';
   const vehicleStatusLabel = (s: string) =>
     s === 'AVAILABLE' ? 'Disponible' : s === 'RENTED' ? 'Loué' : s === 'MAINTENANCE' ? 'Entretien' : s === 'BLOCKED' ? 'Bloqué' : s;
@@ -120,9 +119,9 @@ export function AdminFleetClient({ vehicleType = 'CAR' }: { vehicleType?: Vehicl
       </nav>
       <AdminCard noPadding>
         <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:p-5 border-b border-slate-100">
-          <SearchInput value={search} onChange={setSearch} placeholder="Marque, modèle, agence, plaque…" className="flex-1" />
+          <SearchInput value={search} onChange={(value) => { setSearch(value); setPage(0); }} placeholder="Marque, modèle, agence, plaque…" className="flex-1" />
           <div className="flex items-center gap-2">
-            <SelectFilter value={category} onChange={setCategory} options={categoryOptions} label="Filtrer par catégorie" />
+            <SelectFilter value={category} onChange={(value) => { setCategory(value); setPage(0); }} options={categoryOptions} label="Filtrer par catégorie" />
             <Btn variant="secondary" size="sm" onClick={() => void load('refresh')} disabled={refreshing}>
               <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
             </Btn>
@@ -172,7 +171,7 @@ export function AdminFleetClient({ vehicleType = 'CAR' }: { vehicleType?: Vehicl
                   <Td className="hidden md:table-cell"><span className="text-sm text-slate-700 truncate max-w-35 block">{v.agency?.name ?? '—'}</span></Td>
                   <Td className="hidden lg:table-cell"><span className="text-sm font-semibold tabular-nums text-slate-900">{v.daily_price} DH</span></Td>
                   <Td className="hidden xl:table-cell"><span className="font-mono text-xs text-slate-500">{v.license_plate ?? '—'}</span></Td>
-                  <Td><StatusBadge variant={vehicleStatusVariant(v.status) as any}>{vehicleStatusLabel(v.status)}</StatusBadge></Td>
+                  <Td><StatusBadge variant={vehicleStatusVariant(v.status)}>{vehicleStatusLabel(v.status)}</StatusBadge></Td>
                   <Td className="hidden sm:table-cell">
                     <span className={`text-xs font-medium ${v.published ? 'text-emerald-700' : 'text-slate-500'}`}>
                       {v.published ? '✓ Oui' : '— Non'}

@@ -204,7 +204,7 @@ export function AgencyFleetPanel({
 
   useEffect(() => {
     void loadVehicles();
-    void loadSubscription();
+    queueMicrotask(() => void loadSubscription());
   }, [loadVehicles, loadSubscription]);
 
   const togglePublish = async (vehicle: VehicleRow) => {

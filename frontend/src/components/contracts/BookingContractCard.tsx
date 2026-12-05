@@ -93,10 +93,12 @@ export function BookingContractCard({
   }, [base, bookingId]);
 
   useEffect(() => {
-    setLoading(true);
-    setContract(null);
-    setMissing(null);
-    void load();
+    queueMicrotask(() => {
+      setLoading(true);
+      setContract(null);
+      setMissing(null);
+      void load();
+    });
   }, [load]);
 
   async function run(label: string, request: () => ReturnType<typeof callApi>, success: string) {

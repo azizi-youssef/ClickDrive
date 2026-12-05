@@ -4,9 +4,9 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import type { AgencyMemberRole } from '@clickdrive/shared/roles';
 import { heading } from '@/lib/design/tokens';
 import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, Loader2, RefreshCw, Search, Shield, UserPlus, Users, X } from 'lucide-react';
-import type { ClientAuthProfile } from '@/lib/auth/client';
 import { ConfirmDialog } from '@/components/agency/shell/Dialog';
 import { useModalDialog } from '@/lib/a11y/useModalDialog';
+import { bookingStatusLabel } from '@/lib/bookings/status';
 
 type Member = {
   id: string;
@@ -43,6 +43,12 @@ type Customer = {
   vehicle: { brand: string; model: string } | null;
 };
 type PageMeta = { page: number; pageSize: number; total: number; totalPages: number };
+/** Identité de la session utile à ce panneau : qui est connecté et son rôle dans chaque agence (affichage ; l'API et la base revérifient) */
+export type AccessPanelProfile = {
+  id: string;
+  role: string;
+  agencyMemberships: { agencyId: string; role: AgencyMemberRole }[];
+};
 type Notice = { kind: 'success' | 'error'; message: string } | null;
 type PanelSection = 'members' | 'customers';
 type CustomerDossier = { dossier: Customer; history: Customer[]; meta: PageMeta };
@@ -107,7 +113,7 @@ export default function AgencyAccessPanel({
 }: {
   agencyId: string;
   agencyName: string;
-  profile: ClientAuthProfile | null;
+  profile: AccessPanelProfile | null;
 }) {
   const [section, setSection] = useState<PanelSection>('members');
   const [members, setMembers] = useState<Member[]>([]);
@@ -151,20 +157,17 @@ export default function AgencyAccessPanel({
     if (!canReadMembers) return;
     setMembersLoading(true);
     try {
-      const [memberResponse, auditResponse] = await Promise.all([
-        fetch(`/api/agencies/${encodeURIComponent(agencyId)}/members`, { cache: 'no-store' }),
-        fetch(`/api/agencies/${encodeURIComponent(agencyId)}/members/audit?pageSize=10`, { cache: 'no-store' }),
+      // Indépendants : l'échec de l'historique ne doit pas vider la liste des membres (ni l'inverse)
+      const [membersResult, auditResult] = await Promise.allSettled([
+        fetch(`/api/agencies/${encodeURIComponent(agencyId)}/members`, { cache: 'no-store' }).then((response) => readApi<{ data: Member[] }>(response)),
+        fetch(`/api/agencies/${encodeURIComponent(agencyId)}/members/audit?pageSize=10`, { cache: 'no-store' }).then((response) => readApi<{ data: AuditEntry[] }>(response)),
       ]);
-      const [memberBody, auditBody] = await Promise.all([
-        readApi<{ data: Member[] }>(memberResponse),
-        readApi<{ data: AuditEntry[] }>(auditResponse),
-      ]);
-      setMembers(memberBody.data);
-      setAudit(auditBody.data);
-    } catch (error) {
-      setMembers([]);
-      setAudit([]);
-      setNotice({ kind: 'error', message: error instanceof Error ? error.message : 'Chargement des membres impossible.' });
+      setMembers(membersResult.status === 'fulfilled' ? membersResult.value.data : []);
+      setAudit(auditResult.status === 'fulfilled' ? auditResult.value.data : []);
+      const failure = membersResult.status === 'rejected' ? membersResult.reason : auditResult.status === 'rejected' ? auditResult.reason : null;
+      if (failure) {
+        setNotice({ kind: 'error', message: failure instanceof Error ? failure.message : 'Chargement des membres impossible.' });
+      }
     } finally {
       setMembersLoading(false);
     }
@@ -198,10 +201,19 @@ export default function AgencyAccessPanel({
     }
   }, [agencyId, canReadCustomers, customerFrom, customerStatus, customerTo, search, section]);
 
-  useEffect(() => { void loadMembers(); }, [loadMembers]);
+  useEffect(() => { queueMicrotask(() => void loadMembers()); }, [loadMembers]);
   useEffect(() => {
-    if (section === 'customers') void loadCustomers(customerPage);
+    if (section === 'customers') queueMicrotask(() => void loadCustomers(customerPage));
   }, [customerPage, loadCustomers, section]);
+
+  // La recherche s'applique en tapant (après une courte pause), comme le statut et les dates ; « Rechercher » l'applique tout de suite
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setSearch(searchInput.trim());
+      setCustomerPage(1);
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [searchInput]);
 
   const mutateMember = async (member: Member, action: 'role' | 'revoke', role?: AgencyMemberRole, confirmed = false) => {
     if (busy) return;
@@ -358,7 +370,7 @@ export default function AgencyAccessPanel({
           <div className="space-y-4">
             <form onSubmit={applyCustomerSearch} className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
               <div className="sm:col-span-2"><label htmlFor="customer-search" className="mb-1 block text-xs font-semibold">Nom, e-mail, téléphone ou référence</label><div className="relative"><Search className="absolute left-3 top-3 h-4 w-4 text-slate-400" /><input id="customer-search" className={`${inputClass} pl-9`} value={searchInput} onChange={(event) => setSearchInput(event.target.value)} maxLength={120} /></div></div>
-              <div><label htmlFor="customer-status" className="mb-1 block text-xs font-semibold">Statut</label><select id="customer-status" className={inputClass} value={customerStatus} onChange={(event) => { setCustomerStatus(event.target.value); setCustomerPage(1); }}><option value="">Tous</option>{statuses.map((status) => <option key={status} value={status}>{status}</option>)}</select></div>
+              <div><label htmlFor="customer-status" className="mb-1 block text-xs font-semibold">Statut</label><select id="customer-status" className={inputClass} value={customerStatus} onChange={(event) => { setCustomerStatus(event.target.value); setCustomerPage(1); }}><option value="">Tous</option>{statuses.map((status) => <option key={status} value={status}>{bookingStatusLabel(status, 'fr', 'business')}</option>)}</select></div>
               <div><label htmlFor="customer-from" className="mb-1 block text-xs font-semibold">À partir du</label><input id="customer-from" type="date" className={inputClass} value={customerFrom} onChange={(event) => { setCustomerFrom(event.target.value); setCustomerPage(1); }} /></div>
               <div><label htmlFor="customer-to" className="mb-1 block text-xs font-semibold">Jusqu’au</label><input id="customer-to" type="date" className={inputClass} value={customerTo} onChange={(event) => { setCustomerTo(event.target.value); setCustomerPage(1); }} /></div>
               <button type="submit" className="rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-white sm:col-span-2 lg:col-span-5">Rechercher</button>
@@ -369,7 +381,7 @@ export default function AgencyAccessPanel({
                 <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-4 py-3">Client</th><th className="px-4 py-3">Contact</th><th className="px-4 py-3">Réservation</th><th className="px-4 py-3">Période</th><th className="px-4 py-3">Statut</th><th className="px-4 py-3"><span className="sr-only">Actions</span></th></tr></thead>
                 <tbody className="divide-y divide-slate-100">{customerRows.map((customer) => {
                   const reference = customer.reference || customer.booking_ref || customer.id;
-                  return <tr key={customer.id}><td className="px-4 py-3"><p className="font-semibold">{customer.customer_name}</p><p className="text-xs text-slate-500">{customer.vehicle ? `${customer.vehicle.brand} ${customer.vehicle.model}` : 'Véhicule'}</p></td><td className="px-4 py-3"><p>{customer.customer_email}</p><p className="text-xs text-slate-500">{customer.customer_phone}</p></td><td className="px-4 py-3 font-mono text-xs">{reference}</td><td className="px-4 py-3">{customer.start_date} – {customer.end_date}</td><td className="px-4 py-3">{customer.status}</td><td className="px-4 py-3"><button type="button" onClick={() => void openDossier(reference)} className="font-semibold text-ink underline">Dossier</button></td></tr>;
+                  return <tr key={customer.id}><td className="px-4 py-3"><p className="font-semibold">{customer.customer_name}</p><p className="text-xs text-slate-500">{customer.vehicle ? `${customer.vehicle.brand} ${customer.vehicle.model}` : 'Véhicule'}</p></td><td className="px-4 py-3"><p>{customer.customer_email}</p><p className="text-xs text-slate-500">{customer.customer_phone}</p></td><td className="px-4 py-3 font-mono text-xs">{reference}</td><td className="px-4 py-3">{customer.start_date} – {customer.end_date}</td><td className="px-4 py-3">{bookingStatusLabel(customer.status, 'fr', 'business')}</td><td className="px-4 py-3"><button type="button" onClick={() => void openDossier(reference)} className="font-semibold text-ink underline">Dossier</button></td></tr>;
                 })}</tbody>
               </table>}
               <div className="p-4"><Pagination meta={customerMeta} onChange={(page) => setCustomerPage(page)} /></div>
@@ -384,7 +396,7 @@ export default function AgencyAccessPanel({
             <div className="flex items-start justify-between gap-3"><div><h2 id="customer-dossier-title" className={heading.dialog}>Dossier locataire</h2><p className="text-sm text-slate-500">Consultation limitée à l’agence autorisée.</p></div><button type="button" aria-label="Fermer" className="rounded-lg p-2 hover:bg-slate-100" onClick={() => { setDossier(null); setDossierError(null); }}><X className="h-5 w-5" /></button></div>
             {dossierLoading && <p className="flex items-center gap-2 py-8 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" />Chargement…</p>}
             {dossierError && <p role="alert" className="py-5 text-sm text-red-700">{dossierError}</p>}
-            {dossier && !dossierLoading && <><div className="mt-5 rounded-xl bg-slate-50 p-4"><p className="font-semibold text-ink">{dossier.dossier.customer_name}</p><p className="text-sm">{dossier.dossier.customer_email} · {dossier.dossier.customer_phone}</p><p className="mt-1 text-xs text-slate-500">Dossier {dossier.dossier.reference || dossier.dossier.booking_ref || dossier.dossier.id}</p></div><h3 className={`mt-5 ${heading.sub}`}>Historique des locations</h3><ul className="mt-2 divide-y divide-slate-100">{dossier.history.map((booking) => <li key={booking.id} className="flex flex-wrap justify-between gap-2 py-3 text-sm"><span>{booking.reference || booking.booking_ref} · {booking.vehicle ? `${booking.vehicle.brand} ${booking.vehicle.model}` : 'Véhicule'} · {booking.status}</span><span className="text-slate-500">{booking.start_date} – {booking.end_date}</span></li>)}</ul><Pagination meta={dossier.meta} onChange={(page) => void loadDossierPage(page)} /></>}
+            {dossier && !dossierLoading && <><div className="mt-5 rounded-xl bg-slate-50 p-4"><p className="font-semibold text-ink">{dossier.dossier.customer_name}</p><p className="text-sm">{dossier.dossier.customer_email} · {dossier.dossier.customer_phone}</p><p className="mt-1 text-xs text-slate-500">Dossier {dossier.dossier.reference || dossier.dossier.booking_ref || dossier.dossier.id}</p></div><h3 className={`mt-5 ${heading.sub}`}>Historique des locations</h3><ul className="mt-2 divide-y divide-slate-100">{dossier.history.map((booking) => <li key={booking.id} className="flex flex-wrap justify-between gap-2 py-3 text-sm"><span>{booking.reference || booking.booking_ref} · {booking.vehicle ? `${booking.vehicle.brand} ${booking.vehicle.model}` : 'Véhicule'} · {bookingStatusLabel(booking.status, 'fr', 'business')}</span><span className="text-slate-500">{booking.start_date} – {booking.end_date}</span></li>)}</ul><Pagination meta={dossier.meta} onChange={(page) => void loadDossierPage(page)} /></>}
           </section>
         </div>
       )}

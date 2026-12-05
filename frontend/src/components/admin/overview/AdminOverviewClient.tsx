@@ -161,7 +161,7 @@ export function AdminOverviewClient({ initialStats, statsError }: Props) {
   }, []);
 
   useEffect(() => {
-    void load('initial');
+    queueMicrotask(() => void load('initial'));
     return () => abortRef.current?.abort();
   }, [load]);
 

@@ -45,6 +45,8 @@ export default async function AgencyPage() {
         logoUrl: auth.agencyLogoUrl,
       }}
       profile={{
+        id: auth.userId,
+        agencyMemberships: auth.memberships,
         role: auth.role,
         email: auth.email,
         displayName: auth.displayName,

@@ -30,7 +30,7 @@ export function AdminPlanRequestsCard() {
   }, []);
 
   useEffect(() => {
-    void load();
+    queueMicrotask(() => void load());
   }, [load]);
 
   async function decide(request: PlanChangeRequest, decision: 'APPROVED' | 'REJECTED') {

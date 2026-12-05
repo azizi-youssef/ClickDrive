@@ -33,27 +33,25 @@ export function PdfViewerFrame({
   const [printNotice, setPrintNotice] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   // 'other' : le serveur sert un autre format (Word) ou une erreur : le lecteur PDF ne peut rien afficher
-  const [served, setServed] = useState<'checking' | 'pdf' | 'other'>('checking');
+  const [probed, setProbed] = useState<'checking' | 'pdf' | 'other'>('checking');
+  // Aperçu local (blob:) : le format est déjà connu de l'appelant, et la politique de sécurité interdit d'y faire un fetch
+  const served = src.startsWith('blob:') ? 'pdf' : probed;
   const frameRef = useRef<HTMLIFrameElement>(null);
   const autoPrinted = useRef(false);
   const zoom = ZOOM_STEPS[zoomIndex];
 
   useEffect(() => {
-    // Aperçu local (blob:) : le format est déjà connu de l'appelant, et la politique de sécurité interdit d'y faire un fetch
-    if (src.startsWith('blob:')) {
-      setServed('pdf');
-      return;
-    }
+    if (src.startsWith('blob:')) return;
     const controller = new AbortController();
     fetch(src, { credentials: 'same-origin', signal: controller.signal })
       .then((response) => {
         const type = response.headers.get('content-type') ?? '';
         void response.body?.cancel();
-        setServed(response.ok && type.includes('pdf') ? 'pdf' : 'other');
+        setProbed(response.ok && type.includes('pdf') ? 'pdf' : 'other');
       })
       // Sonde impossible (réseau, environnement de test) : on laisse le lecteur essayer
       .catch(() => {
-        if (!controller.signal.aborted) setServed('pdf');
+        if (!controller.signal.aborted) setProbed('pdf');
       });
     return () => controller.abort();
   }, [src]);

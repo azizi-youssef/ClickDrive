@@ -73,7 +73,7 @@ export default function AccountPage() {
   useEffect(() => {
     const supabase = createClient();
     if (!supabase || !isSupabaseConfigured()) {
-      setLoadingUser(false);
+      queueMicrotask(() => setLoadingUser(false));
       return;
     }
 
@@ -133,7 +133,7 @@ export default function AccountPage() {
   }, [user]);
 
   useEffect(() => {
-    void loadBookings(true);
+    queueMicrotask(() => void loadBookings(true));
   }, [loadBookings]);
 
   // Rafraîchissement automatique en direct des réservations du client

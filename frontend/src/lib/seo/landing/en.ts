@@ -39,7 +39,7 @@ export const en: Record<string, LandingText> = {
   },
   'location-voiture-nador-aeroport': {
     h1: 'Car rental at Nador-Al Aroui airport (NDR)',
-    title: 'Car rental at Nador Al-Aroui airport | ClickDrive',
+    title: 'Car rental at Nador-Al Aroui airport | ClickDrive',
     metaDescription:
       'Rent a car on arrival at Nador-Al Aroui airport (NDR) from local agencies. Compare prices and send your request free of charge.',
     keywords: ['car rental nador airport', 'nador airport car hire', 'al aroui airport car rental', 'NDR car rental'],
@@ -52,6 +52,16 @@ export const en: Record<string, LandingText> = {
         question: 'How does pickup at the airport work?',
         answer:
           'You give your flight number and arrival time in the request. Once confirmed, the agency agrees the meeting point with you; the contract and the vehicle check are done at the key handover.',
+      },
+      {
+        question: 'What if my flight is delayed?',
+        answer:
+          'Give your flight number in the request so the agency knows your arrival time. If it changes, let the agency know on WhatsApp so it can adjust the meeting.',
+      },
+      {
+        question: 'When do I pay, and what deposit should I expect?',
+        answer:
+          'Sending the request is free and carries no obligation. The daily price and the deposit set by the agency are shown on each vehicle page; you pay the agency directly when you collect the keys.',
       },
       DELIVERY,
       DOCUMENTS,

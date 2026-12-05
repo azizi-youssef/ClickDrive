@@ -61,7 +61,7 @@ export function AdminContactMessagesClient() {
   }, []);
 
   useEffect(() => {
-    void load(filter);
+    queueMicrotask(() => void load(filter));
     // Un message vient d'arriver (détecté par la surveillance du tableau de bord) : il s'ajoute à la liste
     const onArrived = () => void load(filter);
     window.addEventListener(CONTACT_MESSAGES_ARRIVED_EVENT, onArrived);

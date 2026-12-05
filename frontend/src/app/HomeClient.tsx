@@ -97,7 +97,7 @@ export function HomeClient({
 
   // Données déjà rendues côté serveur : pas de second chargement ; le rafraîchissement périodique reste actif
   useEffect(() => {
-    if (!preloaded) void load();
+    if (!preloaded) queueMicrotask(() => void load());
   }, [load, preloaded]);
 
 

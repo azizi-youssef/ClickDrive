@@ -149,7 +149,7 @@ function SearchPageContent({ preload, vehicleType }: { preload: SearchPreload | 
   }, [initialStartDate, initialEndDate]);
 
   useEffect(() => {
-    if (!preload) void loadData(true);
+    if (!preload) queueMicrotask(() => void loadData(true));
   }, [loadData, preload]);
 
   // Rafraîchissement des pages publiques : sondage espacé (catalogue servi depuis un cache partagé), retour sur

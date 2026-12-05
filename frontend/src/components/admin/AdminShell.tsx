@@ -525,7 +525,7 @@ export function AdminShell({
     try {
       await fetch('/api/auth/logout', { method: 'POST' });
     } finally {
-      window.location.assign('/login?portal=admin');
+      window.location.href = '/login?portal=admin';
     }
   }, []);
 

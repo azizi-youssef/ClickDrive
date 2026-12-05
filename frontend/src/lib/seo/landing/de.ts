@@ -39,7 +39,7 @@ export const de: Record<string, LandingText> = {
   },
   'location-voiture-nador-aeroport': {
     h1: 'Mietwagen am Flughafen Nador-Al Aroui (NDR)',
-    title: 'Mietwagen am Flughafen Nador Al-Aroui | ClickDrive',
+    title: 'Mietwagen am Flughafen Nador-Al Aroui | ClickDrive',
     metaDescription:
       'Mieten Sie bei Ihrer Ankunft am Flughafen Nador-Al Aroui (NDR) ein Auto bei lokalen Vermietern. Preise vergleichen, kostenlos anfragen.',
     keywords: ['mietwagen flughafen nador', 'auto mieten flughafen nador', 'flughafen al aroui mietwagen', 'NDR mietwagen'],
@@ -52,6 +52,16 @@ export const de: Record<string, LandingText> = {
         question: 'Wie läuft die Abholung am Flughafen ab?',
         answer:
           'Sie geben Flugnummer und Ankunftszeit in der Anfrage an. Nach der Bestätigung vereinbart der Vermieter den Treffpunkt mit Ihnen; Vertrag und Fahrzeugprotokoll folgen bei der Schlüsselübergabe.',
+      },
+      {
+        question: 'Was passiert bei Flugverspätung?',
+        answer:
+          'Geben Sie Ihre Flugnummer in der Anfrage an, damit der Vermieter Ihre Ankunftszeit kennt. Ändert sie sich, informieren Sie ihn per WhatsApp, damit er den Treffpunkt anpasst.',
+      },
+      {
+        question: 'Wann zahle ich, und welche Kaution ist zu erwarten?',
+        answer:
+          'Die Anfrage ist kostenlos und unverbindlich. Tagespreis und Kaution des Vermieters stehen auf jeder Fahrzeugseite; Sie zahlen direkt beim Vermieter bei der Schlüsselübergabe.',
       },
       DELIVERY,
       DOCUMENTS,

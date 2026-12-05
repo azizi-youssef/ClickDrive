@@ -1,3 +1,4 @@
+import { moroccoToday } from '@/lib/date/morocco';
 import { signedBookingLink } from '@/lib/auth/booking-access-link';
 import { deliverableCustomerEmail } from '@/lib/bookings/customer-email';
 import { sendEmail } from '@/lib/email/send';
@@ -144,7 +145,7 @@ async function applySubmission(ctx: Context, values: unknown, by: 'CUSTOMER' | '
 
   const requested = await requestedFields(ctx);
   const allowed = new Set(requested.fields.map((field) => field.path));
-  const today = new Date().toISOString().slice(0, 10);
+  const today = moroccoToday();
 
   const errors: Record<string, FieldErrorCode | 'NOT_REQUESTED'> = {};
   const details: Record<string, string> = {};

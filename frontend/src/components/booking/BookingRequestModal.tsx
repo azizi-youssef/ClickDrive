@@ -298,7 +298,7 @@ export function BookingRequestModal({
     bodyRef.current?.scrollTo({ top: 0 });
     const heading = dialogRef.current?.querySelector<HTMLElement>('[data-step-heading]');
     heading?.focus({ preventScroll: true });
-  }, [currentStep]);
+  }, [currentStep, dialogRef]);
 
   // Rendu uniquement côté client (la modale est montée à l'ouverture)
   if (!isOpen || typeof document === 'undefined') return null;

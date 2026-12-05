@@ -124,7 +124,7 @@ export function AgencyCard({ agency, carCount }: AgencyCardProps) {
         {/* Logo hors de la zone rognée de la bannière (sinon sa moitié basse était coupée), bordure
             continue, fond blanc, logo entier centré (object-contain) dans une marge intérieure */}
         <div className={`${LOGO_BOX} overflow-hidden p-1.5 shadow-[0_6px_16px_-8px_rgba(11,18,32,0.4)]`}>
-          <AgencyLogoMark slug={agency.slug} name={agency.name} logoUrl={agency.logo_url} size={60} className="rounded-[10px]" />
+          <AgencyLogoMark slug={agency.slug} name={agency.name} logoUrl={agency.logo_url} size={60} decorative className="rounded-[10px]" />
         </div>
       </div>
 

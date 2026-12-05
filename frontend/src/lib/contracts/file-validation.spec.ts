@@ -114,6 +114,26 @@ describe('validateContractFile — DOCX', () => {
     expect(withLink.warnings.map((w) => w.code)).toEqual(['EXTERNAL_HYPERLINKS']);
   });
 
+  it('inspecte aussi les relations des réglages, en-têtes et pieds de page (modèle attaché distant, image distante)', async () => {
+    const rels = (type: string) =>
+      `<Relationships xmlns="x"><Relationship Id="r1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/${type}" Target="https://exemple.invalid/x" TargetMode="External"/></Relationships>`;
+    expect(await codeOf(check(docx({ 'word/_rels/settings.xml.rels': rels('attachedTemplate') }), 'a.docx'))).toBe('DOCX_EXTERNAL_RELATIONSHIP');
+    expect(await codeOf(check(docx({ 'word/_rels/header1.xml.rels': rels('image') }), 'a.docx'))).toBe('DOCX_EXTERNAL_RELATIONSHIP');
+    expect(await codeOf(check(docx({ 'word/_rels/footer2.xml.rels': rels('oleObject') }), 'a.docx'))).toBe('DOCX_EXTERNAL_RELATIONSHIP');
+    expect(await codeOf(check(docx({ '_rels/.rels': rels('attachedTemplate') }), 'a.docx'))).toBe('DOCX_EXTERNAL_RELATIONSHIP');
+  });
+
+  it('repère les variables des en-têtes et pieds de page, et y refuse les déclarations XML', async () => {
+    const part = (tag: string, text: string) => `<w:${tag} xmlns:w="w"><w:p><w:r><w:t>${text}</w:t></w:r></w:p></w:${tag}>`;
+    const result = await check(
+      docx({ 'word/header1.xml': part('hdr', '{{agency.name}}'), 'word/footer1.xml': part('ftr', 'Page {{contract.number}}') }),
+      'a.docx'
+    );
+    expect(result.placeholders).toEqual(['agency.name', 'contract.number', 'customer.full_name']);
+    const dtd = '<!DOCTYPE hdr [<!ENTITY x "bomb">]>' + part('hdr', '&x;');
+    expect(await codeOf(check(docx({ 'word/header1.xml': dtd }), 'a.docx'))).toBe('XML_DTD_FORBIDDEN');
+  });
+
   it('refuse les déclarations XML (DTD, entités) : XXE et « billion laughs »', async () => {
     const dtd = '<?xml version="1.0"?><!DOCTYPE w:document [<!ENTITY x "bomb">]>' + DOCUMENT('&x;').replace('<?xml version="1.0"?>', '');
     expect(await codeOf(check(docx({ 'word/document.xml': dtd }), 'a.docx'))).toBe('XML_DTD_FORBIDDEN');

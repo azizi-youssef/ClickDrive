@@ -115,7 +115,7 @@ export function CarDetailsClient({ slug, initialVehicle, alternativesPool, reque
 
   // Avis chargés après l'affichage : la fiche elle-même vient d'être rendue par le serveur, inutile de la relire
   useEffect(() => {
-    loadReviews(initialVehicle.id).catch((err) => console.warn('Chargement des avis impossible :', err));
+    queueMicrotask(() => void loadReviews(initialVehicle.id).catch((err) => console.warn('Chargement des avis impossible :', err)));
   }, [loadReviews, initialVehicle.id]);
 
   // Rafraîchissement de la fiche publique : sondage espacé, retour sur l'onglet et multi-onglets ;

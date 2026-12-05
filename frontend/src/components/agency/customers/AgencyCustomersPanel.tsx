@@ -63,7 +63,7 @@ export function AgencyCustomersPanel({ agencyId }: { agencyId: string }) {
   }, [agencyId, page, search]);
 
   useEffect(() => {
-    void loadCustomers();
+    queueMicrotask(() => void loadCustomers());
   }, [loadCustomers]);
 
   return (

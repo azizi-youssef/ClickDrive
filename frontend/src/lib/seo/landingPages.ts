@@ -33,6 +33,8 @@ export interface SeoLandingPageData {
   /** Met en avant les tarifs à la semaine et au mois renseignés par les agences */
   highlightLongStay?: boolean;
   defaultLocation?: string;
+  /** Image de fond du hero (chemin public, ex. /nador_courniche.jpeg) */
+  heroImage?: string;
   /** Guides : sections de contenu */
   sections?: Array<{ title: string; paragraphs: string[] }>;
   faqs: Array<{ question: string; answer: string }>;
@@ -70,6 +72,7 @@ export const SEO_LANDING_PAGES: Record<string, SeoLandingPageData> = {
     introText:
       'ClickDrive rassemble les véhicules des agences de location partenaires de Nador. Comparez les prix par jour, la caution et les conditions de chaque véhicule, puis envoyez votre demande gratuitement : l’agence confirme la disponibilité.',
     defaultLocation: 'Nador',
+    heroImage: '/nador_courniche.jpeg',
     faqs: [
       PROCESS_FAQ,
       DOCUMENTS_FAQ,
@@ -84,7 +87,7 @@ export const SEO_LANDING_PAGES: Record<string, SeoLandingPageData> = {
   'location-voiture-nador-aeroport': {
     slug: 'location-voiture-nador-aeroport',
     h1: 'Location de voiture à l’aéroport Nador-Al Aroui (NDR)',
-    title: 'Location voiture aéroport Nador Al-Aroui | ClickDrive',
+    title: 'Location voiture aéroport Nador-Al Aroui | ClickDrive',
     metaDescription:
       'Louez une voiture à votre arrivée à l’aéroport Nador-Al Aroui (NDR) auprès d’agences locales. Comparez les prix et envoyez votre demande gratuitement.',
     keywords: ['location voiture aeroport nador', 'car rental nador airport', 'aeroport al aroui voiture', 'location voiture NDR'],
@@ -94,11 +97,22 @@ export const SEO_LANDING_PAGES: Record<string, SeoLandingPageData> = {
     introText:
       'Choisissez l’aéroport Nador-Al Aroui comme lieu de prise en charge et indiquez votre numéro de vol dans la demande : l’agence confirme l’heure et le point de rendez-vous avec vous.',
     defaultLocation: 'Aéroport Nador-Al Aroui',
+    heroImage: '/nador_airport.jpg',
     faqs: [
       {
         question: 'Comment se passe la prise en charge à l’aéroport ?',
         answer:
           'Vous indiquez votre numéro et votre heure d’arrivée dans la demande. Après confirmation, l’agence convient avec vous du point de rendez-vous ; le contrat et l’état des lieux se font à la remise des clés.',
+      },
+      {
+        question: 'Que se passe-t-il si mon vol a du retard ?',
+        answer:
+          'Indiquez votre numéro de vol dans la demande : l’agence connaît ainsi votre horaire d’arrivée. En cas de changement, prévenez-la sur WhatsApp pour qu’elle ajuste le rendez-vous.',
+      },
+      {
+        question: 'Quand dois-je payer, et quelle caution prévoir ?',
+        answer:
+          'L’envoi de la demande est gratuit et sans engagement. Le prix par jour et la caution fixés par l’agence sont affichés sur chaque fiche véhicule ; vous réglez l’agence directement à la remise des clés.',
       },
       DELIVERY_FAQ,
       DOCUMENTS_FAQ,
@@ -118,6 +132,7 @@ export const SEO_LANDING_PAGES: Record<string, SeoLandingPageData> = {
     introText:
       'Vous arrivez par bateau, notamment depuis Almería, Motril ou Sète ? Choisissez le port de Beni Ansar comme lieu de prise en charge et précisez votre traversée dans la demande : l’agence confirme le rendez-vous.',
     defaultLocation: 'Port de Beni Ansar',
+    heroImage: '/frontera%20melilla.jpeg',
     faqs: [
       {
         question: 'Que faut-il indiquer pour une arrivée en ferry ?',

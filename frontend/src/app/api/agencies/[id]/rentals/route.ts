@@ -1,3 +1,4 @@
+import { primaryImageUrl, type VehicleImageRow } from '@/lib/api/vehicle-media';
 import { moroccoToday } from '@/lib/date/morocco';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAgencyPermissionApi } from '@/lib/auth/access-api';
@@ -48,13 +49,9 @@ export async function GET(request: NextRequest, context: RouteContext) {
     return failure('Impossible de charger les départs et retours.', 500);
   }
 
-  const rentals = (data ?? []).map((row: any) => {
-    const v = row.vehicle;
-    let mainImage = null;
-    if (v && Array.isArray(v.images) && v.images.length > 0) {
-      const primary = v.images.find((img: any) => img.is_primary);
-      mainImage = primary ? primary.url : v.images[0].url;
-    }
+  const rentals = (data ?? []).map((row) => {
+    const v = Array.isArray(row.vehicle) ? row.vehicle[0] : row.vehicle;
+    const mainImage = v ? primaryImageUrl(v.images as VehicleImageRow[] | null) : null;
 
     const isPickupToday = row.start_date === today;
     const isReturnToday = row.end_date === today;

@@ -81,7 +81,7 @@ export function AgenciesClient() {
 
   useEffect(() => {
     const controller = new AbortController();
-    void fetchAgencies(controller.signal);
+    queueMicrotask(() => void fetchAgencies(controller.signal));
     return () => controller.abort();
   }, [fetchAgencies]);
 

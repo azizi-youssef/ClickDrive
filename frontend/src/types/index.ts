@@ -63,7 +63,7 @@ export interface BookingEvent {
   actor_id?: string;
   actor_role: 'CUSTOMER' | 'AGENCY_OWNER' | 'AGENCY_MANAGER' | 'AGENCY_STAFF' | 'SUPER_ADMIN' | 'SYSTEM';
   event_type: BookingEventType | string;
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
   created_at: string;
 }
 

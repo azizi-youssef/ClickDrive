@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useResetOnChange } from '@/lib/hooks/useResetOnChange';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Calendar,
   Check,
@@ -171,12 +172,12 @@ export function BookingDetailModal({
   const [copied, setCopied] = useState(false);
   const reasonRef = useRef<HTMLTextAreaElement>(null);
 
-  useEffect(() => {
+  useResetOnChange([booking.id], () => {
     setReason('');
     setReasonError(null);
     setAlternativeId('');
     setPending(null);
-  }, [booking.id]);
+  });
 
   const actions = useMemo(() => allowedActions(booking.status), [booking.status]);
   const loaded = detail ?? booking;

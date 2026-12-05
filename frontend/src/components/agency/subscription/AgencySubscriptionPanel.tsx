@@ -62,7 +62,7 @@ export function AgencySubscriptionPanel({ agencyId }: Props) {
   }, [agencyId]);
 
   useEffect(() => {
-    void loadData();
+    queueMicrotask(() => void loadData());
   }, [loadData]);
 
   if (loading) {

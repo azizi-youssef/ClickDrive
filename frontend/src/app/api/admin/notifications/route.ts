@@ -56,7 +56,7 @@ export async function GET() {
       ...(dbLogs || [])
         .filter((db) => !(db.action.startsWith('WHATSAPP_MESSAGE') && journaled.has(db.entity_id)))
         .map((db) => {
-        const meta = (db.metadata as any) || {};
+        const meta = (db.metadata as Record<string, string | undefined> | null) ?? {};
         const isInbound = db.action.startsWith('WHATSAPP_INBOUND');
         let mappedStatus = meta.status || (db.action.includes('FAILED') ? 'FAILED' : 'SENT');
         if (db.action === 'WHATSAPP_INBOUND_CONFIRMED') mappedStatus = 'CONFIRMED';

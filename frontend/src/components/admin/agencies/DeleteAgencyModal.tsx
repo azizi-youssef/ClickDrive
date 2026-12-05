@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import { useResetOnChange } from '@/lib/hooks/useResetOnChange';
+import React, { useState } from 'react';
 import {
   X,
   Trash2,
@@ -34,12 +35,12 @@ export function DeleteAgencyModal({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  useResetOnChange([isOpen, agency?.id], () => {
     if (isOpen) {
       setConfirmationInput('');
       setError(null);
     }
-  }, [isOpen, agency?.id]);
+  });
 
   const dialogRef = useModalDialog<HTMLDivElement>(Boolean(isOpen && agency), { onClose, closeDisabled: loading });
 

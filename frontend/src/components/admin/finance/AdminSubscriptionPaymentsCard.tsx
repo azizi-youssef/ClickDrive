@@ -35,7 +35,7 @@ export function AdminSubscriptionPaymentsCard({ refreshKey }: { refreshKey: numb
   }, []);
 
   useEffect(() => {
-    void load();
+    queueMicrotask(() => void load());
   }, [load, refreshKey]);
 
   return (

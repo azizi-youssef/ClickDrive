@@ -23,6 +23,7 @@ const MAX_ENTRY_UNCOMPRESSED = 40 * 1024 * 1024;
 const MAX_TOTAL_UNCOMPRESSED = 120 * 1024 * 1024;
 const MAX_COMPRESSION_RATIO = 250;
 const MAX_XML_PART = 8 * 1024 * 1024;
+const MAX_XML_TOTAL = 24 * 1024 * 1024;
 
 export const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 export type ContractFileFormat = 'DOCX' | 'PDF_ACROFORM' | 'PDF_OVERLAY';
@@ -184,29 +185,41 @@ function inspectZipStructure(entries: ZipEntry[]): void {
   if (!names.has('[Content_Types].xml') || !names.has('word/document.xml')) throw new ContractFileError('DOCX_CORRUPT');
 }
 
+// Parties lues : le contenu (corps, en-têtes, pieds de page, notes) et TOUTES les relations (document, en-têtes, pieds de
+// page, réglages : c'est dans word/_rels/settings.xml.rels que Word range le modèle attaché distant)
+const isContentPart = (name: string) => /^word\/(document|header\d*|footer\d*|footnotes|endnotes)\.xml$/.test(name);
+const isRelsPart = (name: string) => /^(word\/_rels\/[^/]+\.rels|_rels\/\.rels)$/.test(name);
+
 function validateDocx(bytes: Uint8Array): { placeholders: string[]; warnings: ContractFileWarning[] } {
   const entries = readZipDirectory(bytes);
   inspectZipStructure(entries);
 
-  const wanted = new Set(['[Content_Types].xml', 'word/document.xml', 'word/_rels/document.xml.rels']);
+  const wanted = new Set(['[Content_Types].xml', ...entries.map((entry) => entry.name).filter((name) => isContentPart(name) || isRelsPart(name))]);
   const declared = new Map(entries.map((entry) => [entry.name, entry.size]));
+  let readTotal = 0;
+  for (const name of wanted) {
+    const size = declared.get(name) ?? 0;
+    readTotal += size;
+    if (size > MAX_XML_PART || readTotal > MAX_XML_TOTAL) throw new ContractFileError('DOCX_ZIP_UNSAFE');
+  }
   let parts: Record<string, Uint8Array>;
   try {
-    // Seules les trois parties XML utiles sont décompressées, bornées par leur taille déclarée (une taille mensongère fait échouer)
+    // Seules ces parties sont décompressées, bornées par leur taille déclarée (une taille mensongère fait échouer)
     parts = unzipSync(bytes, { filter: (file) => wanted.has(file.name) && file.originalSize <= MAX_XML_PART });
   } catch {
     throw new ContractFileError('DOCX_CORRUPT');
   }
-  for (const name of ['[Content_Types].xml', 'word/document.xml']) {
+  for (const name of wanted) {
     if (!parts[name] || parts[name].length !== declared.get(name)) throw new ContractFileError('DOCX_CORRUPT');
   }
 
   const decoder = new TextDecoder('utf-8');
   const contentTypes = decoder.decode(parts['[Content_Types].xml']);
-  const documentXml = decoder.decode(parts['word/document.xml']);
-  const relsXml = parts['word/_rels/document.xml.rels'] ? decoder.decode(parts['word/_rels/document.xml.rels']) : '';
+  const documentXml = parts['word/document.xml'] ? decoder.decode(parts['word/document.xml']) : '';
+  const contentParts = [...wanted].filter(isContentPart).map((name) => decoder.decode(parts[name]));
+  const relsParts = [...wanted].filter(isRelsPart).map((name) => decoder.decode(parts[name]));
 
-  for (const xml of [contentTypes, documentXml, relsXml]) {
+  for (const xml of [contentTypes, ...contentParts, ...relsParts]) {
     if (/<!DOCTYPE|<!ENTITY/i.test(xml)) throw new ContractFileError('XML_DTD_FORBIDDEN');
   }
   if (/macroEnabled|vnd\.ms-office\.vbaProject/i.test(contentTypes)) throw new ContractFileError('DOCX_MACROS');
@@ -216,7 +229,7 @@ function validateDocx(bytes: Uint8Array): { placeholders: string[]; warnings: Co
 
   const warnings: ContractFileWarning[] = [];
   let hasExternalLinks = false;
-  for (const match of relsXml.matchAll(/<Relationship\b[^>]*>/g)) {
+  for (const match of relsParts.flatMap((xml) => [...xml.matchAll(/<Relationship\b[^>]*>/g)])) {
     const tag = match[0];
     if (!/TargetMode\s*=\s*"External"/i.test(tag)) continue;
     const type = /Type\s*=\s*"([^"]*)"/i.exec(tag)?.[1] ?? '';
@@ -228,9 +241,11 @@ function validateDocx(bytes: Uint8Array): { placeholders: string[]; warnings: Co
     warnings.push({ code: 'EXTERNAL_HYPERLINKS', message: 'Le document contient des liens externes : ils sont conservés tels quels.' });
   }
 
-  // Variables {{chemin}} : texte des runs concaténé (les balises de mise en forme coupent parfois un marqueur)
-  const text = documentXml.replace(/<[^>]+>/g, '');
-  const placeholders = [...new Set([...text.matchAll(/\{\{\s*([A-Za-z0-9_.]{1,80})\s*\}\}/g)].map((m) => m[1]))].sort();
+  // Variables {{chemin}} : texte des runs concaténé (les balises de mise en forme coupent parfois un marqueur). Chaque partie
+  // est lue séparément ; le corps, mais aussi les en-têtes et pieds de page, que le remplissage traite lui aussi.
+  const placeholders = [
+    ...new Set(contentParts.flatMap((xml) => [...xml.replace(/<[^>]+>/g, '').matchAll(/\{\{\s*([A-Za-z0-9_.]{1,80})\s*\}\}/g)].map((m) => m[1]))),
+  ].sort();
   return { placeholders, warnings };
 }
 

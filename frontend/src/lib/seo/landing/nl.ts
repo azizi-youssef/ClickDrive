@@ -39,7 +39,7 @@ export const nl: Record<string, LandingText> = {
   },
   'location-voiture-nador-aeroport': {
     h1: 'Auto huren op luchthaven Nador-Al Aroui (NDR)',
-    title: 'Auto huren op luchthaven Nador Al-Aroui | ClickDrive',
+    title: 'Auto huren op luchthaven Nador-Al Aroui | ClickDrive',
     metaDescription:
       'Huur een auto bij aankomst op luchthaven Nador-Al Aroui (NDR) bij lokale verhuurders. Vergelijk prijzen en verstuur gratis je aanvraag.',
     keywords: ['auto huren luchthaven nador', 'autoverhuur luchthaven nador', 'al aroui luchthaven auto', 'NDR auto huren'],
@@ -52,6 +52,16 @@ export const nl: Record<string, LandingText> = {
         question: 'Hoe gaat het ophalen op de luchthaven?',
         answer:
           'Je vermeldt je vluchtnummer en aankomsttijd in de aanvraag. Na bevestiging spreekt de verhuurder de ontmoetingsplek met je af; het contract en de inspectie van het voertuig gebeuren bij de sleuteloverdracht.',
+      },
+      {
+        question: 'Wat als mijn vlucht vertraging heeft?',
+        answer:
+          'Vermeld uw vluchtnummer in de aanvraag, zodat de verhuurder uw aankomsttijd kent. Wijzigt die, laat het de verhuurder dan via WhatsApp weten zodat hij de afspraak aanpast.',
+      },
+      {
+        question: 'Wanneer betaal ik en welke borg mag ik verwachten?',
+        answer:
+          'De aanvraag versturen is gratis en vrijblijvend. De dagprijs en borg van de verhuurder staan op elke voertuigpagina; u betaalt rechtstreeks bij de verhuurder bij de sleuteloverdracht.',
       },
       DELIVERY,
       DOCUMENTS,
