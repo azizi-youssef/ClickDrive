@@ -234,7 +234,7 @@ export function HomeClient({
           HERO — Contenu affiché dès le premier rendu (aucun fondu bloquant),
           recherche immédiatement utilisable
       ================================================================= */}
-      <section className="relative isolate overflow-hidden bg-[#070B12] text-white">
+      <section className="relative isolate overflow-hidden bg-[#070B12] text-white lg:flex lg:min-h-[min(calc(100svh-7.9rem),64rem)] lg:flex-col lg:justify-center">
         {/* Photo d'ambiance : texte alternatif descriptif, chargée en priorité (élément LCP) */}
         <Image
           src="/hero-nador.png"
