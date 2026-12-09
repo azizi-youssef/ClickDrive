@@ -1,3 +1,4 @@
+import { invalidatePublicCatalog } from '@/lib/cache/public-catalog';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAgencyPermissionApi } from '@/lib/auth/access-api';
 import { createAdminClient } from '@/lib/supabase/server';
@@ -97,6 +98,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     return failure('Les paramètres n’ont pas pu être enregistrés. Réessayez.', 500);
   }
 
+  invalidatePublicCatalog();
   return NextResponse.json({
     success: true,
     data: updated,

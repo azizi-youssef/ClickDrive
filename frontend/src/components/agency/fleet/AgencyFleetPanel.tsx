@@ -17,6 +17,7 @@ import {
   EyeOff,
   Camera,
   Motorbike,
+  Wrench,
 } from 'lucide-react';
 import { cn, formatPrice } from '@/lib/utils';
 import { heading } from '@/lib/design/tokens';
@@ -85,6 +86,7 @@ export function AgencyFleetPanel({
 }) {
   const [pendingDelete, setPendingDelete] = useState<VehicleRow | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [maintenanceBusyId, setMaintenanceBusyId] = useState<string | null>(null);
   const [vehicles, setVehicles] = useState<VehicleRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -220,6 +222,36 @@ export function AgencyFleetPanel({
       void loadVehicles();
     } catch (err: unknown) {
       onNotify?.('error', err instanceof Error && err.message ? err.message : 'Erreur lors de la mise à jour de la publication.');
+    }
+  };
+
+  /**
+   * Interrupteur « En cours d'entretien » : le véhicule devient aussitôt non réservable (statut MAINTENANCE) et revient
+   * en service d'un clic (AVAILABLE). Sans dates : pour un entretien daté et chiffré, voir « Bloquer des dates ».
+   * Seuls les véhicules disponibles ou déjà en entretien sont concernés : un véhicule en location ou bloqué garde son statut.
+   */
+  const toggleMaintenance = async (vehicle: VehicleRow) => {
+    if (!canManage || maintenanceBusyId) return;
+    if (vehicle.status !== 'AVAILABLE' && vehicle.status !== 'MAINTENANCE') return;
+    const next = vehicle.status === 'MAINTENANCE' ? 'AVAILABLE' : 'MAINTENANCE';
+    setMaintenanceBusyId(vehicle.id);
+    try {
+      const res = await fetch(`/api/agencies/${agencyId}/vehicles/${vehicle.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: next }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || json?.success === false) throw new Error(json?.error || 'Échec de la mise à jour');
+      onNotify?.(
+        'success',
+        next === 'MAINTENANCE' ? 'Véhicule en cours d’entretien : il n’est plus réservable.' : 'Véhicule remis en service.'
+      );
+      void loadVehicles();
+    } catch (err: unknown) {
+      onNotify?.('error', err instanceof Error && err.message ? err.message : 'Erreur lors de la mise à jour du statut.');
+    } finally {
+      setMaintenanceBusyId(null);
     }
   };
 
@@ -525,7 +557,7 @@ export function AgencyFleetPanel({
                     >
                       {v.status === 'AVAILABLE' && 'Disponible'}
                       {v.status === 'RENTED' && 'En location'}
-                      {v.status === 'MAINTENANCE' && 'Maintenance'}
+                      {v.status === 'MAINTENANCE' && 'En entretien'}
                       {v.status === 'BLOCKED' && 'Bloqué'}
                     </span>
                     {!v.published && (
@@ -600,6 +632,26 @@ export function AgencyFleetPanel({
                               <Eye className="h-4 w-4 text-emerald-600" />
                             )}
                           </button>
+                          {(v.status === 'AVAILABLE' || v.status === 'MAINTENANCE') && (
+                            <button
+                              type="button"
+                              onClick={() => void toggleMaintenance(v)}
+                              disabled={maintenanceBusyId !== null}
+                              aria-pressed={v.status === 'MAINTENANCE'}
+                              title={v.status === 'MAINTENANCE' ? 'Remettre en service' : 'Mettre en cours d’entretien'}
+                              aria-label={v.status === 'MAINTENANCE' ? 'Remettre en service' : 'Mettre en cours d’entretien'}
+                              className={cn(
+                                'flex h-11 w-11 items-center justify-center rounded-lg sm:h-auto sm:w-auto sm:p-2 hover:bg-slate-100 disabled:opacity-50',
+                                v.status === 'MAINTENANCE' ? 'bg-amber-50 text-amber-700' : 'text-slate-600'
+                              )}
+                            >
+                              {maintenanceBusyId === v.id ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                              ) : (
+                                <Wrench className="h-4 w-4" />
+                              )}
+                            </button>
+                          )}
                         </>
                       )}
                       <button

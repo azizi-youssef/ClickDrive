@@ -149,6 +149,8 @@ const agencyAreaHeaders = securityHeaders.map((header) =>
 );
 
 const nextConfig: NextConfig = {
+  // Deux layouts racine (app/(app) et app/(site)/[lang]) : la page 404 du site est définie dans app/global-not-found.tsx
+  experimental: { globalNotFound: true },
   transpilePackages: ["@clickdrive/shared"],
   outputFileTracingIncludes: {
     "/api/admin/agencies/sync-logos": [

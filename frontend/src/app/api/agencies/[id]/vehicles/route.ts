@@ -1,3 +1,4 @@
+import { invalidatePublicCatalog } from '@/lib/cache/public-catalog';
 import { sortVehicleImages, type VehicleFeatureRow, type VehicleImageRow } from '@/lib/api/vehicle-media';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAgencyPermissionApi } from '@/lib/auth/access-api';
@@ -296,6 +297,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     }
   }
 
+  invalidatePublicCatalog();
   return NextResponse.json({
     success: true,
     data: {

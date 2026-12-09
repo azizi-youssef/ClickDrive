@@ -15,6 +15,7 @@ Rien ici ne peut être vérifié depuis le dépôt : à contrôler dans le table
 | `CONTRACTS_RECONCILE_ENABLED` | `true` : la tâche quotidienne supprime les fichiers `generated/` orphelins | Simulation : rapport seulement |
 | `TRACKING_WEBHOOK_SECRET_KLICKDRIVE_GATEWAY`, `TRACKING_WEBHOOK_SECRET_TRACCAR` | Signature des webhooks GPS (32 caractères minimum) | La route répond 503, rien n'est accepté |
 | `WHATSAPP_APP_SECRET`, `WHATSAPP_WEBHOOK_VERIFY_TOKEN`, `WHATSAPP_TEMPLATE_*` | WhatsApp | Notifications WhatsApp désactivées |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` (ou `KV_REST_API_URL` / `KV_REST_API_TOKEN`) | Limiteur de débit partagé sur Upstash Redis (un seul appel, sans requête SQL) | Repli sur le limiteur SQL `private.api_rate_limits` : tout fonctionne, un peu plus lentement |
 | `RESEND_API_KEY`, `EMAIL_FROM`, `CONTACT_INBOX_EMAIL` | E-mails | Pas d'envoi |
 
 Générer un secret : `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.

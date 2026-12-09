@@ -102,8 +102,15 @@ export async function POST(request: NextRequest, context: RouteContext) {
         409
       );
     }
-    console.error('[AgencyMembers] Supabase invitation failed:', invitationError.message);
-    return failure('Impossible d’envoyer l’invitation.', 502);
+    console.error('[AgencyMembers] Supabase invitation failed:', invitationError.code, invitationError.status, invitationError.message);
+    // Causes fréquentes côté envoi d'e-mail (réglages Supabase Auth), expliquées à l'agence plutôt qu'un échec muet
+    if (invitationError.code === 'over_email_send_rate_limit' || invitationError.status === 429) {
+      return failure('Trop d’e-mails d’invitation envoyés en peu de temps. Réessayez dans une heure.', 429);
+    }
+    if (invitationError.code === 'email_address_not_authorized') {
+      return failure('Le service d’e-mail de la plateforme n’est pas autorisé à écrire à cette adresse. Contactez le support ClickDrive.', 502);
+    }
+    return failure('Impossible d’envoyer l’invitation. Vérifiez l’adresse e-mail, puis réessayez ou contactez le support.', 502);
   }
   const userId = invitation.user?.id;
   if (!userId) return failure('Supabase n’a pas retourné le compte invité.', 502);

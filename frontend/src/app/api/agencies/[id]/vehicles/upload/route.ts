@@ -1,3 +1,4 @@
+import { invalidatePublicCatalog } from '@/lib/cache/public-catalog';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAgencyPermissionApi } from '@/lib/auth/access-api';
 import { createAdminClient } from '@/lib/supabase/server';
@@ -5,7 +6,9 @@ import { detectImageType, type DetectedImage } from '@/lib/utils/image-upload';
 
 type RouteContext = { params: Promise<{ id: string }> };
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 Mo
+// Limite de corps de requête de la plateforme : 4,5 Mo. Le client compresse puis envoie par lots de 4 Mo maximum.
+const MAX_FILE_SIZE = 4 * 1024 * 1024;
+const MAX_REQUEST_SIZE = 4 * 1024 * 1024 + 256 * 1024;
 const MAX_FILES = 10;
 
 function failure(message: string, status: number) {
@@ -19,8 +22,8 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
   // Refus précoce des requêtes manifestement trop lourdes, avant de lire le corps
   const contentLength = Number(request.headers.get('content-length'));
-  if (Number.isFinite(contentLength) && contentLength > MAX_FILES * MAX_FILE_SIZE + 256 * 1024) {
-    return failure(`Envoi trop volumineux (${MAX_FILES} photos de 10 Mo maximum).`, 413);
+  if (Number.isFinite(contentLength) && contentLength > MAX_REQUEST_SIZE) {
+    return failure('Envoi trop volumineux (4 Mo maximum par envoi).', 413);
   }
 
   let formData: FormData;
@@ -41,7 +44,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
   for (const file of files) {
     if (file.size > MAX_FILE_SIZE) {
       return failure(
-        `Fichier trop volumineux (${Math.round(file.size / 1024 / 1024)} Mo). La limite maximale est de 10 Mo.`,
+        `Fichier trop volumineux (${Math.round(file.size / 1024 / 1024)} Mo). La limite maximale est de 4 Mo.`,
         400
       );
     }
@@ -118,6 +121,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     }
   }
 
+  if (insertedCount > 0) invalidatePublicCatalog();
   return NextResponse.json({
     success: true,
     data: {

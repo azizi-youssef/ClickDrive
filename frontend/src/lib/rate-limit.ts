@@ -43,11 +43,69 @@ export function checkRateLimit(
   return { ok: true };
 }
 
+/* ───────── Upstash Redis (limiteur partagé principal, optionnel) ─────────
+ * Compteur à fenêtre fixe, atomique (INCR + expiration dans un seul script Lua : jamais de clé sans expiration, donc jamais
+ * de blocage définitif). Appelé par l'API REST d'Upstash, sans dépendance supplémentaire. Variables : UPSTASH_REDIS_REST_URL et
+ * UPSTASH_REDIS_REST_TOKEN (ou KV_REST_API_URL / KV_REST_API_TOKEN, nommées ainsi par l'intégration Vercel). Absentes, ou en
+ * cas d'indisponibilité d'Upstash, le limiteur SQL ci-dessous prend le relais : une panne du cache ne bloque personne.
+ */
+const UPSTASH_TIMEOUT_MS = 1_500;
+/* Disjoncteur : après un échec, Upstash est ignoré pendant ce délai (sinon chaque requête attendrait jusqu'au timeout
+ * avant de retomber sur le limiteur SQL pendant toute la panne). */
+const UPSTASH_COOLDOWN_MS = 30_000;
+let upstashBlockedUntil = 0;
+
+/** Réarme le disjoncteur (tests) */
+export function resetUpstashCircuit(): void {
+  upstashBlockedUntil = 0;
+}
+const UPSTASH_SCRIPT =
+  "local c = redis.call('INCR', KEYS[1]) if c == 1 then redis.call('PEXPIRE', KEYS[1], ARGV[1]) end return {c, redis.call('PTTL', KEYS[1])}";
+
+function upstashConfig(): { url: string; token: string } | null {
+  const url = (process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL ?? '').trim().replace(/\/+$/, '');
+  const token = (process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN ?? '').trim();
+  return url.startsWith('https://') && token ? { url, token } : null;
+}
+
+export async function checkUpstashRateLimit(key: string, limit: number, windowMs: number): Promise<RateLimitResult | null> {
+  const config = upstashConfig();
+  if (!config) return null;
+  if (Date.now() < upstashBlockedUntil) return null;
+  const redisKey = `rl:${createHash('sha256').update(key).digest('hex')}`;
+  try {
+    const response = await fetch(config.url, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${config.token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(['EVAL', UPSTASH_SCRIPT, '1', redisKey, String(Math.max(1, Math.floor(windowMs)))]),
+      cache: 'no-store',
+      signal: AbortSignal.timeout(UPSTASH_TIMEOUT_MS),
+    });
+    const body: unknown = await response.json().catch(() => null);
+    const result = body && typeof body === 'object' && 'result' in body ? (body as { result: unknown }).result : null;
+    if (!response.ok || !Array.isArray(result) || typeof result[0] !== 'number') {
+      upstashBlockedUntil = Date.now() + UPSTASH_COOLDOWN_MS;
+      console.warn('[RateLimit] Upstash a répondu de façon inattendue (HTTP ' + response.status + ') : limiteur SQL utilisé.');
+      return null;
+    }
+    const count = result[0];
+    const ttlMs = typeof result[1] === 'number' && result[1] > 0 ? result[1] : windowMs;
+    return count <= limit ? { ok: true } : { ok: false, retryAfterSec: Math.max(1, Math.ceil(ttlMs / 1000)) };
+  } catch (error) {
+    upstashBlockedUntil = Date.now() + UPSTASH_COOLDOWN_MS;
+    console.warn('[RateLimit] Upstash indisponible, limiteur SQL utilisé :', error instanceof Error ? error.message : error);
+    return null;
+  }
+}
+
 export async function checkDistributedRateLimit(
   key: string,
   limit: number,
   windowMs: number
 ): Promise<RateLimitResult | null> {
+  const shared = await checkUpstashRateLimit(key, limit, windowMs);
+  if (shared) return shared;
+
   const supabase = await createAdminClient();
   if (!supabase) return null;
 

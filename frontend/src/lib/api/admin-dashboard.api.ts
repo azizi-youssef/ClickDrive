@@ -73,9 +73,27 @@ export async function fetchAdminOverview(): Promise<AdminOverview> {
   return parseJson(res, (b) => b.data as AdminOverview | undefined);
 }
 
+/** Plafond de sécurité : 40 pages de 500 réservations (20 000) avant d'abandonner la lecture de la suite */
+const ADMIN_BOOKINGS_MAX_PAGES = 40;
+
+/**
+ * Toutes les réservations, lues par pages de 500 : chaque réponse reste de taille bornée (la plateforme
+ * limite aussi les réponses de fonction à 4,5 Mo) tout en gardant les écrans admin qui filtrent et totalisent
+ * côté navigateur.
+ */
 export async function fetchAdminBookings(): Promise<Booking[]> {
-  const res = await fetch('/api/bookings', { cache: 'no-store' });
-  return parseJson(res, (b) => b.bookings);
+  const all: Booking[] = [];
+  for (let page = 1; page <= ADMIN_BOOKINGS_MAX_PAGES; page += 1) {
+    const res = await fetch(`/api/bookings?page=${page}&pageSize=500`, { cache: 'no-store' });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok || body?.success === false) {
+      throw new Error(body?.error ?? `Erreur HTTP ${res.status}`);
+    }
+    const rows: Booking[] = Array.isArray(body?.bookings) ? body.bookings : [];
+    all.push(...rows);
+    if (!body?.pagination?.hasMore) break;
+  }
+  return all;
 }
 
 export async function fetchAdminAgencies(): Promise<AdminAgency[]> {

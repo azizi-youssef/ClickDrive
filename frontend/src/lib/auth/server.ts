@@ -35,11 +35,12 @@ export async function getServerAuth(): Promise<ServerAuthContext | null> {
   if (!userData.user) return null;
   const user = userData.user;
 
-  const { data: profile, error: profileError } = await supabase
-    .from('profiles')
-    .select('id, email, full_name, avatar_url, role')
-    .eq('id', user.id)
-    .maybeSingle();
+  // Profil et appartenances ne dépendent que de l'identifiant utilisateur : lus en parallèle (un aller-retour de moins)
+  const [profileResult, membershipsResult] = await Promise.all([
+    supabase.from('profiles').select('id, email, full_name, avatar_url, role').eq('id', user.id).maybeSingle(),
+    supabase.from('agency_members').select('agency_id, role').eq('user_id', user.id).eq('status', 'ACTIVE'),
+  ]);
+  const { data: profile, error: profileError } = profileResult;
 
   if (profileError) {
     console.error('[Auth] Profile lookup failed:', profileError.message);
@@ -55,11 +56,7 @@ export async function getServerAuth(): Promise<ServerAuthContext | null> {
     return null;
   }
 
-  const { data: memberships, error: membershipsError } = await supabase
-    .from('agency_members')
-    .select('agency_id, role')
-    .eq('user_id', user.id)
-    .eq('status', 'ACTIVE');
+  const { data: memberships, error: membershipsError } = membershipsResult;
 
   if (membershipsError) {
     console.error('[Auth] Agency membership lookup failed:', membershipsError.message);

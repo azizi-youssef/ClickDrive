@@ -11,6 +11,7 @@ import { forwardJsonRequest, markDeprecated } from '@/lib/api/forward-request';
 import { isUuid } from '@/lib/availability/status';
 import { unexpectedVehicleFields, violationResponseInit } from '@/lib/vehicles/protected-fields';
 import { POST as createAgencyVehicle } from '@/app/api/agencies/[id]/vehicles/route';
+import { withObservability } from '@/lib/observability/api';
 
 /** Taille maximale d'une page de résultats (aucune requête non bornée) */
 const MAX_LIMIT = 500;
@@ -25,7 +26,7 @@ function boundedInt(value: string | null, fallback: number, min: number, max: nu
   return Math.min(Math.max(Math.trunc(parsed), min), max);
 }
 
-export async function GET(req: NextRequest) {
+async function handleGet(req: NextRequest) {
   try {
     const { searchParams } = req.nextUrl;
     const startDate = searchParams.get('startDate') || undefined;
@@ -147,3 +148,5 @@ export async function POST(req: NextRequest) {
     return serverError(error, '/api/vehicles');
   }
 }
+
+export const GET = withObservability('/api/vehicles', handleGet);

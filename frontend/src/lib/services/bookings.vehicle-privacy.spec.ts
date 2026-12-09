@@ -69,7 +69,7 @@ describe('Véhicule joint aux réservations : jamais de champ privé hors du ser
 
   it('lecture service-role (données client, PDF) : plaque, n° interne et documents retirés du résultat', async () => {
     const one = await bookingsService.getBookingByReference(REF, true);
-    const many = await bookingsService.getBookings({ customerId: 'c0000000-0000-4000-8000-000000000001' }, true);
+    const { bookings: many } = await bookingsService.getBookings({ customerId: 'c0000000-0000-4000-8000-000000000001' }, true);
     expect(serviceCalls.length).toBeGreaterThan(0);
     for (const booking of [one, ...many]) {
       const vehicle = booking?.vehicle as unknown as Record<string, unknown>;

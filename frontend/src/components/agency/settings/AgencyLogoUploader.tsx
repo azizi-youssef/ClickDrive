@@ -2,8 +2,10 @@
 
 import { useState, type ChangeEvent } from 'react';
 import { ImagePlus, Loader2 } from 'lucide-react';
+import { compressImage, MAX_REQUEST_BYTES } from '@/lib/utils/image-compress';
 
-const MAX_LOGO_SIZE = 5 * 1024 * 1024;
+// Fichier d'origine accepté avant compression ; l'envoi lui-même reste sous la limite de la plateforme (4,5 Mo)
+const MAX_ORIGINAL_SIZE = 25 * 1024 * 1024;
 
 export function AgencyLogoUploader({
   agencyId,
@@ -25,18 +27,22 @@ export function AgencyLogoUploader({
   const imageLabel = brandingType === 'banner' ? 'bannière' : 'logo';
 
   const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.currentTarget.files?.[0];
+    const original = event.currentTarget.files?.[0];
     event.currentTarget.value = '';
-    if (!file) return;
+    if (!original) return;
 
-    if (file.size > MAX_LOGO_SIZE) {
-      setError(`L’image ne peut pas dépasser 5 Mo.`);
+    if (original.size > MAX_ORIGINAL_SIZE) {
+      setError(`L’image ne peut pas dépasser 25 Mo.`);
       return;
     }
 
     setUploading(true);
     setError(null);
     try {
+      const file = await compressImage(original, { maxEdge: brandingType === 'banner' ? 1920 : 1024 });
+      if (file.size > MAX_REQUEST_BYTES) {
+        throw new Error('L’image reste trop lourde après compression (4 Mo maximum). Choisissez une image plus légère.');
+      }
       const formData = new FormData();
       formData.set(brandingType, file);
       const response = await fetch(`/api/agencies/${agencyId}/branding`, {
@@ -73,7 +79,7 @@ export function AgencyLogoUploader({
       </div>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold text-slate-800">{brandingType === 'banner' ? 'Bannière de l’agence' : 'Logo de l’agence'}</p>
-        <p className="mt-0.5 text-xs text-slate-500">JPEG, PNG ou WebP — 5 Mo maximum.</p>
+        <p className="mt-0.5 text-xs text-slate-500">JPEG, PNG ou WebP — allégée automatiquement avant l’envoi.</p>
         <label className={`mt-2 inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 ${disabled || uploading ? 'pointer-events-none opacity-50' : ''}`}>
           {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ImagePlus className="h-3.5 w-3.5" />}
           {uploading ? 'Enregistrement…' : imageUrl ? `Remplacer ${imageLabel}` : `Ajouter ${imageLabel}`}

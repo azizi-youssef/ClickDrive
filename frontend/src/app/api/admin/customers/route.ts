@@ -26,6 +26,9 @@ export interface AdminCustomer {
   }>;
 }
 
+const DEFAULT_PAGE_SIZE = 20;
+const MAX_PAGE_SIZE = 100;
+
 export async function GET(request: NextRequest) {
   const gate = await requirePlatformPermissionApi('customers.read');
   if (gate.denied) return gate.denied;
@@ -36,126 +39,34 @@ export async function GET(request: NextRequest) {
   }
 
   const { searchParams } = new URL(request.url);
-  const q = (searchParams.get('q') || '').trim().toLowerCase();
-  const countryFilter = searchParams.get('country') || 'ALL';
+  const q = (searchParams.get('q') || '').trim().slice(0, 100);
+  const countryFilter = (searchParams.get('country') || 'ALL').slice(0, 60);
+  const page = Math.min(Math.max(1, Number.parseInt(searchParams.get('page') ?? '1', 10) || 1), 100_000);
+  const pageSize = Math.min(Math.max(1, Number.parseInt(searchParams.get('pageSize') ?? '', 10) || DEFAULT_PAGE_SIZE), MAX_PAGE_SIZE);
 
   try {
-    // 1. Récupérer toutes les réservations avec détails clients
-    const { data: bookings, error: bErr } = await supabase
-      .from('bookings')
-      .select(`
-        id, reference, booking_ref,
-        customer_name, customer_email, customer_phone,
-        first_name, last_name, cin, customer_country,
-        total_price, status, start_date, end_date, created_at,
-        vehicle:vehicles(brand, model)
-      `)
-      .order('created_at', { ascending: false });
-
-    if (bErr) throw bErr;
-
-    // 2. Agréger par identifiant unique client (email ou téléphone)
-    const customerMap = new Map<string, AdminCustomer>();
-
-    (bookings || []).forEach((b) => {
-      const email = (b.customer_email || '').trim().toLowerCase();
-      const phone = (b.customer_phone || '').trim();
-      const key = email || phone || b.cin || b.id;
-
-      if (!key) return;
-
-      const vehicle = Array.isArray(b.vehicle) ? b.vehicle[0] : b.vehicle;
-      const vehicleName = vehicle ? `${vehicle.brand} ${vehicle.model}` : 'Véhicule';
-      const ref = b.reference || b.booking_ref || b.id.slice(0, 8);
-      const price = Number(b.total_price) || 0;
-      const bookingDate = b.created_at || b.start_date || '';
-
-      const existing = customerMap.get(key);
-
-      if (!existing) {
-        customerMap.set(key, {
-          id: key,
-          name: b.customer_name || `${b.first_name || ''} ${b.last_name || ''}`.trim() || 'Client',
-          email: b.customer_email || '—',
-          phone: b.customer_phone || '—',
-          cin: b.cin || '—',
-          country: b.customer_country || 'Maroc',
-          bookingCount: 1,
-          totalSpent: price,
-          lastBookingDate: bookingDate,
-          lastBookingRef: ref,
-          lastStatus: b.status,
-          firstBookingDate: bookingDate,
-          bookings: [
-            {
-              id: b.id,
-              reference: ref,
-              vehicleName,
-              startDate: b.start_date,
-              endDate: b.end_date,
-              totalPrice: price,
-              status: b.status,
-            },
-          ],
-        });
-      } else {
-        existing.bookingCount += 1;
-        existing.totalSpent += price;
-        existing.firstBookingDate = bookingDate; // Vu que l'ordre est décroissant
-        if (existing.bookings.length < 5) {
-          existing.bookings.push({
-            id: b.id,
-            reference: ref,
-            vehicleName,
-            startDate: b.start_date,
-            endDate: b.end_date,
-            totalPrice: price,
-            status: b.status,
-          });
-        }
-      }
+    // Agrégation, recherche, indicateurs et pagination faites en base (migration 20261211000100) :
+    // la route ne lit plus toutes les réservations de la plateforme.
+    const { data, error } = await supabase.rpc('admin_customer_directory', {
+      p_search: q,
+      p_country: countryFilter,
+      p_limit: pageSize,
+      p_offset: (page - 1) * pageSize,
     });
+    if (error) throw error;
 
-    let customers = Array.from(customerMap.values());
-
-    // 3. Filtrage recherche
-    if (q) {
-      customers = customers.filter(
-        (c) =>
-          c.name.toLowerCase().includes(q) ||
-          c.email.toLowerCase().includes(q) ||
-          c.phone.includes(q) ||
-          c.cin.toLowerCase().includes(q)
-      );
-    }
-
-    if (countryFilter !== 'ALL') {
-      customers = customers.filter(
-        (c) => c.country.toLowerCase() === countryFilter.toLowerCase()
-      );
-    }
-
-    // 4. Calcul des KPIs clients
-    const totalCustomers = customerMap.size;
-    const repeatCustomers = Array.from(customerMap.values()).filter((c) => c.bookingCount > 1).length;
-    const totalVolume = Array.from(customerMap.values()).reduce((sum, c) => sum + c.totalSpent, 0);
-    const averageSpendPerCustomer = totalCustomers > 0 ? Math.round(totalVolume / totalCustomers) : 0;
-
+    const result = (data ?? {}) as { customers?: AdminCustomer[]; total?: number; kpis?: Record<string, number> };
+    const total = Number(result.total ?? 0);
     return NextResponse.json({
       success: true,
       data: {
-        customers,
-        kpis: {
-          totalCustomers,
-          repeatCustomers,
-          repeatRate: totalCustomers > 0 ? Math.round((repeatCustomers / totalCustomers) * 100) : 0,
-          averageSpendPerCustomer,
-          totalVolume,
-        },
+        customers: result.customers ?? [],
+        kpis: result.kpis ?? { totalCustomers: 0, repeatCustomers: 0, repeatRate: 0, averageSpendPerCustomer: 0, totalVolume: 0 },
+        pagination: { page, pageSize, total, totalPages: Math.max(1, Math.ceil(total / pageSize)) },
       },
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Erreur chargement clients';
-    return NextResponse.json({ success: false, error: message }, { status: 500 });
+    console.error('[AdminCustomers] Directory failed:', err instanceof Error ? err.message : err);
+    return NextResponse.json({ success: false, error: 'Impossible de charger les clients.' }, { status: 500 });
   }
 }

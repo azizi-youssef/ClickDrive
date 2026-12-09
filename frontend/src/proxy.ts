@@ -2,7 +2,8 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { updateSession } from '@/lib/supabase/middleware';
 import { siteConfig } from '@/config/site';
 import { DEFAULT_LOCALE, LOCALE_COOKIE_KEY, isLocale, localeFromAcceptLanguage, type Locale } from '@/lib/i18n/config';
-import { canonicalPath, isLocalizedPath, isUnlocalizedArea, localizeHref, splitLocalePrefix } from '@/lib/i18n/routing';
+import { REQUEST_ID_HEADER, resolveRequestId } from '@/lib/observability/request-id';
+import { canonicalPath, isLocalizedPath, isStaticLocalePath, isUnlocalizedArea, localizeHref, splitLocalePrefix } from '@/lib/i18n/routing';
 
 /** Ancien nom de domaine (KlickDrive) : redirigé définitivement vers ClickDrive, chemin et paramètres conservés */
 const LEGACY_HOSTS = new Set(['klickdrive.ma', 'www.klickdrive.ma']);
@@ -22,7 +23,14 @@ function redirectTo(request: NextRequest, href: string, status: 307 | 308): Next
   return NextResponse.redirect(new URL(href, request.url), status);
 }
 
-export async function proxy(request: NextRequest) {
+/** Dossier interne des pages statiques par langue (app/(site)/site-static/[lang]) : jamais une adresse publique */
+const STATIC_PAGES_ROOT = '/site-static';
+
+async function routeRequest(request: NextRequest) {
+  if (request.nextUrl.pathname === STATIC_PAGES_ROOT || request.nextUrl.pathname.startsWith(`${STATIC_PAGES_ROOT}/`)) {
+    return new NextResponse('Not found', { status: 404 });
+  }
+
   const host = request.headers.get('host')?.split(':')[0]?.toLowerCase();
   if (host && LEGACY_HOSTS.has(host) && host !== CANONICAL_HOST) {
     const { pathname, search } = request.nextUrl;
@@ -45,7 +53,7 @@ export async function proxy(request: NextRequest) {
       return redirectTo(request, `${localizeHref(canonical.path, prefix)}${search}`, 308);
     }
     const rewrite = request.nextUrl.clone();
-    rewrite.pathname = canonical.path;
+    rewrite.pathname = isStaticLocalePath(canonical.path) ? `${STATIC_PAGES_ROOT}/${prefix}${canonical.path}` : canonical.path;
     const response = await updateSession(request, { path: canonical.path, locale: prefix, rewrite });
     return cookieLocale === prefix ? response : rememberLocale(response, prefix);
   }
@@ -60,7 +68,27 @@ export async function proxy(request: NextRequest) {
     }
   }
 
+  if (isStaticLocalePath(pathname)) {
+    // Page statique (app/(site)/[lang]) : l'adresse française est servie par /fr/<chemin>, sans changer l'adresse visible
+    const rewrite = request.nextUrl.clone();
+    rewrite.pathname = `${STATIC_PAGES_ROOT}/${DEFAULT_LOCALE}${pathname}`;
+    return updateSession(request, { path: pathname, locale: DEFAULT_LOCALE, rewrite });
+  }
+
   return updateSession(request, { path: pathname, locale: DEFAULT_LOCALE });
+}
+
+/**
+ * Point d'entrée du proxy : chaque requête reçoit un identifiant de corrélation (celui d'un relais s'il est bien formé, sinon
+ * un nouveau), transmis aux routes par l'en-tête de requête et renvoyé dans l'en-tête de réponse (y compris redirections et 404).
+ * Il relie le journal d'une route, l'erreur remontée et la réponse vue par le visiteur.
+ */
+export async function proxy(request: NextRequest) {
+  const requestId = resolveRequestId(request.headers.get(REQUEST_ID_HEADER));
+  request.headers.set(REQUEST_ID_HEADER, requestId);
+  const response = await routeRequest(request);
+  response.headers.set(REQUEST_ID_HEADER, requestId);
+  return response;
 }
 
 export const config = {

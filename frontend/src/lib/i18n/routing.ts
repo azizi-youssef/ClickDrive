@@ -36,6 +36,16 @@ export function isLocalizedPath(path: string): boolean {
   return Boolean(single && LANDING_SLUGS[single[1]]);
 }
 
+/**
+ * Pages servies par app/(site)/[lang] : la langue vient de l'adresse, la page est mise en cache (ISR). Le proxy les
+ * réécrit vers /<langue>/<chemin> (y compris le français, sans préfixe visible). Toute autre page reste dans app/(app).
+ */
+const STATIC_LOCALE_PATHS = new Set(['/cgv', '/confidentialite', '/mentions-legales', '/faq']);
+
+export function isStaticLocalePath(path: string): boolean {
+  return STATIC_LOCALE_PATHS.has(path);
+}
+
 export function isUnlocalizedArea(path: string): boolean {
   return UNLOCALIZED_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
 }

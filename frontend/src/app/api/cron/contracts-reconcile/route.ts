@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireCronAuth } from '@/lib/api/cron-auth';
 import { serverError } from '@/lib/api/server-error';
 import { runContractReconciliation } from '@/lib/contracts/reconciliation.service';
+import { withCronMonitoring } from '@/lib/observability/api';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -11,7 +12,7 @@ export const maxDuration = 60;
  * Appelée chaque jour par .github/workflows/contracts-reconcile.yml avec « Authorization: Bearer CRON_SECRET ».
  * Simulation seule tant que CONTRACTS_RECONCILE_ENABLED n'est pas « true » : rien n'est supprimé.
  */
-export async function GET(req: NextRequest) {
+async function handleGet(req: NextRequest) {
   const denied = requireCronAuth(req);
   if (denied) return denied;
   try {
@@ -22,3 +23,5 @@ export async function GET(req: NextRequest) {
     return serverError(error, '/api/cron/contracts-reconcile');
   }
 }
+
+export const GET = withCronMonitoring('contracts-reconcile', handleGet);

@@ -1,3 +1,4 @@
+import { PUBLIC_CATALOG_TAG } from '@/lib/cache/public-catalog';
 import { cache } from 'react';
 import { unstable_cache } from 'next/cache';
 import { unstable_rethrow } from 'next/navigation';
@@ -39,7 +40,7 @@ async function loadPublicCatalog(withoutSession: boolean): Promise<PublicCatalog
  */
 const cachedPublicCatalog = unstable_cache(() => loadPublicCatalog(true), ['public-catalog-v1'], {
   revalidate: PUBLIC_CATALOG_REVALIDATE_SECONDS,
-  tags: ['public-catalog'],
+  tags: [PUBLIC_CATALOG_TAG],
 });
 
 /**

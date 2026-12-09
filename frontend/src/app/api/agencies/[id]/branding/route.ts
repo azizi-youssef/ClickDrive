@@ -1,3 +1,4 @@
+import { invalidatePublicCatalog } from '@/lib/cache/public-catalog';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   requireAgencyPermissionApi,
@@ -9,7 +10,8 @@ import { hasValidImageSignature } from '@/lib/utils/image-upload';
 type RouteContext = { params: Promise<{ id: string }> };
 
 const BUCKET = 'klickdrive-agency-logos';
-const MAX_FILE_SIZE = 5 * 1024 * 1024;
+// 4 Mo : la plateforme (Vercel) refuse de toute façon les corps de requête de plus de 4,5 Mo ; le client compresse avant l'envoi
+const MAX_FILE_SIZE = 4 * 1024 * 1024;
 const IMAGE_TYPES = new Map([
   ['image/jpeg', 'jpg'],
   ['image/png', 'png'],
@@ -57,7 +59,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
   const contentLength = Number(request.headers.get('content-length'));
   if (Number.isFinite(contentLength) && contentLength > MAX_FILE_SIZE + 64 * 1024) {
-    return failure('L’image ne peut pas dépasser 5 Mo.', 413);
+    return failure('L’image ne peut pas dépasser 4 Mo.', 413);
   }
 
   let formData: FormData;
@@ -72,7 +74,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
   if (!(value instanceof File) || value.size === 0) {
     return failure('Sélectionnez un fichier image.', 400);
   }
-  if (value.size > MAX_FILE_SIZE) return failure('L’image ne peut pas dépasser 5 Mo.', 413);
+  if (value.size > MAX_FILE_SIZE) return failure('L’image ne peut pas dépasser 4 Mo.', 413);
 
   const extension = IMAGE_TYPES.get(value.type);
   if (!extension) return failure('Choisissez une image JPEG, PNG ou WebP.', 415);
@@ -138,6 +140,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     }
   }
 
+  invalidatePublicCatalog();
   return NextResponse.json(
     { success: true, data: updated },
     { headers: { 'Cache-Control': 'no-store' } }

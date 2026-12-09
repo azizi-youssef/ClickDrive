@@ -1,3 +1,4 @@
+import { invalidatePublicCatalog } from '@/lib/cache/public-catalog';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { serverError } from '@/lib/api/server-error';
@@ -79,6 +80,8 @@ export async function POST(req: NextRequest) {
       }
       throw new Error(insertError.message);
     }
+    // Un avis change la note et le nombre d'avis de l'agence (déclencheur SQL), affichés par le catalogue en cache
+    invalidatePublicCatalog();
     return NextResponse.json({ success: true, data: created }, { status: 201 });
   } catch (error) {
     return serverError(error, '/api/reviews/invitation');

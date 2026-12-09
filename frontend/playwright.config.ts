@@ -11,6 +11,8 @@ import { defineConfig, devices } from '@playwright/test';
  * Bureau et mobile sont testés (Chromium uniquement, pour limiter le téléchargement de navigateurs).
  */
 const baseURL = process.env.E2E_BASE_URL ?? 'http://localhost:3000';
+// Canal du navigateur : « chromium » par défaut ; E2E_BROWSER_CHANNEL=msedge (ou chrome) pour utiliser un navigateur déjà installé
+const channel = process.env.E2E_BROWSER_CHANNEL ?? 'chromium';
 
 export default defineConfig({
   testDir: './e2e',
@@ -33,8 +35,8 @@ export default defineConfig({
   },
   // Chromium complet (nouveau mode headless) : rendu identique au navigateur des utilisateurs
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'], channel: 'chromium' } },
-    { name: 'mobile', use: { ...devices['Pixel 7'], channel: 'chromium' } },
+    { name: 'desktop', use: { ...devices['Desktop Chrome'], channel } },
+    { name: 'mobile', use: { ...devices['Pixel 7'], channel } },
   ],
   webServer: process.env.E2E_BASE_URL
     ? undefined

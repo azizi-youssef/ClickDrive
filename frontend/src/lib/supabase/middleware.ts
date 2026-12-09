@@ -28,6 +28,13 @@ function startsWithSegment(path: string, base: string): boolean {
   return path === base || path.startsWith(`${base}/`);
 }
 
+/** Vrai si la requête porte un cookie de session Supabase (« sb-<projet>-auth-token », éventuellement fragmenté) */
+export function hasSupabaseSessionCookie(request: Pick<NextRequest, 'cookies'>): boolean {
+  return request.cookies
+    .getAll()
+    .some((cookie) => cookie.name.startsWith('sb-') && cookie.name.includes('-auth-token') && cookie.value !== '');
+}
+
 /** Zone privée de la page demandée (null : page publique) */
 export function privateAreaFor(path: string): PrivateArea | null {
   if (isPublicLoginPath(path)) return null;
@@ -109,6 +116,10 @@ export async function updateSession(request: NextRequest, routing: SessionRoutin
       },
     },
   });
+
+  // Page publique et visiteur sans cookie de session : rien à valider ni à rafraîchir, donc aucun appel à Supabase Auth
+  // (la majorité des visites). Les zones privées passent toujours par la vérification ci-dessous.
+  if (!area && !hasSupabaseSessionCookie(request)) return supabaseResponse;
 
   // getUser() valide le jeton auprès de Supabase Auth (et rafraîchit la session si nécessaire)
   const {

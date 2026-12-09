@@ -1,3 +1,4 @@
+import { invalidatePublicCatalog } from '@/lib/cache/public-catalog';
 import { NextRequest, NextResponse } from 'next/server';
 import { serverError } from '@/lib/api/server-error';
 import { getServerAuth } from '@/lib/auth/server';
@@ -9,8 +10,9 @@ import {
 } from '@/lib/rate-limit';
 import { reviewsService } from '@/lib/services/reviews.service';
 import { reviewInputSchema } from '@/lib/validations/reviews';
+import { withObservability } from '@/lib/observability/api';
 
-export async function GET(req: NextRequest) {
+async function handleGet(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const vehicleId = searchParams.get('vehicle_id') || searchParams.get('vehicleId');
@@ -28,7 +30,7 @@ export async function GET(req: NextRequest) {
   }
 }
 
-export async function POST(req: NextRequest) {
+async function handlePost(req: NextRequest) {
   try {
     const auth = await getServerAuth();
     if (!auth || auth.role !== 'CUSTOMER') {
@@ -105,6 +107,8 @@ export async function POST(req: NextRequest) {
       rating: parsed.data.rating,
       comment: parsed.data.comment,
     });
+    // Un avis change la note et le nombre d'avis de l'agence (déclencheur SQL), affichés par le catalogue en cache
+    invalidatePublicCatalog();
     return NextResponse.json({ success: true, data: created }, { status: 201 });
   } catch (error: unknown) {
     if (
@@ -121,3 +125,7 @@ export async function POST(req: NextRequest) {
     return serverError(error, '/api/reviews');
   }
 }
+
+export const GET = withObservability('/api/reviews', handleGet);
+
+export const POST = withObservability('/api/reviews', handlePost);

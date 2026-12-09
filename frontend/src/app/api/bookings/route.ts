@@ -3,7 +3,7 @@ import { serverError } from '@/lib/api/server-error';
 import { notifyBookingCreated } from '@/lib/bookings/notifications';
 import { isPlatformAdminRole } from '@clickdrive/shared/booking-state-machine';
 import { getServerAuth, hasAccessPermission } from '@/lib/auth/server';
-import { bookingsService } from '@/lib/services/bookings.service';
+import { BOOKING_LIST_MAX_PAGE_SIZE, BOOKING_LIST_PAGE_SIZE, bookingsService } from '@/lib/services/bookings.service';
 import { bookingRequestSchema } from '@/lib/validations/booking';
 import { PLATFORM_WHATSAPP_NUMBER } from '@/lib/constants/contact';
 import {
@@ -15,8 +15,9 @@ import {
 import { redactBookingCustomerData } from '@/lib/auth/booking-access';
 import { signedBookingPdfPath } from '@/lib/auth/booking-pdf-link';
 import { signedBookingLink } from '@/lib/auth/booking-access-link';
+import { withObservability } from '@/lib/observability/api';
 
-export async function POST(req: NextRequest) {
+async function handlePost(req: NextRequest) {
   try {
     const body: unknown = await req.json();
 
@@ -133,7 +134,7 @@ export async function POST(req: NextRequest) {
   }
 }
 
-export async function GET(req: NextRequest) {
+async function handleGet(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     let agencyId = searchParams.get('agencyId') || undefined;
@@ -171,15 +172,27 @@ export async function GET(req: NextRequest) {
       canReadCustomerData = true;
     }
 
-    const bookings = await bookingsService.getBookings(
+    // Pagination optionnelle : sans paramètre, première page de BOOKING_LIST_PAGE_SIZE réservations ;
+    // `pagination.hasMore` indique s'il faut demander la suite (page=2…)
+    const page = Math.min(Math.max(1, Number.parseInt(searchParams.get('page') ?? '1', 10) || 1), 10_000);
+    const pageSize = Math.min(
+      Math.max(1, Number.parseInt(searchParams.get('pageSize') ?? '', 10) || BOOKING_LIST_PAGE_SIZE),
+      BOOKING_LIST_MAX_PAGE_SIZE
+    );
+    const { bookings, hasMore } = await bookingsService.getBookings(
       { agencyId, customerId },
-      canReadCustomerData
+      canReadCustomerData,
+      { page, pageSize }
     );
     const visibleBookings = canReadCustomerData
       ? bookings
       : bookings.map(redactBookingCustomerData);
-    return NextResponse.json({ success: true, bookings: visibleBookings });
+    return NextResponse.json({ success: true, bookings: visibleBookings, pagination: { page, pageSize, hasMore } });
   } catch (error: unknown) {
     return serverError(error, '/api/bookings');
   }
 }
+
+export const GET = withObservability('/api/bookings', handleGet);
+
+export const POST = withObservability('/api/bookings', handlePost);

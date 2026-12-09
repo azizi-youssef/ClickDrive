@@ -1,3 +1,4 @@
+import { invalidatePublicCatalog } from '@/lib/cache/public-catalog';
 import { sortVehicleImages, type VehicleFeatureRow, type VehicleImageRow } from '@/lib/api/vehicle-media';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAgencyPermissionApi } from '@/lib/auth/access-api';
@@ -219,6 +220,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     }
   }
 
+  invalidatePublicCatalog();
   return NextResponse.json({
     success: true,
     data: updated,
@@ -276,6 +278,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
       return failure('Le véhicule n’a pas pu être retiré du catalogue. Réessayez dans un instant.', 500);
     }
 
+    invalidatePublicCatalog();
     return NextResponse.json({
       success: true,
       message: 'Le véhicule possède des réservations associées. Il a été dépublié et retiré de la disponibilité active plutôt que supprimé de façon destructive.',
@@ -295,6 +298,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     return failure('Le véhicule n’a pas pu être supprimé. Réessayez dans un instant.', 500);
   }
 
+  invalidatePublicCatalog();
   return NextResponse.json({
     success: true,
     message: 'Véhicule supprimé avec succès.',

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { vehiclesService } from '@/lib/services/vehicles.service';
 import { isValidDateOnly } from '@/lib/utils/date-only';
 import { AvailabilityValidationError, isUuid } from '@/lib/availability/status';
+import { withObservability } from '@/lib/observability/api';
 
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
@@ -21,7 +22,7 @@ const MAX_IDS = 60;
  * par des virgules). Réponse : { available: { [id]: boolean } }. Quelques centaines d'octets, contre la liste
  * complète des véhicules de /api/vehicles. Lecture impossible : 503, non mis en cache (jamais « disponible » par défaut).
  */
-export async function GET(req: NextRequest) {
+async function handleGet(req: NextRequest) {
   const startDate = req.nextUrl.searchParams.get('startDate');
   const endDate = req.nextUrl.searchParams.get('endDate');
   const ids = (req.nextUrl.searchParams.get('ids') ?? '')
@@ -65,3 +66,5 @@ export async function GET(req: NextRequest) {
     );
   }
 }
+
+export const GET = withObservability('/api/vehicles/availability', handleGet);

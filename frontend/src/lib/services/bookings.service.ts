@@ -17,6 +17,10 @@ import type { CustomerCancelReason } from '@/lib/bookings/customer-cancel';
 /* Colonnes sélectionnées                                                     */
 /* -------------------------------------------------------------------------- */
 
+/** Taille de page par défaut et plafond de la liste des réservations (borne la taille de chaque réponse) */
+export const BOOKING_LIST_PAGE_SIZE = 500;
+export const BOOKING_LIST_MAX_PAGE_SIZE = 500;
+
 const BOOKING_READ_COLUMNS = [
   'id',
   'booking_ref',
@@ -265,7 +269,9 @@ export class BookingsService {
   }
 
   /**
-   * Récupère les réservations (avec filtre optionnel d'agence ou de client)
+   * Récupère les réservations (avec filtre optionnel d'agence ou de client), une page à la fois.
+   * Tri stable (date de création puis identifiant) pour qu'aucune ligne ne soit vue deux fois ou perdue
+   * d'une page à l'autre ; `hasMore` évite un second COUNT sur la table.
    */
   async getBookings(
     filters?: {
@@ -274,8 +280,9 @@ export class BookingsService {
       customerEmail?: string;
       status?: BookingStatus;
     },
-    includeCustomerData = false
-  ): Promise<Booking[]> {
+    includeCustomerData = false,
+    pagination: { page: number; pageSize: number } = { page: 1, pageSize: BOOKING_LIST_PAGE_SIZE }
+  ): Promise<{ bookings: Booking[]; hasMore: boolean }> {
     requireSupabase();
     const supabase = includeCustomerData
       ? await createAdminClient()
@@ -306,12 +313,19 @@ export class BookingsService {
       query = query.eq('status', filters.status);
     }
 
-    const { data, error } = await query.order('created_at', { ascending: false });
+    const pageSize = Math.min(Math.max(1, Math.floor(pagination.pageSize)), BOOKING_LIST_MAX_PAGE_SIZE);
+    const from = (Math.max(1, Math.floor(pagination.page)) - 1) * pageSize;
+    // Une ligne de plus que la page : sa seule présence indique qu'il en reste
+    const { data, error } = await query
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(from, from + pageSize);
     if (error) {
       console.error('[BookingsService] Booking list failed:', error.message);
       throw new Error('Impossible de charger les réservations.');
     }
-    return ((data ?? []) as unknown as Booking[]).map(withoutPrivateVehicleFields);
+    const rows = (data ?? []) as unknown as Booking[];
+    return { bookings: rows.slice(0, pageSize).map(withoutPrivateVehicleFields), hasMore: rows.length > pageSize };
   }
 
   /**

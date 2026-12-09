@@ -1,3 +1,4 @@
+import { invalidatePublicCatalog } from '@/lib/cache/public-catalog';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAgencyPermissionApi } from '@/lib/auth/access-api';
 import { deliveryService } from '@/lib/services';
@@ -84,6 +85,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     return failure(result.error || 'Erreur lors de la validation de la remise', status);
   }
 
+  invalidatePublicCatalog();
   return NextResponse.json({
     success: true,
     // Réservation, véhicule, état des lieux et journal enregistrés ensemble (transaction SQL)

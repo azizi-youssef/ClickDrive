@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { xlsxFileName } from '@/lib/export/spreadsheet';
 import { useXlsxExport } from '@/lib/export/use-xlsx-export';
 import { adminCustomersSheet } from '@/lib/export/dashboard-sheets';
@@ -86,6 +86,7 @@ export function AdminCustomersClient() {
   const [search, setSearch] = useState('');
   const [country, setCountry] = useState('ALL');
   const [page, setPage] = useState(0);
+  const [total, setTotal] = useState(0);
 
   // Modal client sélectionné
   const [selectedCustomer, setSelectedCustomer] = useState<AdminCustomer | null>(null);
@@ -99,6 +100,8 @@ export function AdminCustomersClient() {
       const params = new URLSearchParams();
       if (search.trim()) params.set('q', search.trim());
       if (country !== 'ALL') params.set('country', country);
+      params.set('page', String(page + 1));
+      params.set('pageSize', String(PAGE_SIZE));
 
       const res = await fetch(`/api/admin/customers?${params.toString()}`, { cache: 'no-store' });
       const json = await res.json();
@@ -109,13 +112,14 @@ export function AdminCustomersClient() {
 
       setCustomers(json.data.customers || []);
       setKpis(json.data.kpis || null);
+      setTotal(Number(json.data.pagination?.total ?? json.data.customers?.length ?? 0));
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Impossible de récupérer la liste des clients');
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [search, country]);
+  }, [search, country, page]);
 
   useEffect(() => {
     queueMicrotask(() => void loadData(true));
@@ -128,11 +132,9 @@ export function AdminCustomersClient() {
     pollingIntervalMs: 60_000, // Realtime pousse les changements ; le polling ne sert que de filet de sécurité
   });
 
-  const totalPages = Math.max(1, Math.ceil(customers.length / PAGE_SIZE));
-  const paginatedCustomers = useMemo(() => {
-    const start = page * PAGE_SIZE;
-    return customers.slice(start, start + PAGE_SIZE);
-  }, [customers, page]);
+  // La pagination est faite par le serveur : `customers` ne contient que la page affichée
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const paginatedCustomers = customers;
 
   const openWhatsApp = (phone: string, customerName: string) => {
     const cleaned = phone.replace(/[^\d+]/g, '');
@@ -364,7 +366,7 @@ export function AdminCustomersClient() {
               <Pagination
                 page={page}
                 pageCount={totalPages}
-                total={customers.length}
+                total={total}
                 pageSize={PAGE_SIZE}
                 onPrev={() => setPage((p) => Math.max(0, p - 1))}
                 onNext={() => setPage((p) => Math.min(totalPages - 1, p + 1))}

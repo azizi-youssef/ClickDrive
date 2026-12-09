@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireCronAuth } from '@/lib/api/cron-auth';
 import { serverError } from '@/lib/api/server-error';
 import { runBookingFollowUp } from '@/lib/bookings/follow-up-runner';
+import { withCronMonitoring } from '@/lib/observability/api';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -10,7 +11,7 @@ export const maxDuration = 60;
  * Relances des demandes sans réponse et demandes d'avis. Appelée toutes les 15 minutes par une
  * tâche planifiée (.github/workflows/booking-follow-up.yml) avec « Authorization: Bearer CRON_SECRET ».
  */
-export async function GET(req: NextRequest) {
+async function handleGet(req: NextRequest) {
   const denied = requireCronAuth(req);
   if (denied) return denied;
   try {
@@ -21,3 +22,5 @@ export async function GET(req: NextRequest) {
     return serverError(error, '/api/cron/booking-follow-up');
   }
 }
+
+export const GET = withCronMonitoring('booking-follow-up', handleGet);

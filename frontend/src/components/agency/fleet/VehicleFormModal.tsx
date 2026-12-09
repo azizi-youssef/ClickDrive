@@ -1,5 +1,6 @@
 'use client';
 
+import { compressImage, planUploadBatches } from '@/lib/utils/image-compress';
 import { useResetOnChange } from '@/lib/hooks/useResetOnChange';
 import { useState, useRef, useId, type FormEvent } from 'react';
 import { useModalDialog } from '@/lib/a11y/useModalDialog';
@@ -204,31 +205,37 @@ export function VehicleFormModal({
     setUploading(true);
     setError(null);
 
-    const formData = new FormData();
-    for (let i = 0; i < files.length; i++) {
-      formData.append('files', files[i]!);
-    }
-    if (form.id) {
-      formData.append('vehicleId', form.id);
-    }
-
     try {
-      const res = await fetch(`/api/agencies/${agencyId}/vehicles/upload`, {
-        method: 'POST',
-        body: formData,
-      });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || 'Erreur lors du téléversement');
+      // Les photos de téléphone dépassent la limite de 4,5 Mo par requête de la plateforme : elles sont allégées
+      // (WebP, 1920 px) puis envoyées par lots successifs qui tiennent chacun dans la limite.
+      const prepared = await Promise.all(Array.from(files).map((file) => compressImage(file)));
+      const { batches, tooLarge } = planUploadBatches(prepared.map((file) => file.size));
+
+      const uploaded: string[] = [];
+      let failure: string | null = null;
+      for (const batch of batches) {
+        const formData = new FormData();
+        for (const index of batch) formData.append('files', prepared[index]!);
+        if (form.id) formData.append('vehicleId', form.id);
+        try {
+          const res = await fetch(`/api/agencies/${agencyId}/vehicles/upload`, { method: 'POST', body: formData });
+          const data = await res.json().catch(() => null);
+          if (!res.ok || !data?.success) {
+            throw new Error(data?.error || (res.status === 413 ? 'Photos trop volumineuses.' : 'Erreur lors du téléversement'));
+          }
+          uploaded.push(...((data.data?.urls as string[]) || []));
+        } catch (err: unknown) {
+          failure = (err instanceof Error ? err.message : '') || 'Échec du téléversement des images';
+          break; // les lots déjà envoyés restent ajoutés ; on s'arrête au premier échec
+        }
       }
 
-      const newUrls = (data.data?.urls as string[]) || [];
-      setForm((prev) => ({
-        ...prev,
-        images: [...prev.images, ...newUrls],
-      }));
-    } catch (err: unknown) {
-      setError((err instanceof Error ? err.message : '') || 'Échec du téléversement des images');
+      if (uploaded.length > 0) setForm((prev) => ({ ...prev, images: [...prev.images, ...uploaded] }));
+      if (failure) setError(failure);
+      else if (tooLarge.length > 0) {
+        const names = tooLarge.map((index) => prepared[index]!.name).join(', ');
+        setError(`Photo trop lourde, même après compression (4 Mo maximum) : ${names}`);
+      }
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -1045,7 +1052,7 @@ export function VehicleFormModal({
                         Cliquez ou glissez-déposez des photos ici
                       </p>
                       <p className="mt-1 text-xs text-slate-500">
-                        Formats acceptés : JPG, PNG, WebP (max 10 Mo par photo)
+                        Formats acceptés : JPG, PNG, WebP — les photos sont allégées automatiquement
                       </p>
                     </>
                   )}

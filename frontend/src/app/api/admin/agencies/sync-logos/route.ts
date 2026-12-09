@@ -1,3 +1,4 @@
+import { invalidatePublicCatalog } from '@/lib/cache/public-catalog';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { NextResponse } from 'next/server';
@@ -92,6 +93,7 @@ export async function POST() {
     saved += 1;
   }
 
+  if (saved > 0) invalidatePublicCatalog();
   return NextResponse.json(
     { success: true, data: { saved, skipped } },
     { headers: { 'Cache-Control': 'no-store' } }

@@ -97,7 +97,7 @@ describe('page publique et lien client', () => {
 });
 
 describe('séparation client / serveur', () => {
-  const clientFiles = [...walk(path.join(SRC, 'components/contracts'), (f) => /\.(tsx?|ts)$/.test(f) && !f.includes('.spec.')), ...walk(path.join(SRC, 'app/contrat'), (f) => f.endsWith('.tsx'))].filter(
+  const clientFiles = [...walk(path.join(SRC, 'components/contracts'), (f) => /\.(tsx?|ts)$/.test(f) && !f.includes('.spec.')), ...walk(path.join(SRC, 'app/(app)/contrat'), (f) => f.endsWith('.tsx'))].filter(
     (file) => read(file).includes("'use client'")
   );
 

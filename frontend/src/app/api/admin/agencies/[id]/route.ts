@@ -1,3 +1,4 @@
+import { invalidatePublicCatalog } from '@/lib/cache/public-catalog';
 import { NextRequest, NextResponse } from 'next/server';
 import { requirePlatformPermissionApi } from '@/lib/auth/access-api';
 import { createClient, createAdminClient } from '@/lib/supabase/server';
@@ -220,6 +221,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     });
   }
 
+  invalidatePublicCatalog();
   return NextResponse.json({ success: true, data: updatedAgency });
 }
 
@@ -297,6 +299,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
       },
     });
 
+    invalidatePublicCatalog();
     return NextResponse.json({
       success: true,
       mode: 'archived',
@@ -345,6 +348,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     },
   });
 
+  invalidatePublicCatalog();
   return NextResponse.json({
     success: true,
     mode: 'deleted',

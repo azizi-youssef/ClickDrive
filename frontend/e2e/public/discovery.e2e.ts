@@ -73,7 +73,10 @@ test.describe('Fiche véhicule', () => {
     expect(response.status()).toBe(200);
     const html = await response.text();
     expect(html).toMatch(/<h1[^>]*>[^<]+/);
-    expect(html).toContain(`rel="canonical" href="https://clickdrive.ma${href}"`);
+    // Origine du site : E2E_SITE_ORIGIN (ex. https://clickdrive.ma) pour une vérification exacte, sinon toute origine http(s)
+    const origin = process.env.E2E_SITE_ORIGIN;
+    if (origin) expect(html).toContain(`rel="canonical" href="${origin}${href}"`);
+    else expect(html).toMatch(new RegExp(`rel="canonical" href="https?://[^"/]+${href!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`));
     expect(html).toMatch(/"@type":"(Car|Motorcycle)"/);
     expect(html).toContain('"@type":"BreadcrumbList"');
     // Aucun champ interne exposé

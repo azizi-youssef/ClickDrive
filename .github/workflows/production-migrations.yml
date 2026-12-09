@@ -1,0 +1,83 @@
+# Migrations de PRODUCTION : jamais automatiques. Déclenchement manuel uniquement, depuis main, avec confirmation écrite
+# et approbation de l'environnement « production » (relecteurs requis, à configurer dans Settings > Environments).
+# Par défaut : simple aperçu (dry run) des migrations en attente. Procédure complète : docs/ci-cd-staging.md.
+name: Migrations de production (manuel)
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Appliquer réellement les migrations (sinon : aperçu seulement)"
+        type: boolean
+        default: false
+      confirm:
+        description: "Pour appliquer, saisir exactement : APPLY-PRODUCTION"
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-migrations
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    name: Aperçu ou application sur la production
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PRODUCTION_PROJECT_REF: ${{ secrets.SUPABASE_PRODUCTION_PROJECT_REF }}
+      SUPABASE_PRODUCTION_DB_PASSWORD: ${{ secrets.SUPABASE_PRODUCTION_DB_PASSWORD }}
+      SUPABASE_STAGING_PROJECT_REF: ${{ secrets.SUPABASE_STAGING_PROJECT_REF }}
+      SUPABASE_CLI_VERSION: '2.122.1'
+    steps:
+      - name: Refuse any ref other than main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Les migrations de production ne s'exécutent que depuis main (ref actuelle : ${{ github.ref }})."
+          exit 1
+
+      - name: Refuse apply without exact confirmation
+        if: inputs.apply && inputs.confirm != 'APPLY-PRODUCTION'
+        run: |
+          echo "::error::Confirmation absente ou inexacte : saisir APPLY-PRODUCTION pour appliquer."
+          exit 1
+
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check configuration
+        run: |
+          if [ -z "$SUPABASE_PRODUCTION_PROJECT_REF" ] || [ -z "$SUPABASE_PRODUCTION_DB_PASSWORD" ] || [ -z "$SUPABASE_ACCESS_TOKEN" ]; then
+            echo "::error::Secrets de production absents (SUPABASE_PRODUCTION_PROJECT_REF, SUPABASE_PRODUCTION_DB_PASSWORD, SUPABASE_ACCESS_TOKEN)."
+            exit 1
+          fi
+          if [ "$SUPABASE_PRODUCTION_PROJECT_REF" = "$SUPABASE_STAGING_PROJECT_REF" ]; then
+            echo "::error::Les références de production et de staging sont identiques : arrêt."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.12'
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Migration rules (names; immutability is enforced on pull requests)
+        run: node frontend/scripts/check-migrations.mjs
+
+      - name: Preview pending migrations (dry run)
+        run: |
+          npx --yes supabase@"$SUPABASE_CLI_VERSION" link --project-ref "$SUPABASE_PRODUCTION_PROJECT_REF" --password "$SUPABASE_PRODUCTION_DB_PASSWORD" --workdir backend
+          npx --yes supabase@"$SUPABASE_CLI_VERSION" db push --dry-run --workdir backend --password "$SUPABASE_PRODUCTION_DB_PASSWORD"
+
+      - name: Apply migrations to production
+        if: inputs.apply && inputs.confirm == 'APPLY-PRODUCTION'
+        run: npx --yes supabase@"$SUPABASE_CLI_VERSION" db push --workdir backend --password "$SUPABASE_PRODUCTION_DB_PASSWORD"

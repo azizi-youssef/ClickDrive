@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Languages } from 'lucide-react';
-import type { Locale } from '@/lib/i18n/config';
+import { localeDirection, type Locale } from '@/lib/i18n/config';
 import { getServerLocale } from '@/lib/i18n/server';
 
 const NOTICE: Record<Exclude<Locale, 'fr'>, { title: string; text: string }> = {
@@ -31,8 +31,9 @@ const NOTICE: Record<Exclude<Locale, 'fr'>, { title: string; text: string }> = {
  * pas traduit. Dans une autre langue, un avis traduit l'annonce et le texte garde lang="fr" (lecteurs
  * d'écran, traduction du navigateur) et le sens de lecture gauche-droite.
  */
-export async function LegalFrenchText({ children }: { children: ReactNode }) {
-  const { locale, dir } = await getServerLocale();
+export async function LegalFrenchText({ children, locale: forced }: { children: ReactNode; locale?: Locale }) {
+  // Langue imposée par la page (adresse /[lang]/…) : aucune lecture d'en-tête, la page peut être mise en cache
+  const { locale, dir } = forced ? { locale: forced, dir: localeDirection(forced) } : await getServerLocale();
   if (locale === 'fr') return <>{children}</>;
   const notice = NOTICE[locale];
   return (

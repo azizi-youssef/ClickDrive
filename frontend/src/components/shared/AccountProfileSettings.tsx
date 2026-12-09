@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { Camera, CheckCircle2, ImagePlus, Loader2, Save, Trash2, UserRound } from 'lucide-react';
+import { compressImage, MAX_REQUEST_BYTES } from '@/lib/utils/image-compress';
 import { useTranslation } from '@/lib/i18n/LanguageContext';
 import { ACCOUNT_PROFILE_FR } from '@/lib/i18n/messages/account-profile.fr';
 
@@ -13,7 +14,8 @@ type AccountProfile = {
   avatar_url: string | null;
 };
 
-const MAX_AVATAR_SIZE = 5 * 1024 * 1024;
+// Fichier d'origine accepté avant compression ; l'envoi (≤ 4 Mo) reste sous la limite de la plateforme
+const MAX_AVATAR_SIZE = 25 * 1024 * 1024;
 
 /**
  * Formulaire partagé par l'espace client (traduit) et les espaces agence / administration (en
@@ -75,8 +77,10 @@ export function AccountProfileSettings() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0] ?? null;
+  const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const input = event.target;
+    const picked = input.files?.[0] ?? null;
+    const file = picked;
     setError(null);
     setSuccess(null);
     if (!file) return;
@@ -91,11 +95,19 @@ export function AccountProfileSettings() {
       return;
     }
 
+    // Avatar réduit à 512 px (WebP) : l'envoi reste sous la limite de 4,5 Mo de la plateforme
+    const prepared = await compressImage(file, { maxEdge: 512 });
+    if (prepared.size > MAX_REQUEST_BYTES) {
+      setError(c.tooLarge);
+      input.value = '';
+      return;
+    }
+
     if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
-    const objectUrl = URL.createObjectURL(file);
+    const objectUrl = URL.createObjectURL(prepared);
     previewUrl.current = objectUrl;
     setPreview(objectUrl);
-    setSelectedFile(file);
+    setSelectedFile(prepared);
     setRemoveAvatar(false);
   };
 

@@ -1,3 +1,4 @@
+import { invalidatePublicCatalog } from '@/lib/cache/public-catalog';
 import { NextRequest, NextResponse } from 'next/server';
 import { serverError } from '@/lib/api/server-error';
 import { requirePlatformAdminApi } from '@/lib/auth/admin-api';
@@ -27,6 +28,7 @@ export async function PATCH(
       return NextResponse.json({ success: false, error: 'Agence introuvable' }, { status: 404 });
     }
 
+    invalidatePublicCatalog();
     return NextResponse.json({ success: true, data: updated });
   } catch (error: unknown) {
     return serverError(error, '/api/agencies/[id]/status');

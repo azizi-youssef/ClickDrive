@@ -1,3 +1,4 @@
+import { invalidatePublicCatalog } from '@/lib/cache/public-catalog';
 import { NextRequest, NextResponse } from 'next/server';
 import type { AccessPermission } from '@clickdrive/shared/roles';
 import { requirePlatformPermissionApi } from '@/lib/auth/access-api';
@@ -247,6 +248,8 @@ export async function POST(request: NextRequest) {
         manager_name: input.manager_name || null,
       },
     });
+
+    invalidatePublicCatalog();
 
     // 9. Retour des données avec les identifiants révélés une seule fois pour l'administrateur
     return NextResponse.json(

@@ -5,8 +5,9 @@ import { agenciesService } from '@/lib/services/agencies.service';
 import { vehiclesService } from '@/lib/services/vehicles.service';
 import { getPublicCatalog } from '@/lib/services/public-catalog.service';
 import { toPublicAgencies } from '@/lib/agencies/public';
+import { withObservability } from '@/lib/observability/api';
 
-export async function GET(req: NextRequest) {
+async function handleGet(req: NextRequest) {
   const onlyActive = req.nextUrl.searchParams.get('onlyActive') !== 'false';
 
   if (!onlyActive) {
@@ -47,3 +48,5 @@ export async function GET(req: NextRequest) {
     return serverError(error, '/api/agencies');
   }
 }
+
+export const GET = withObservability('/api/agencies', handleGet);

@@ -4,7 +4,8 @@ import { createAdminClient, createClient } from '@/lib/supabase/server';
 
 const PROFILE_AVATAR_BUCKET = 'klickdrive-profile-avatars';
 const LEGACY_PROFILE_AVATAR_BUCKET = 'cardrive-profile-avatars';
-const MAX_AVATAR_SIZE = 5 * 1024 * 1024;
+// 4 Mo : limite de corps de requête de la plateforme (4,5 Mo) ; le client compresse avant l'envoi
+const MAX_AVATAR_SIZE = 4 * 1024 * 1024;
 const profileSchema = z.object({
   full_name: z.string().trim().min(1, 'Le nom est requis.').max(100, 'Le nom est trop long.'),
   remove_avatar: z.boolean().optional().default(false),

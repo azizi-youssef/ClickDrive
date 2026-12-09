@@ -23,6 +23,9 @@ jobs:
       NEXT_TELEMETRY_DISABLED: '1'
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Historique complet : le contrôle des migrations compare au tronc principal
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
@@ -31,6 +34,15 @@ jobs:
 
       - name: Install (lockfile only)
         run: npm ci
+
+      - name: Dependency audit (production, high and critical)
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Migration rules (names, immutability, rollback documented)
+        run: |
+          BASE_REF="origin/${{ github.base_ref || 'main' }}"
+          git fetch --no-tags origin "${BASE_REF#origin/}"
+          node frontend/scripts/check-migrations.mjs --base "$BASE_REF"
 
       - name: Validate workspaces and lockfile
         run: npm ls --workspaces --depth=0
@@ -68,18 +80,25 @@ jobs:
         run: npm run build -w frontend
 
   staging:
-    name: Staging checks (Supabase migrations, RLS, E2E)
-    # Exécuté manuellement ou sur main, uniquement si les secrets de staging sont configurés.
-    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    name: Staging (migrations, E2E)
+    # Staging uniquement : sur main (après fusion) ou à la demande. Jamais la production (voir production-migrations.yml).
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     needs: quality
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: staging
+    concurrency:
+      group: staging-deploy
+      cancel-in-progress: false
     env:
       STAGING_BASE_URL: ${{ secrets.STAGING_BASE_URL }}
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_STAGING_PROJECT_REF: ${{ secrets.SUPABASE_STAGING_PROJECT_REF }}
       SUPABASE_STAGING_DB_PASSWORD: ${{ secrets.SUPABASE_STAGING_DB_PASSWORD }}
+      # Référence de production, uniquement pour REFUSER de la cibler ici (secret du dépôt, pas de l'environnement staging)
+      SUPABASE_PRODUCTION_PROJECT_REF: ${{ secrets.SUPABASE_PRODUCTION_PROJECT_REF }}
+      # Version épinglée de la CLI : une mise à jour se fait par une modification de ce fichier, relue
+      SUPABASE_CLI_VERSION: '2.122.1'
     steps:
       - uses: actions/checkout@v4
 
@@ -89,9 +108,16 @@ jobs:
           if [ -z "$STAGING_BASE_URL" ] || [ -z "$SUPABASE_STAGING_PROJECT_REF" ]; then
             echo "configured=false" >> "$GITHUB_OUTPUT"
             echo "::notice::Staging non configuré : migrations distantes et E2E non exécutés (NOT VERIFIED)."
-          else
-            echo "configured=true" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
+          if [ -n "$SUPABASE_PRODUCTION_PROJECT_REF" ] && [ "$SUPABASE_STAGING_PROJECT_REF" = "$SUPABASE_PRODUCTION_PROJECT_REF" ]; then
+            echo "::error::Le projet de staging est identique au projet de production : arrêt."
+            exit 1
+          fi
+          case "$STAGING_BASE_URL" in
+            *clickdrive.ma|*clickdrive.ma/) echo "::error::STAGING_BASE_URL pointe vers le site de production : arrêt."; exit 1 ;;
+          esac
+          echo "configured=true" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-node@v4
         if: steps.guard.outputs.configured == 'true'
@@ -103,11 +129,15 @@ jobs:
         if: steps.guard.outputs.configured == 'true'
         run: npm ci
 
-      - name: Apply migrations to staging (Supabase CLI)
+      - name: Preview pending migrations (dry run)
         if: steps.guard.outputs.configured == 'true'
         run: |
-          npx --yes supabase@latest link --project-ref "$SUPABASE_STAGING_PROJECT_REF" --password "$SUPABASE_STAGING_DB_PASSWORD" --workdir backend
-          npx --yes supabase@latest db push --workdir backend --password "$SUPABASE_STAGING_DB_PASSWORD"
+          npx --yes supabase@"$SUPABASE_CLI_VERSION" link --project-ref "$SUPABASE_STAGING_PROJECT_REF" --password "$SUPABASE_STAGING_DB_PASSWORD" --workdir backend
+          npx --yes supabase@"$SUPABASE_CLI_VERSION" db push --dry-run --workdir backend --password "$SUPABASE_STAGING_DB_PASSWORD"
+
+      - name: Apply migrations to staging
+        if: steps.guard.outputs.configured == 'true'
+        run: npx --yes supabase@"$SUPABASE_CLI_VERSION" db push --workdir backend --password "$SUPABASE_STAGING_DB_PASSWORD"
 
       - name: End-to-end tests (Playwright) against staging
         if: steps.guard.outputs.configured == 'true'
