@@ -57,15 +57,22 @@ export type SubscriptionReminderCandidate = {
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Palier de capacité déduit du nombre de véhicules (même règle que la migration 20261101000100 et le trigger SQL) */
-export function capacitySlugForCount(count: number): 'starter' | 'pro' | 'business' | 'unlimited' {
-  if (count <= 15) return 'starter';
-  if (count <= 25) return 'pro';
-  if (count <= 35) return 'business';
-  return 'unlimited';
+/**
+ * Palier de capacité déduit du nombre de véhicules, lu dans les formules (même règle que le trigger SQL
+ * enforce_vehicle_capacity) : la plus petite formule dont la capacité couvre la flotte (capacité null = illimitée,
+ * en dernier) ; au-delà de toutes les formules, la plus grande (le plafond est alors atteint).
+ */
+export function planForVehicleCount<T extends { max_vehicles: number | null }>(count: number, plans: T[]): T | null {
+  const limit = (plan: T) => asLimit(plan.max_vehicles);
+  const covering = plans
+    .filter((plan) => limit(plan) === null || (limit(plan) as number) >= count)
+    .sort((a, b) => (limit(a) ?? Infinity) - (limit(b) ?? Infinity));
+  if (covering.length > 0) return covering[0];
+  const largest = [...plans].sort((a, b) => (limit(b) ?? Infinity) - (limit(a) ?? Infinity));
+  return largest[0] ?? null;
 }
 
-type CapacityPlan = { id: string; slug: string; name: string; max_vehicles: number | null };
+type CapacityPlan = { id: string; slug: string; name: string; max_vehicles: number | null; is_active?: boolean };
 
 export type VehicleCapacityCheck = {
   allowed: boolean;
@@ -112,9 +119,9 @@ export function resolveEffectiveCapacity(
     const custom = asLimit(subscription.custom_vehicle_limit);
     return { plan: subscription.plan, maxVehicles: custom ?? asLimit(subscription.plan.max_vehicles), deduced: false };
   }
-  const slug = capacitySlugForCount(vehicleCount);
-  const plan = activePlans.find((candidate) => candidate.slug === slug);
-  return plan ? { plan, maxVehicles: asLimit(plan.max_vehicles), deduced: true } : null;
+  // Palier parmi toutes les formules fournies ; s'il est désactivé : null (refus, comme le trigger SQL)
+  const plan = planForVehicleCount(vehicleCount, activePlans);
+  return plan && plan.is_active !== false ? { plan, maxVehicles: asLimit(plan.max_vehicles), deduced: true } : null;
 }
 
 type SubscriptionRow = {
@@ -295,10 +302,8 @@ class SubscriptionService {
    * Trouver un plan adapté selon un nombre de véhicules.
    */
   findPlanForCount(count: number, plans: SubscriptionPlan[] = DEFAULT_SUBSCRIPTION_PLANS): SubscriptionPlan {
-    if (count <= 15) return plans.find((p) => p.slug === 'starter') || plans[0];
-    if (count <= 25) return plans.find((p) => p.slug === 'pro') || plans[1] || plans[0];
-    if (count <= 35) return plans.find((p) => p.slug === 'business') || plans[2] || plans[0];
-    return plans.find((p) => p.slug === 'unlimited') || plans[3] || plans[0];
+    const active = plans.filter((plan) => plan.is_active !== false);
+    return planForVehicleCount(count, active.length > 0 ? active : plans) ?? plans[0];
   }
 
   /**
@@ -419,7 +424,7 @@ class SubscriptionService {
           .select('id', { count: 'exact', head: true })
           .eq('agency_id', agencyId)
           .is('archived_at', null),
-        supabase.from('subscription_plans').select('id, slug, name, max_vehicles').eq('is_active', true),
+        supabase.from('subscription_plans').select('id, slug, name, max_vehicles, is_active'),
       ]);
 
       if (subscriptionRes.error || countRes.error || plansRes.error || typeof countRes.count !== 'number') {
@@ -518,6 +523,43 @@ class SubscriptionService {
     }
 
     return { success: true, subscription: await this.getAgencySubscription(input.agencyId) };
+  }
+
+  /**
+   * Modifie la capacité (nombre de véhicules) d'une formule. Une transaction SQL (admin_set_plan_capacity) :
+   * motif obligatoire, ordre des formules conservé, refus si une agence abonnée dépasserait la nouvelle capacité,
+   * journal d'audit. Service-role : la route a vérifié la permission d'administration plateforme.
+   */
+  async setPlanCapacity(
+    input: { planSlug: string; maxVehicles: number; reason: string },
+    adminId: string
+  ): Promise<{ success: true; changed: boolean; plans: SubscriptionPlan[] } | { success: false; error: string; code?: string }> {
+    const supabase = await requireServiceRoleClient('subscription.plan_capacity');
+    const { data: outcome, error } = await supabase.rpc('admin_set_plan_capacity', {
+      p_plan_slug: input.planSlug,
+      p_max_vehicles: input.maxVehicles,
+      p_admin_id: adminId,
+      p_reason: input.reason,
+    });
+    if (error) {
+      console.error('[SubscriptionService] Capacité de formule non enregistrée :', error.code, error.message);
+      return { success: false, error: 'La capacité n’a pas pu être enregistrée.' };
+    }
+
+    const result = (outcome ?? {}) as { ok?: boolean; code?: string; changed?: boolean; bound?: number; plan?: string; agencies?: number; vehicles?: number };
+    if (!result.ok) {
+      const messages: Record<string, string> = {
+        reason_required: 'Indiquez le motif de cette modification (3 caractères minimum).',
+        capacity_invalid: 'La capacité doit être un nombre entier de 1 à 10 000.',
+        plan_unavailable: 'Cette formule n’est pas disponible.',
+        plan_unlimited: 'La formule sans plafond n’est pas modifiable ici.',
+        below_previous_plan: `La capacité doit dépasser celle de la formule « ${result.plan ?? 'précédente'} » (${result.bound ?? '?'} véhicules).`,
+        above_next_plan: `La capacité doit rester inférieure à celle de la formule « ${result.plan ?? 'suivante'} » (${result.bound ?? '?'} véhicules).`,
+        agencies_exceed: `${result.agencies ?? '?'} agence(s) abonnée(s) ont déjà plus de véhicules (jusqu’à ${result.vehicles ?? '?'}) : réduisez d’abord leur flotte ou donnez-leur une limite sur mesure.`,
+      };
+      return { success: false, code: result.code, error: messages[result.code ?? ''] ?? 'La capacité n’a pas pu être enregistrée.' };
+    }
+    return { success: true, changed: result.changed !== false, plans: await this.getSubscriptionPlans() };
   }
 
   /* ── Registre des paiements d'abonnement ──────────────────────────────────── */

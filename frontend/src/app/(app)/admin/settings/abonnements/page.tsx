@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { formatPrice } from '@/lib/utils';
 import { ArrowLeft, Sparkles, TrendingUp, Check } from 'lucide-react';
 import type { SubscriptionPlan } from '@/types';
+import { PlanCapacityEditor } from '@/components/admin/finance/PlanCapacityEditor';
 
 /**
  * Abonnements des agences : seule source de revenus de ClickDrive. Aucune commission n'est prélevée
@@ -12,6 +13,8 @@ import type { SubscriptionPlan } from '@/types';
  */
 export default function SubscriptionSettingsPage() {
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
+  const [editing, setEditing] = useState<SubscriptionPlan | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   // Simulateur de parc
   const [simulatedVehicleCount, setSimulatedVehicleCount] = useState<number>(8);
@@ -126,11 +129,42 @@ export default function SubscriptionSettingsPage() {
 
                 <div className="pt-3 border-t border-slate-100 text-[11px] font-medium text-slate-500">
                   Blocage automatique dès {plan.max_vehicles ? plan.max_vehicles + 1 : 'N/A'} véh.
+                  {plan.max_vehicles !== null && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNotice(null);
+                        setEditing(plan);
+                      }}
+                      aria-label={`Modifier la capacité de la formule ${plan.name}`}
+                      className="mt-2 block w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-ink hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-ink/20"
+                    >
+                      Modifier la capacité
+                    </button>
+                  )}
                 </div>
               </div>
             ))}
           </div>
         </div>
+
+        {notice && (
+          <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-900">
+            {notice}
+          </p>
+        )}
+        {editing && (
+          <PlanCapacityEditor
+            plan={editing}
+            nextPlan={plans[plans.findIndex((p) => p.id === editing.id) + 1]}
+            onClose={() => setEditing(null)}
+            onDone={(updated, message) => {
+              setPlans(updated);
+              setEditing(null);
+              setNotice(message);
+            }}
+          />
+        )}
 
         {/* Section 2: Simulateur de concession */}
         <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">

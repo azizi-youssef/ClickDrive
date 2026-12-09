@@ -6,7 +6,7 @@ vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => null,
 }));
 
-import { capacitySlugForCount, resolveEffectiveCapacity, subscriptionService } from './subscription.service';
+import { planForVehicleCount, resolveEffectiveCapacity, subscriptionService } from './subscription.service';
 
 const plans = [
   { id: 'p1', slug: 'starter', name: 'Starter', max_vehicles: 15 },
@@ -23,8 +23,34 @@ describe('Règle de capacité (identique au trigger enforce_vehicle_capacity)', 
     [25, 'pro'],
     [35, 'business'],
     [36, 'unlimited'],
+    [45, 'unlimited'],
+    [46, 'unlimited'], // au-delà de toutes les formules : la plus grande (plafond atteint)
   ])('%i véhicules → palier %s', (count, slug) => {
-    expect(capacitySlugForCount(count)).toBe(slug);
+    expect(planForVehicleCount(count, plans)?.slug).toBe(slug);
+  });
+
+  it('le palier suit la capacité des formules : plus aucun seuil codé en dur', () => {
+    const edited = plans.map((plan) => (plan.slug === 'starter' ? { ...plan, max_vehicles: 10 } : plan.slug === 'pro' ? { ...plan, max_vehicles: 20 } : plan));
+    expect(planForVehicleCount(10, edited)?.slug).toBe('starter');
+    expect(planForVehicleCount(11, edited)?.slug).toBe('pro');
+    expect(planForVehicleCount(21, edited)?.slug).toBe('business');
+    expect(resolveEffectiveCapacity(null, 12, edited)).toMatchObject({ maxVehicles: 20, deduced: true });
+  });
+
+  it('une formule sans plafond (null) couvre tout, en dernier', () => {
+    const open = [...plans.slice(0, 3), { id: 'p4', slug: 'unlimited', name: 'Premium', max_vehicles: null }];
+    expect(planForVehicleCount(500, open)?.slug).toBe('unlimited');
+    expect(planForVehicleCount(30, open)?.slug).toBe('business');
+  });
+
+  it('formule du palier désactivée : aucune capacité déduite (refus, comme le trigger SQL)', () => {
+    const inactiveStarter = plans.map((plan) => (plan.slug === 'starter' ? { ...plan, is_active: false } : plan));
+    expect(resolveEffectiveCapacity(null, 3, inactiveStarter)).toBeNull();
+    expect(resolveEffectiveCapacity(null, 16, inactiveStarter)).toMatchObject({ maxVehicles: 25, deduced: true });
+  });
+
+  it('aucune formule : null (l’appelant refuse, fail-closed)', () => {
+    expect(planForVehicleCount(3, [])).toBeNull();
   });
 
   it.each(['ACTIVE', 'TRIAL', 'PAST_DUE'])('abonnement %s : la formule de l’abonnement fixe la limite', (status) => {
