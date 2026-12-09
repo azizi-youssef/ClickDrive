@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 /** Langues de l'interface : un modèle de contrat est écrit dans l'une d'elles */
 export const CONTRACT_LANGUAGES = ['fr', 'en', 'es', 'de', 'nl', 'ar'] as const;
-export const CONTRACT_VEHICLE_TYPES = ['CAR', 'MOTORCYCLE'] as const;
+const CONTRACT_VEHICLE_TYPES = ['CAR', 'MOTORCYCLE'] as const;
 
 export type ContractLanguage = (typeof CONTRACT_LANGUAGES)[number];
 export type ContractVehicleType = (typeof CONTRACT_VEHICLE_TYPES)[number];

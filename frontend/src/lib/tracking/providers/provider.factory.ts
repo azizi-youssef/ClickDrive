@@ -21,7 +21,7 @@ export function isRegistrationAllowed(id: string): boolean {
   return getProvider(id)?.status === 'available';
 }
 
-export const MIN_SECRET_LENGTH = 32;
+const MIN_SECRET_LENGTH = 32;
 
 /**
  * Secrets de signature du fournisseur, lus UNIQUEMENT dans l'environnement serveur.

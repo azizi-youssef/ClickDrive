@@ -1,5 +1,6 @@
+import { apiFail } from '@/lib/api/response';
 import { withObservability } from '@/lib/observability/api';
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { processTrackingWebhook } from '@/lib/tracking/webhook';
 
 export const dynamic = 'force-dynamic';
@@ -22,7 +23,7 @@ async function handlePost(request: NextRequest, context: RouteContext) {
 
 /** Les autres méthodes ne sont pas prises en charge (aucune vérification d'URL de type challenge) */
 async function handleGet() {
-  return NextResponse.json({ success: false, error: 'Méthode non autorisée.' }, { status: 405, headers: { Allow: 'POST' } });
+  return apiFail('Méthode non autorisée.', 405, { headers: { Allow: 'POST' } });
 }
 
 export const POST = withObservability('/api/webhooks/tracking/[provider]', handlePost);

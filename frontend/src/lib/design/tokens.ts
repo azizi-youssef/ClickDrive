@@ -5,7 +5,7 @@
  */
 
 /** Indicateur de focus clavier commun : contour rouge de marque décalé de 2 px (visible aussi en contraste élevé). */
-export const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
+const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
 
 /**
  * Échelle des titres (espace agence et écrans Statistiques) : un style par rôle, une seule couleur.

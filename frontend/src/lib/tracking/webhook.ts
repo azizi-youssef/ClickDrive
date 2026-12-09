@@ -16,7 +16,7 @@ import type { IngestResult, NormalizedTrackingEvent } from './types';
  */
 
 export const MAX_BODY_BYTES = 256 * 1024;
-export const WEBHOOK_RATE_LIMIT = { limit: 1200, windowMs: 60_000 } as const;
+const WEBHOOK_RATE_LIMIT = { limit: 1200, windowMs: 60_000 } as const;
 
 export interface WebhookDeps {
   now: () => Date;
@@ -40,7 +40,7 @@ async function defaultRateLimit(key: string, limit: number, windowMs: number): P
   return checkRateLimit(key, limit, windowMs);
 }
 
-export const defaultWebhookDeps: WebhookDeps = {
+const defaultWebhookDeps: WebhookDeps = {
   now: () => new Date(),
   env: process.env,
   rateLimit: defaultRateLimit,

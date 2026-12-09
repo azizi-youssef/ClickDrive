@@ -1,3 +1,4 @@
+import { apiOk } from '@/lib/api/response';
 import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
@@ -54,7 +55,7 @@ async function handleGet(request: NextRequest, context: { params: Promise<{ refe
     if (!REFERENCE_PATTERN.test(reference) || !verifyBookingLink('contract', reference, exp, sig)) return invalidLink();
 
     try {
-      return NextResponse.json({ success: true, data: await customerInfoService.getRequest(reference) }, { headers: NO_STORE });
+      return apiOk(await customerInfoService.getRequest(reference), { headers: NO_STORE });
     } catch (error) {
       if (error instanceof ContractServiceError && error.status === 404) return invalidLink();
       throw error;
@@ -81,7 +82,7 @@ async function handlePost(request: NextRequest, context: { params: Promise<{ ref
 
     try {
       const result = await customerInfoService.submitByCustomer(reference, parsed.data.values);
-      return NextResponse.json({ success: true, data: result }, { headers: NO_STORE });
+      return apiOk(result, { headers: NO_STORE });
     } catch (error) {
       if (error instanceof ContractServiceError) {
         if (error.status === 404) return invalidLink();

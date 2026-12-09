@@ -1,6 +1,7 @@
+import { apiFail, apiOk } from '@/lib/api/response';
 import { withObservability } from '@/lib/observability/api';
 import { invalidatePublicCatalog } from '@/lib/cache/public-catalog';
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { serverError } from '@/lib/api/server-error';
 import { verifyBookingLink } from '@/lib/auth/booking-access-link';
@@ -26,28 +27,25 @@ async function handlePost(req: NextRequest) {
     const ip = clientIpFromRequest(req);
     const distributed = await checkDistributedRateLimit(`review-invitation:${ip}`, 5, 10 * 60_000).catch(() => null);
     if (!distributed && process.env.NODE_ENV === 'production') {
-      return NextResponse.json({ success: false, error: 'Service momentanément indisponible.' }, { status: 503 });
+      return apiFail('Service momentanément indisponible.', 503);
     }
     const limited = distributed ?? checkRateLimit(`review-invitation:${ip}`, 5, 10 * 60_000);
     if (!limited.ok) {
-      return NextResponse.json(
-        { success: false, error: 'Trop de tentatives. Réessayez dans quelques minutes.' },
-        { status: 429, headers: { 'Retry-After': String(limited.retryAfterSec) } }
-      );
+      return apiFail('Trop de tentatives. Réessayez dans quelques minutes.', 429, { headers: { 'Retry-After': String(limited.retryAfterSec) } });
     }
 
     const parsed = invitationSchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) {
-      return NextResponse.json({ success: false, error: parsed.error.issues[0]?.message ?? 'Avis invalide.' }, { status: 400 });
+      return apiFail(parsed.error.issues[0]?.message ?? 'Avis invalide.', 400);
     }
     const { reference, exp, sig, rating, comment } = parsed.data;
     if (!verifyBookingLink('review', reference.toUpperCase(), exp, sig)) {
-      return NextResponse.json({ success: false, error: 'Lien d’avis invalide ou expiré.' }, { status: 403 });
+      return apiFail('Lien d’avis invalide ou expiré.', 403);
     }
 
     const supabase = await createAdminClient();
     if (!supabase) {
-      return NextResponse.json({ success: false, error: 'Service momentanément indisponible.' }, { status: 503 });
+      return apiFail('Service momentanément indisponible.', 503);
     }
     const { data: booking, error } = await supabase
       .from('bookings')
@@ -56,10 +54,7 @@ async function handlePost(req: NextRequest) {
       .maybeSingle();
     if (error) throw new Error(error.message);
     if (!booking || booking.status !== 'COMPLETED') {
-      return NextResponse.json(
-        { success: false, error: 'Un avis ne peut être publié qu’après la fin de la location.' },
-        { status: 403 }
-      );
+      return apiFail('Un avis ne peut être publié qu’après la fin de la location.', 403);
     }
 
     const { data: created, error: insertError } = await supabase
@@ -77,13 +72,13 @@ async function handlePost(req: NextRequest) {
       .single();
     if (insertError) {
       if (insertError.code === '23505') {
-        return NextResponse.json({ success: false, error: 'Un avis a déjà été publié pour cette location.' }, { status: 409 });
+        return apiFail('Un avis a déjà été publié pour cette location.', 409);
       }
       throw new Error(insertError.message);
     }
     // Un avis change la note et le nombre d'avis de l'agence (déclencheur SQL), affichés par le catalogue en cache
     invalidatePublicCatalog();
-    return NextResponse.json({ success: true, data: created }, { status: 201 });
+    return apiOk(created, { status: 201 });
   } catch (error) {
     return serverError(error, '/api/reviews/invitation');
   }

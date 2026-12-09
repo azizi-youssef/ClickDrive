@@ -14,7 +14,7 @@ import {
   type SubscriptionReminderKind,
 } from '@/types';
 
-export type ManageSubscriptionAction =
+type ManageSubscriptionAction =
   | 'change_plan'
   | 'record_payment'
   | 'start_trial'
@@ -22,7 +22,7 @@ export type ManageSubscriptionAction =
   | 'cancel'
   | 'set_auto_renew';
 
-export type ManageSubscriptionInput = {
+type ManageSubscriptionInput = {
   agencyId: string;
   action: ManageSubscriptionAction;
   reason?: string | null;
@@ -75,7 +75,7 @@ export function planForVehicleCount<T extends { max_vehicles: number | null }>(c
 
 type CapacityPlan = { id: string; slug: string; name: string; max_vehicles: number | null; is_active?: boolean };
 
-export type VehicleCapacityCheck = {
+type VehicleCapacityCheck = {
   allowed: boolean;
   currentCount: number;
   maxVehicles: number | null;
@@ -86,7 +86,7 @@ export type VehicleCapacityCheck = {
 };
 
 /** Statuts d'abonnement dont la formule fixe la capacité (PAST_DUE : délai de grâce) */
-export const CAPACITY_SUBSCRIPTION_STATUSES: ReadonlySet<string> = new Set(['ACTIVE', 'TRIAL', 'PAST_DUE']);
+const CAPACITY_SUBSCRIPTION_STATUSES: ReadonlySet<string> = new Set(['ACTIVE', 'TRIAL', 'PAST_DUE']);
 
 /* Statuts comptés dans le revenu mensuel récurrent (ACTIVE, TRIAL) : règle appliquée en base,
    admin_subscription_statistics() et analytics_subscription_report() */

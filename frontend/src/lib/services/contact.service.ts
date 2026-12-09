@@ -15,7 +15,7 @@ export class ContactUnavailableError extends Error {
 const REFERENCE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 /** Référence lisible : MSG-AAAAMMJJ-XXXXXX (sans caractères ambigus) */
-export function contactReference(now = new Date(), bytes: Uint8Array = randomBytes(6)): string {
+function contactReference(now = new Date(), bytes: Uint8Array = randomBytes(6)): string {
   const day = now.toISOString().slice(0, 10).replace(/-/g, '');
   const suffix = Array.from(bytes, (byte) => REFERENCE_ALPHABET.charAt(byte % REFERENCE_ALPHABET.length)).join('');
   return `MSG-${day}-${suffix}`;

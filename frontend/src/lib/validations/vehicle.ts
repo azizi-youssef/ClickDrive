@@ -11,11 +11,11 @@ import {
 } from '@/lib/vehicles/kind';
 
 /** Toutes les catégories (voitures puis motos) ; le formulaire filtre selon le type choisi */
-export const VEHICLE_CATEGORIES = ALL_VEHICLE_CATEGORIES;
+const VEHICLE_CATEGORIES = ALL_VEHICLE_CATEGORIES;
 
-export const TRANSMISSION_TYPES = ['MANUAL', 'AUTOMATIC'] as const;
-export const FUEL_TYPES = ['DIESEL', 'GASOLINE', 'HYBRID', 'ELECTRIC'] as const;
-export const VEHICLE_STATUSES = ['AVAILABLE', 'RENTED', 'MAINTENANCE', 'BLOCKED'] as const;
+const TRANSMISSION_TYPES = ['MANUAL', 'AUTOMATIC'] as const;
+const FUEL_TYPES = ['DIESEL', 'GASOLINE', 'HYBRID', 'ELECTRIC'] as const;
+const VEHICLE_STATUSES = ['AVAILABLE', 'RENTED', 'MAINTENANCE', 'BLOCKED'] as const;
 
 /**
  * Expression régulière pour plaque d'immatriculation marocaine :
@@ -26,14 +26,14 @@ export const VEHICLE_STATUSES = ['AVAILABLE', 'RENTED', 'MAINTENANCE', 'BLOCKED'
 export const MOROCCAN_PLATE_REGEX =
   /^(\d{1,6}\s*[-|/ ]\s*[a-zA-Z\u0600-\u06FF]\s*[-|/ ]\s*\d{1,2}|\d{1,6}\s*(?:RS|WW)|WW\s*[-|/ ]\s*\d{1,6}|[A-Z0-9-]{4,15})$/i;
 
-export const licensePlateSchema = z
+const licensePlateSchema = z
   .string()
   .trim()
   .regex(MOROCCAN_PLATE_REGEX, 'Format d’immatriculation marocaine invalide (ex: 12345-A-50)')
   .optional()
   .or(z.literal(''));
 
-export const vehicleBaseSchema = z.object({
+const vehicleBaseSchema = z.object({
   vehicle_type: z.enum(VEHICLE_TYPES).default('CAR'),
   // Orthographe canonique (« SUZUKI » → « Suzuki ») : filtres et barre des marques regroupent bien les véhicules
   brand: z.string().trim().min(2, 'La marque doit comporter au moins 2 caractères').transform(normalizeBrand),

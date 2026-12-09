@@ -6,7 +6,7 @@ import { ATTRIBUTE_CATEGORIES, CATALOG_PATHS, typeOfCategory, vehicleTypeOf } fr
 import type { Vehicle } from '@/types';
 
 /** Lien « Véhicules » du pied de page : une catégorie qui contient au moins un véhicule publié */
-export interface FooterCategoryLink {
+interface FooterCategoryLink {
   /** Valeur de la catégorie (énumération VehicleCategory) */
   value: string;
   count: number;

@@ -1,3 +1,4 @@
+import { apiFail, apiOk } from '@/lib/api/response';
 import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { requirePlatformPermissionApi } from '@/lib/auth/access-api';
@@ -18,7 +19,7 @@ async function handleGet() {
 
   const supabase = await createAdminClient();
   if (!supabase) {
-    return NextResponse.json({ success: false, error: 'Base de données indisponible' }, { status: 503 });
+    return apiFail('Base de données indisponible', 503);
   }
 
   try {
@@ -142,9 +143,7 @@ async function handleGet() {
       ],
     };
 
-    return NextResponse.json({
-      success: true,
-      data: {
+    return apiOk({
         isWhatsAppConfigured,
         kpis: {
           totalSent: recentFeed.length,
@@ -155,11 +154,10 @@ async function handleGet() {
         recentFeed,
         templates,
         webhookInfo,
-      },
-    });
+      });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Erreur chargement notifications';
-    return NextResponse.json({ success: false, error: message }, { status: 500 });
+    return apiFail(message, 500);
   }
 }
 
@@ -177,10 +175,7 @@ async function handlePost(request: NextRequest) {
       const bookingRef = body.bookingRef ? String(body.bookingRef).trim() : undefined;
 
       if (!senderPhone || !messageText) {
-        return NextResponse.json(
-          { success: false, error: 'Numéro de téléphone et message requis pour la simulation' },
-          { status: 400 }
-        );
+        return apiFail('Numéro de téléphone et message requis pour la simulation', 400);
       }
 
       const compositeBody = bookingRef ? `${messageText} ${bookingRef}` : messageText;
@@ -193,20 +188,14 @@ async function handlePost(request: NextRequest) {
         body: compositeBody,
       });
 
-      return NextResponse.json({
-        success: true,
-        data: result,
-      });
+      return apiOk(result);
     }
 
     // Cas standard : Envoi direct sortant (broadcast)
     const parsed = broadcastSchema.safeParse(body);
 
     if (!parsed.success) {
-      return NextResponse.json(
-        { success: false, error: parsed.error.issues.map((i) => i.message).join(', ') },
-        { status: 400 }
-      );
+      return apiFail(parsed.error.issues.map((i) => i.message).join(', '), 400);
     }
 
     const { recipientPhone, message, bookingRef } = parsed.data;
@@ -223,7 +212,7 @@ async function handlePost(request: NextRequest) {
     });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Erreur lors de la diffusion de la notification';
-    return NextResponse.json({ success: false, error: message }, { status: 500 });
+    return apiFail(message, 500);
   }
 }
 

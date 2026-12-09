@@ -1,5 +1,6 @@
+import { apiFail, apiOk } from '@/lib/api/response';
 import { withObservability } from '@/lib/observability/api';
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { serverError } from '@/lib/api/server-error';
 import { requirePlatformPermissionApi } from '@/lib/auth/access-api';
@@ -19,7 +20,7 @@ async function handleGet(req: NextRequest) {
   try {
     const supabase = await createAdminClient();
     if (!supabase) {
-      return NextResponse.json({ success: false, error: 'Base de données indisponible' }, { status: 503 });
+      return apiFail('Base de données indisponible', 503);
     }
     const status = req.nextUrl.searchParams.get('status');
     let query = supabase
@@ -30,7 +31,7 @@ async function handleGet(req: NextRequest) {
     if (status && (STATUSES as readonly string[]).includes(status)) query = query.eq('status', status);
     const { data, error } = await query;
     if (error) throw error;
-    return NextResponse.json({ success: true, data: data ?? [] }, { headers: { 'Cache-Control': 'no-store' } });
+    return apiOk(data ?? [], { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     return serverError(error, '/api/admin/contact-messages');
   }
@@ -43,11 +44,11 @@ async function handlePatch(req: NextRequest) {
   try {
     const parsed = updateSchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) {
-      return NextResponse.json({ success: false, error: parsed.error.issues[0]?.message }, { status: 400 });
+      return apiFail(parsed.error.issues[0]?.message, 400);
     }
     const supabase = await createAdminClient();
     if (!supabase) {
-      return NextResponse.json({ success: false, error: 'Base de données indisponible' }, { status: 503 });
+      return apiFail('Base de données indisponible', 503);
     }
     const { data, error } = await supabase
       .from('contact_messages')
@@ -56,8 +57,8 @@ async function handlePatch(req: NextRequest) {
       .select('id, status')
       .maybeSingle();
     if (error) throw error;
-    if (!data) return NextResponse.json({ success: false, error: 'Message introuvable' }, { status: 404 });
-    return NextResponse.json({ success: true, data });
+    if (!data) return apiFail('Message introuvable', 404);
+    return apiOk(data);
   } catch (error) {
     return serverError(error, '/api/admin/contact-messages');
   }

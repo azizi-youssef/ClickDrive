@@ -12,7 +12,7 @@ import type { Locale } from '@/lib/i18n/config';
  * docs/whatsapp-templates.md (l'ordre des paramètres ci-dessous est celui des {{n}}).
  */
 
-export const BOOKING_TEMPLATES = {
+const BOOKING_TEMPLATES = {
   /** {{1}} référence · {{2}} véhicule · {{3}} début · {{4}} fin · {{5}} lieu · {{6}} lien espace agence */
   agencyNewRequest: 'WHATSAPP_TEMPLATE_AGENCY_NEW_REQUEST',
   /** {{1}} référence · {{2}} véhicule · {{3}} attente (« 45 min ») · {{4}} lien espace agence */

@@ -3,7 +3,7 @@
  * (1 000 lignes par défaut), et un calcul fait sur une réponse tronquée serait faux sans le dire.
  * La requête doit être triée sur une clé unique (`order('id')`) pour que les pages ne se chevauchent pas.
  */
-export const SELECT_PAGE_SIZE = 1000;
+const SELECT_PAGE_SIZE = 1000;
 
 type PageResult<T> = { data: T[] | null; error: { message: string } | null };
 

@@ -1,6 +1,7 @@
+import { apiFail, apiOk } from '@/lib/api/response';
 import { logger } from '@/lib/observability/logger';
 import { withObservability } from '@/lib/observability/api';
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { requirePlatformPermissionApi } from '@/lib/auth/access-api';
 import { createAdminClient } from '@/lib/supabase/server';
 
@@ -37,7 +38,7 @@ async function handleGet(request: NextRequest) {
 
   const supabase = await createAdminClient();
   if (!supabase) {
-    return NextResponse.json({ success: false, error: 'Base de données indisponible' }, { status: 503 });
+    return apiFail('Base de données indisponible', 503);
   }
 
   const { searchParams } = new URL(request.url);
@@ -59,17 +60,14 @@ async function handleGet(request: NextRequest) {
 
     const result = (data ?? {}) as { customers?: AdminCustomer[]; total?: number; kpis?: Record<string, number> };
     const total = Number(result.total ?? 0);
-    return NextResponse.json({
-      success: true,
-      data: {
+    return apiOk({
         customers: result.customers ?? [],
         kpis: result.kpis ?? { totalCustomers: 0, repeatCustomers: 0, repeatRate: 0, averageSpendPerCustomer: 0, totalVolume: 0 },
         pagination: { page, pageSize, total, totalPages: Math.max(1, Math.ceil(total / pageSize)) },
-      },
-    });
+      });
   } catch (err: unknown) {
     logger.error('admin_customers.directory_failed', { error: err });
-    return NextResponse.json({ success: false, error: 'Impossible de charger les clients.' }, { status: 500 });
+    return apiFail('Impossible de charger les clients.', 500);
   }
 }
 

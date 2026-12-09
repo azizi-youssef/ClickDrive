@@ -16,7 +16,7 @@ function requireSupabase() {
   }
 }
 
-export class ReviewsService {
+class ReviewsService {
   /**
    * Avis publics d'un véhicule : client anon (RLS + SELECT accordé à anon), colonnes explicites.
    * Aucun droit élevé : ce que tout visiteur peut lire.

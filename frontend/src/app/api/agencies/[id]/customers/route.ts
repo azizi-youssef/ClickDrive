@@ -1,3 +1,4 @@
+import { apiFail } from '@/lib/api/response';
 import { logger } from '@/lib/observability/logger';
 import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
@@ -8,7 +9,7 @@ import { agencyCustomerQuerySchema } from '@/lib/validations/agency-access';
 type RouteContext = { params: Promise<{ id: string }> };
 
 function failure(message: string, status: number) {
-  return NextResponse.json({ success: false, error: message }, { status });
+  return apiFail(message, status);
 }
 
 async function handleGet(request: NextRequest, context: RouteContext) {

@@ -13,7 +13,7 @@ const LANGS = [
   { code: 'es', prefix: '/es', dir: 'ltr' },
   { code: 'en', prefix: '/en', dir: 'ltr' },
 ] as const;
-const STATIC_PAGES = ['/cgv', '/confidentialite', '/mentions-legales', '/faq'] as const;
+const STATIC_PAGES = ['/cgv', '/confidentialite', '/mentions-legales', '/faq', '/about'] as const;
 
 test.describe('Pages statiques par langue', () => {
   for (const path of STATIC_PAGES) {

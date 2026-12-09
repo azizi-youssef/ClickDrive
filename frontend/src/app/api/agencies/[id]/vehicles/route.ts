@@ -1,3 +1,4 @@
+import { apiFail, apiOk } from '@/lib/api/response';
 import { logger } from '@/lib/observability/logger';
 import { withObservability } from '@/lib/observability/api';
 import { invalidatePublicCatalog } from '@/lib/cache/public-catalog';
@@ -25,7 +26,7 @@ const slugify = (str: string) =>
 type RouteContext = { params: Promise<{ id: string }> };
 
 function failure(message: string, status: number) {
-  return NextResponse.json({ success: false, error: message }, { status });
+  return apiFail(message, status);
 }
 
 function clampInt(value: string | null, fallback: number, max: number): number {
@@ -300,14 +301,11 @@ async function handlePost(request: NextRequest, context: RouteContext) {
   }
 
   invalidatePublicCatalog();
-  return NextResponse.json({
-    success: true,
-    data: {
+  return apiOk({
       ...vehicle,
       images: input.images,
       features: input.features,
-    },
-  });
+    });
 }
 
 export const GET = withObservability('/api/agencies/[id]/vehicles', handleGet);

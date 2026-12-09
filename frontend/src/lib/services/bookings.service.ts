@@ -109,7 +109,7 @@ type BookingRequestResult = {
 };
 
 /** Résultat d'une décision agence ; les drapeaux déterminent le code HTTP de la route */
-export type CustomerCancelResult = {
+type CustomerCancelResult = {
   success: boolean;
   error?: string;
   notFound?: boolean;
@@ -217,7 +217,7 @@ function bookingWithoutIdempotencyFields(data: IdempotentBookingRecord): Booking
 /* Service                                                                    */
 /* -------------------------------------------------------------------------- */
 
-export class BookingsService {
+class BookingsService {
   /**
    * Disponibilité d'un véhicule pour une plage de dates (AVAILABLE / UNAVAILABLE / UNKNOWN).
    * UNKNOWN n'est jamais traité comme une disponibilité.

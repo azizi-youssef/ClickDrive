@@ -164,7 +164,7 @@ export function normalizeBrandKey(brand: string): string {
 }
 
 /** Logo vectoriel d'une marque (tracé Simple Icons, ou emblème dédié). */
-export function BrandLogo({ brand, className }: { brand: string; className?: string }) {
+function BrandLogo({ brand, className }: { brand: string; className?: string }) {
   const scale = { transform: `scale(${LOGO_SCALE[brand] ?? 1})` };
   if (brand === 'Land Rover') {
     // Pas de tracé libre : ovale typographique dans l'esprit du badge

@@ -4,7 +4,7 @@
  * Une variable sans équivalent (relevé du compteur, niveau de carburant, notes…) n'a volontairement pas de suggestion :
  * ClickDrive ne détient pas cette donnée et ne l'invente jamais.
  */
-export const FIELD_ALIASES: Readonly<Record<string, string>> = {
+const FIELD_ALIASES: Readonly<Record<string, string>> = {
   'booking.daily_rate': 'booking.daily_price',
   'booking.deposit_amount': 'booking.deposit',
   'booking.duration_days': 'booking.duration',

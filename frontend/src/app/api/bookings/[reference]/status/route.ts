@@ -1,3 +1,4 @@
+import { apiFail } from '@/lib/api/response';
 import { withObservability } from '@/lib/observability/api';
 import { agencyBookingActionSchema } from '@clickdrive/shared/booking-schema';
 import { serverError } from '@/lib/api/server-error';
@@ -28,24 +29,21 @@ async function handlePost(
     const parsed = agencyBookingActionSchema.safeParse(body);
 
     if (!parsed.success) {
-      return NextResponse.json(
-        { success: false, error: parsed.error.issues.map((i) => i.message).join(', ') },
-        { status: 400 }
-      );
+      return apiFail(parsed.error.issues.map((i) => i.message).join(', '), 400);
     }
 
     const auth = await getServerAuth();
     if (!auth) {
-      return NextResponse.json({ success: false, error: 'Authentification requise' }, { status: 401 });
+      return apiFail('Authentification requise', 401);
     }
 
     const booking = await bookingsService.getBookingByReference(reference);
     if (!booking) {
-      return NextResponse.json({ success: false, error: 'Réservation introuvable' }, { status: 404 });
+      return apiFail('Réservation introuvable', 404);
     }
 
     if (!(await hasAccessPermission('bookings.manage', booking.agency_id))) {
-      return NextResponse.json({ success: false, error: 'Accès refusé' }, { status: 403 });
+      return apiFail('Accès refusé', 403);
     }
 
     const { action, notes, reason, alternativeVehicleId } = parsed.data;
@@ -71,10 +69,7 @@ async function handlePost(
 
     if (action === 'propose_alternative') {
       if (!alternativeVehicleId) {
-        return NextResponse.json(
-          { success: false, error: 'Identifiant du véhicule alternatif requis' },
-          { status: 400 }
-        );
+        return apiFail('Identifiant du véhicule alternatif requis', 400);
       }
       const result = await bookingsService.proposeAlternative(
         reference,
@@ -86,7 +81,7 @@ async function handlePost(
       return NextResponse.json(result, { status: decisionStatus(result) });
     }
 
-    return NextResponse.json({ success: false, error: `Action ${action} non reconnue` }, { status: 400 });
+    return apiFail(`Action ${action} non reconnue`, 400);
   } catch (error: unknown) {
     return serverError(error, '/api/bookings/[reference]/status');
   }

@@ -1,5 +1,6 @@
+import { apiFail, apiOk } from '@/lib/api/response';
 import { withObservability } from '@/lib/observability/api';
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { requireAgencyPermissionApi } from '@/lib/auth/access-api';
 import { createAdminClient } from '@/lib/supabase/server';
 import { primaryImageUrl, type VehicleImageRow } from '@/lib/api/vehicle-media';
@@ -9,7 +10,7 @@ import { isBlockingBookingStatus } from '@clickdrive/shared/booking-status';
 type RouteContext = { params: Promise<{ id: string }> };
 
 function failure(message: string, status: number) {
-  return NextResponse.json({ success: false, error: message }, { status });
+  return apiFail(message, status);
 }
 
 async function handleGet(request: NextRequest, context: RouteContext) {
@@ -49,10 +50,7 @@ async function handleGet(request: NextRequest, context: RouteContext) {
 
   const vehicleIds = (vehicles ?? []).map((v) => v.id);
   if (vehicleIds.length === 0) {
-    return NextResponse.json({
-      success: true,
-      data: { vehicles: [], events: [] },
-    });
+    return apiOk({ vehicles: [], events: [] });
   }
 
   // 2. Récupérer les réservations
@@ -139,13 +137,10 @@ async function handleGet(request: NextRequest, context: RouteContext) {
     };
   });
 
-  return NextResponse.json({
-    success: true,
-    data: {
+  return apiOk({
       vehicles: normalizedVehicles,
       events,
-    },
-  });
+    });
 }
 
 export const GET = withObservability('/api/agencies/[id]/calendar', handleGet);

@@ -42,7 +42,7 @@ import type {
  *   - adresse, nom, téléphone, contact et tout autre champ ne sont jamais transmis à la base.
  */
 
-export const TRACCAR_PROVIDER_ID = 'traccar';
+const TRACCAR_PROVIDER_ID = 'traccar';
 /** 1 nœud = 1 mille marin par heure = 1,852 km/h */
 export const KNOTS_TO_KMH = 1.852;
 

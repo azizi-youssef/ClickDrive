@@ -182,7 +182,7 @@ const footerLink =
   'flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 text-sm font-medium text-slate-400 outline-none transition-colors hover:bg-white/5 hover:text-white focus-visible:ring-2 focus-visible:ring-brand/60 disabled:opacity-50';
 
 /* ── Sidebar ───────────────────────────────────────────────────────── */
-export function AdminSidebar({
+function AdminSidebar({
   collapsed,
   onToggle,
   onLogout,
@@ -339,7 +339,7 @@ function Avatar({ profile, size }: { profile: ClientAuthProfile | null; size: 's
 }
 
 /* ── Top bar ───────────────────────────────────────────────────────── */
-export function AdminTopBar({
+function AdminTopBar({
   title,
   subtitle,
   actions,

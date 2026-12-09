@@ -1,5 +1,6 @@
+import { apiFail, apiOk } from '@/lib/api/response';
 import { withObservability } from '@/lib/observability/api';
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { serverError } from '@/lib/api/server-error';
 import { forwardJsonRequest, markDeprecated } from '@/lib/api/forward-request';
 import { vehiclesService } from '@/lib/services/vehicles.service';
@@ -17,7 +18,7 @@ import {
 type Ctx = { params: Promise<{ ref: string }> };
 
 function failure(message: string, status: number) {
-  return NextResponse.json({ success: false, error: message }, { status });
+  return apiFail(message, status);
 }
 
 async function handleGet(_req: NextRequest, context: Ctx) {
@@ -27,14 +28,14 @@ async function handleGet(_req: NextRequest, context: Ctx) {
     // dépublié) est cherché en base : le résultat est alors revérifié ci-dessous
     const cached = await findPublicVehicle(ref);
     if (cached) {
-      return NextResponse.json({ success: true, data: cached }, { headers: { 'Cache-Control': 'public, s-maxage=15' } });
+      return apiOk(cached, { headers: { 'Cache-Control': 'public, s-maxage=15' } });
     }
     let vehicle = await vehiclesService.getVehicleBySlug(ref);
     if (!vehicle) {
       vehicle = await vehiclesService.getVehicleById(ref);
     }
     if (!vehicle) {
-      return NextResponse.json({ success: false, error: 'Véhicule introuvable' }, { status: 404 });
+      return apiFail('Véhicule introuvable', 404);
     }
     const agency = vehicle.agency;
     const vehicleArchived = 'archived_at' in vehicle && vehicle.archived_at != null;
@@ -42,12 +43,9 @@ async function handleGet(_req: NextRequest, context: Ctx) {
       agency && 'archived_at' in agency && agency.archived_at != null
     );
     if (!vehicle.published || vehicleArchived || agency?.status !== 'ACTIVE' || agencyArchived) {
-      return NextResponse.json({ success: false, error: 'Véhicule introuvable' }, { status: 404 });
+      return apiFail('Véhicule introuvable', 404);
     }
-    return NextResponse.json(
-      { success: true, data: toPublicVehicle(vehicle) },
-      { headers: { 'Cache-Control': 'no-store' } }
-    );
+    return apiOk(toPublicVehicle(vehicle), { headers: { 'Cache-Control': 'no-store' } });
   } catch (error: unknown) {
     return serverError(error, '/api/vehicles/[ref]');
   }

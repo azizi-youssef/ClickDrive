@@ -76,7 +76,7 @@ export function wrapText(text: string, font: PDFFont, size: number, maxWidth: nu
 export type FitTarget = { width: number; height: number; fontSize: number; maxLines: number; overflow: 'shrink' | 'truncate' | 'error' };
 export type FitResult = { lines: string[]; size: number; lineHeight: number; truncated: boolean };
 
-export const LINE_HEIGHT_FACTOR = 1.2;
+const LINE_HEIGHT_FACTOR = 1.2;
 export const MIN_FONT_SIZE = 6;
 
 /** Place le texte dans la boîte selon la politique de débordement ; `null` = ne tient pas (politique « error », ou même réduit) */

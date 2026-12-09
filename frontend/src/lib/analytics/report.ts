@@ -6,7 +6,7 @@
  * Module pur : utilisable côté serveur et dans le navigateur.
  */
 
-export type AnalyticsPeriod = {
+type AnalyticsPeriod = {
   from: string;
   to: string;
   days: number;
@@ -46,7 +46,7 @@ export type AnalyticsTotals = {
 
 export type BreakdownRow = { label: string; requests: number; confirmed: number; revenue: number };
 
-export type AnalyticsBreakdowns = {
+type AnalyticsBreakdowns = {
   vehicleTypes: BreakdownRow[];
   categories: BreakdownRow[];
   pickupLocations: BreakdownRow[];
@@ -66,7 +66,7 @@ export type MonthlyPoint = {
   partial: boolean;
 };
 
-export type FleetTypeUsage = {
+type FleetTypeUsage = {
   vehicleType: string;
   vehicles: number;
   occupancyRate: number | null;
@@ -114,7 +114,7 @@ export type AnalyticsReport = {
 
 export type AgencyAnalyticsReport = AnalyticsReport;
 
-export type AgencyRankingRow = {
+type AgencyRankingRow = {
   agencyId: string;
   name: string;
   city: string | null;
@@ -144,7 +144,7 @@ export type MrrMonth = {
   partial: boolean;
 };
 
-export type SubscriptionAnalytics = {
+type SubscriptionAnalytics = {
   mrr: number;
   subscribers: number;
   trialSubscribers: number;
@@ -155,7 +155,7 @@ export type SubscriptionAnalytics = {
   monthly: MrrMonth[];
 };
 
-export type NetworkCounts = {
+type NetworkCounts = {
   agencies: number;
   pendingAgencies: number;
   agenciesWithoutRequests: number;

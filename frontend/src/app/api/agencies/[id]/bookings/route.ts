@@ -1,3 +1,4 @@
+import { apiFail } from '@/lib/api/response';
 import { logger } from '@/lib/observability/logger';
 import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
@@ -15,7 +16,7 @@ const BOOKING_LIST_COLUMNS =
 const MAX_PAGE_SIZE = 50;
 
 function failure(message: string, status: number) {
-  return NextResponse.json({ success: false, error: message }, { status });
+  return apiFail(message, status);
 }
 
 function clampInt(value: string | null, fallback: number, max: number): number {

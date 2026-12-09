@@ -1,9 +1,9 @@
 import { z } from 'zod';
 
-export const PAYMENT_CURRENCIES = ['MAD', 'EUR', 'USD'] as const;
+const PAYMENT_CURRENCIES = ['MAD', 'EUR', 'USD'] as const;
 export type PaymentCurrency = (typeof PAYMENT_CURRENCIES)[number];
 
-export const PAYMENT_METHODS = [
+const PAYMENT_METHODS = [
   'CASH',
   'CREDIT_CARD',
   'CMI',
@@ -12,7 +12,7 @@ export const PAYMENT_METHODS = [
 ] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
-export const PAYMENT_STATUSES = [
+const PAYMENT_STATUSES = [
   'PENDING',
   'AUTHORIZED',
   'PAID',
@@ -22,7 +22,7 @@ export const PAYMENT_STATUSES = [
 ] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
-export const DEPOSIT_STATUSES = [
+const DEPOSIT_STATUSES = [
   'HELD',
   'RELEASED',
   'CLAIMED_PARTIAL',

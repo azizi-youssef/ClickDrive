@@ -30,8 +30,8 @@ import type {
  */
 
 export const SIGNATURE_HEADER = 'x-clickdrive-signature';
-export const SIGNATURE_PAST_TOLERANCE_S = 300;
-export const SIGNATURE_FUTURE_TOLERANCE_S = 60;
+const SIGNATURE_PAST_TOLERANCE_S = 300;
+const SIGNATURE_FUTURE_TOLERANCE_S = 60;
 
 const HEX_SHA256 = /^[0-9a-f]{64}$/;
 

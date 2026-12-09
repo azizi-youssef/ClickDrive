@@ -8,7 +8,7 @@ import { formatTrend, trendFigures } from '@/lib/admin/trend';
 import { TrendingUp, TrendingDown, Minus, AlertCircle, RotateCcw, ChevronLeft, ChevronRight, Search, type LucideIcon } from 'lucide-react';
 
 /* ── KPI Card ──────────────────────────────────────────────────────── */
-export type KpiTone = 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+type KpiTone = 'neutral' | 'success' | 'warning' | 'danger' | 'info';
 
 const KPI_TONE: Record<KpiTone, { tile: string; bar: string }> = {
   neutral: { tile: 'bg-canvas text-ink', bar: 'bg-ink' },

@@ -6,10 +6,10 @@ import type { GeoPoint } from './types';
  * en amont et aux tests de parité).
  */
 
-export const EARTH_RADIUS_KM = 6371.0088;
+const EARTH_RADIUS_KM = 6371.0088;
 
 /** Règles de qualité des positions (mêmes valeurs que dans la migration 20261119000200) */
-export const GPS_RULES = {
+const GPS_RULES = {
   /** Vitesse déduite au-delà de laquelle un déplacement est considéré comme un saut GPS */
   maxPlausibleKmh: 250,
   /** Distance minimale pour qualifier un saut (évite de rejeter le bruit sur de très courts intervalles) */

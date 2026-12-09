@@ -1,3 +1,4 @@
+import { apiFail } from '@/lib/api/response';
 import { NextResponse } from 'next/server';
 import type { AccessPermission } from '@clickdrive/shared/roles';
 import { getServerAuth, hasAccessPermission, type ServerAuthContext } from '@/lib/auth/server';
@@ -14,17 +15,14 @@ export async function requireAgencyPermissionApi(
   if (!auth) {
     return {
       auth: null,
-      denied: NextResponse.json(
-        { success: false, error: 'Authentification requise' },
-        { status: 401 }
-      ),
+      denied: apiFail('Authentification requise', 401),
     };
   }
 
   if (!(await hasAccessPermission(permission, agencyId))) {
     return {
       auth: null,
-      denied: NextResponse.json({ success: false, error: 'Accès refusé' }, { status: 403 }),
+      denied: apiFail('Accès refusé', 403),
     };
   }
   return { auth, denied: null };
@@ -37,17 +35,14 @@ export async function requirePlatformPermissionApi(
   if (!auth) {
     return {
       auth: null,
-      denied: NextResponse.json(
-        { success: false, error: 'Authentification requise' },
-        { status: 401 }
-      ),
+      denied: apiFail('Authentification requise', 401),
     };
   }
 
   if (!(await hasAccessPermission(permission))) {
     return {
       auth: null,
-      denied: NextResponse.json({ success: false, error: 'Accès refusé' }, { status: 403 }),
+      denied: apiFail('Accès refusé', 403),
     };
   }
   return { auth, denied: null };

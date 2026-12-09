@@ -15,7 +15,7 @@ import { useEffect, useRef, type RefObject } from 'react';
  * ne relance pas l'effet et ne déplace donc jamais le focus pendant la saisie.
  */
 
-export const FOCUSABLE_SELECTOR = [
+const FOCUSABLE_SELECTOR = [
   'a[href]',
   'area[href]',
   'button:not([disabled])',
@@ -61,12 +61,12 @@ function isVisible(element: HTMLElement): boolean {
   return true;
 }
 
-export function getFocusableElements(container: HTMLElement): HTMLElement[] {
+function getFocusableElements(container: HTMLElement): HTMLElement[] {
   return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(isVisible);
 }
 
 /** Rend inerte tout ce qui n'est pas sur le chemin du dialogue ; renvoie la fonction de restauration. */
-export function inertOutside(target: HTMLElement): () => void {
+function inertOutside(target: HTMLElement): () => void {
   const touched: HTMLElement[] = [];
   let node: HTMLElement = target;
   while (node.parentElement && node !== document.body) {

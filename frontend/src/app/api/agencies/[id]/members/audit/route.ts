@@ -1,3 +1,4 @@
+import { apiFail } from '@/lib/api/response';
 import { logger } from '@/lib/observability/logger';
 import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
@@ -14,7 +15,7 @@ async function handleGet(request: NextRequest, context: RouteContext) {
   const pageSize = Math.min(50, Math.max(1, Number.parseInt(request.nextUrl.searchParams.get('pageSize') ?? '20', 10) || 20));
   const supabase = await createClient();
   if (!supabase) {
-    return NextResponse.json({ success: false, error: 'Service de données indisponible.' }, { status: 503 });
+    return apiFail('Service de données indisponible.', 503);
   }
 
   const start = (page - 1) * pageSize;
@@ -27,7 +28,7 @@ async function handleGet(request: NextRequest, context: RouteContext) {
     .range(start, start + pageSize - 1);
   if (error) {
     logger.error('agency_access_audit.listing_failed', { error });
-    return NextResponse.json({ success: false, error: 'Impossible de charger l’historique des accès.' }, { status: 500 });
+    return apiFail('Impossible de charger l’historique des accès.', 500);
   }
   return NextResponse.json({
     success: true,

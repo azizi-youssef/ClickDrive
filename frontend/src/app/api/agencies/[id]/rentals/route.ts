@@ -1,8 +1,9 @@
+import { apiFail, apiOk } from '@/lib/api/response';
 import { logger } from '@/lib/observability/logger';
 import { withObservability } from '@/lib/observability/api';
 import { primaryImageUrl, type VehicleImageRow } from '@/lib/api/vehicle-media';
 import { moroccoToday } from '@/lib/date/morocco';
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { requireAgencyPermissionApi } from '@/lib/auth/access-api';
 import { createAdminClient } from '@/lib/supabase/server';
 
@@ -17,7 +18,7 @@ const TAB_STATUSES: Record<string, string[]> = {
 };
 
 function failure(message: string, status: number) {
-  return NextResponse.json({ success: false, error: message }, { status });
+  return apiFail(message, status);
 }
 
 async function handleGet(request: NextRequest, context: RouteContext) {
@@ -76,10 +77,7 @@ async function handleGet(request: NextRequest, context: RouteContext) {
     };
   });
 
-  return NextResponse.json({
-    success: true,
-    data: rentals,
-  });
+  return apiOk(rentals);
 }
 
 export const GET = withObservability('/api/agencies/[id]/rentals', handleGet);

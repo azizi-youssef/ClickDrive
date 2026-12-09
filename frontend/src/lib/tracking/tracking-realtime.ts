@@ -23,7 +23,7 @@ export interface PositionPatch extends LivePosition {
   movement_state: 'MOVING' | 'STATIONARY';
 }
 
-export interface RealtimeChannelLike {
+interface RealtimeChannelLike {
   on: (type: 'postgres_changes', filter: Record<string, unknown>, callback: (payload: { eventType?: string; new?: unknown }) => void) => RealtimeChannelLike;
   subscribe: (callback: (status: string) => void) => unknown;
 }

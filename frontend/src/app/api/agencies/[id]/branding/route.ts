@@ -1,7 +1,8 @@
+import { apiFail, apiOk } from '@/lib/api/response';
 import { logger } from '@/lib/observability/logger';
 import { withObservability } from '@/lib/observability/api';
 import { invalidatePublicCatalog } from '@/lib/cache/public-catalog';
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import {
   requireAgencyPermissionApi,
   requirePlatformPermissionApi,
@@ -21,10 +22,7 @@ const IMAGE_TYPES = new Map([
 ]);
 
 function failure(message: string, status: number) {
-  return NextResponse.json(
-    { success: false, error: message },
-    { status, headers: { 'Cache-Control': 'no-store' } }
-  );
+  return apiFail(message, status, { headers: { 'Cache-Control': 'no-store' } });
 }
 
 function getAgencyBrandingPath(url: string | null, agencyId: string): string | null {
@@ -143,10 +141,7 @@ async function handlePost(request: NextRequest, context: RouteContext) {
   }
 
   invalidatePublicCatalog();
-  return NextResponse.json(
-    { success: true, data: updated },
-    { headers: { 'Cache-Control': 'no-store' } }
-  );
+  return apiOk(updated, { headers: { 'Cache-Control': 'no-store' } });
 }
 
 export const POST = withObservability('/api/agencies/[id]/branding', handlePost);

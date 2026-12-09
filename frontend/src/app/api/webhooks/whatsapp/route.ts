@@ -1,3 +1,4 @@
+import { apiFail } from '@/lib/api/response';
 import { logger } from '@/lib/observability/logger';
 import { withObservability } from '@/lib/observability/api';
 import { after, NextRequest, NextResponse } from 'next/server';
@@ -46,7 +47,7 @@ async function handlePost(request: NextRequest) {
   const rawBody = await request.text();
   if (!whatsappService.verifyWebhookSignature(rawBody, request.headers.get('x-hub-signature-256'))) {
     logger.warn('whats_app_webhook.signature_x_hub_signature_256');
-    return NextResponse.json({ success: false, error: 'Signature invalide' }, { status: 401 });
+    return apiFail('Signature invalide', 401);
   }
 
   let body: unknown;
@@ -55,7 +56,7 @@ async function handlePost(request: NextRequest) {
   } catch {
     // Corps illisible : rien à rejouer, Meta ne doit pas renvoyer
     logger.error('whats_app_webhook.corps_json_invalide');
-    return NextResponse.json({ success: false, error: 'Corps JSON invalide' }, { status: 200 });
+    return apiFail('Corps JSON invalide', 200);
   }
 
   // Accusé immédiat ; le traitement (réponses, statuts) se fait après la réponse HTTP

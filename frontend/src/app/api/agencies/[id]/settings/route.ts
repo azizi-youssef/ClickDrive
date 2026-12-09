@@ -1,7 +1,8 @@
+import { apiFail, apiOk } from '@/lib/api/response';
 import { logger } from '@/lib/observability/logger';
 import { withObservability } from '@/lib/observability/api';
 import { invalidatePublicCatalog } from '@/lib/cache/public-catalog';
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { requireAgencyPermissionApi } from '@/lib/auth/access-api';
 import { createAdminClient } from '@/lib/supabase/server';
 import { z } from 'zod';
@@ -11,7 +12,7 @@ import { DURATION_DISCOUNT_RULES, durationDiscountsIssue } from '@/lib/utils/pri
 type RouteContext = { params: Promise<{ id: string }> };
 
 function failure(message: string, status: number) {
-  return NextResponse.json({ success: false, error: message }, { status });
+  return apiFail(message, status);
 }
 
 /** Paliers de remise longue durée : mêmes règles que le formulaire, triés avant enregistrement */
@@ -62,10 +63,7 @@ async function handleGet(request: NextRequest, context: RouteContext) {
     return failure('Agence introuvable.', 404);
   }
 
-  return NextResponse.json({
-    success: true,
-    data: agency,
-  });
+  return apiOk(agency);
 }
 
 async function handlePatch(request: NextRequest, context: RouteContext) {
@@ -101,10 +99,7 @@ async function handlePatch(request: NextRequest, context: RouteContext) {
   }
 
   invalidatePublicCatalog();
-  return NextResponse.json({
-    success: true,
-    data: updated,
-  });
+  return apiOk(updated);
 }
 
 export const GET = withObservability('/api/agencies/[id]/settings', handleGet);

@@ -47,7 +47,7 @@ export const resetAgencyPasswordSchema = z.object({
   password: z.string().trim().min(8, 'Le mot de passe doit comporter au moins 8 caractères.').optional(),
 });
 
-export const agencyMemberRoleSchema = z.enum([
+const agencyMemberRoleSchema = z.enum([
   'agency_admin',
   'agency_manager',
   'agency_agent',

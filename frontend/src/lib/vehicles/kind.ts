@@ -59,7 +59,7 @@ export const MOTORCYCLE_LICENSE_LABELS: Record<MotorcycleLicense, string> = {
 /** Cylindrée maximale d'une moto légère (permis A1) */
 export const LIGHT_MOTORCYCLE_MAX_CC = 125;
 /** Cylindrée maximale d'un cyclomoteur (permis AM) */
-export const MOPED_MAX_CC = 50;
+const MOPED_MAX_CC = 50;
 
 /**
  * Permis cohérents avec une cylindrée :
@@ -67,7 +67,7 @@ export const MOPED_MAX_CC = 50;
  * - de 51 à 125 cm³ : A1 ;
  * - au-delà de 125 cm³ : A2 ou A.
  */
-export function licensesForEngineCc(engineCc: number): readonly MotorcycleLicense[] {
+function licensesForEngineCc(engineCc: number): readonly MotorcycleLicense[] {
   if (engineCc <= MOPED_MAX_CC) return ['AM', 'A1', 'B'];
   if (engineCc <= LIGHT_MOTORCYCLE_MAX_CC) return ['A1'];
   return ['A2', 'A'];
@@ -124,7 +124,7 @@ export const COMMON_FEATURES_BY_TYPE: Record<VehicleType, string[]> = {
 const MOTORCYCLE_CATEGORY_SET = new Set<string>(MOTORCYCLE_CATEGORIES);
 const CAR_CATEGORY_SET = new Set<string>(CAR_CATEGORIES);
 
-export function isVehicleType(value: unknown): value is VehicleType {
+function isVehicleType(value: unknown): value is VehicleType {
   return typeof value === 'string' && (VEHICLE_TYPES as readonly string[]).includes(value);
 }
 

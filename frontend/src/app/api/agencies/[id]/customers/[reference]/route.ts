@@ -1,6 +1,7 @@
+import { apiFail, apiOk } from '@/lib/api/response';
 import { logger } from '@/lib/observability/logger';
 import { withObservability } from '@/lib/observability/api';
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { requireAgencyPermissionApi } from '@/lib/auth/access-api';
 import { createAdminClient } from '@/lib/supabase/server';
 import { agencyCustomerQuerySchema } from '@/lib/validations/agency-access';
@@ -10,7 +11,7 @@ const CUSTOMER_FIELDS =
   'id, booking_ref, reference, customer_id, customer_name, customer_email, customer_phone, start_date, end_date, status, total_price, created_at, vehicle:vehicles(brand, model)';
 
 function failure(message: string, status: number) {
-  return NextResponse.json({ success: false, error: message }, { status });
+  return apiFail(message, status);
 }
 
 async function handleGet(request: NextRequest, context: RouteContext) {
@@ -72,9 +73,7 @@ async function handleGet(request: NextRequest, context: RouteContext) {
     return failure('Impossible de charger l’historique des locations.', 500);
   }
 
-  return NextResponse.json({
-    success: true,
-    data: {
+  return apiOk({
       dossier: booking,
       history: history ?? [],
       meta: {
@@ -83,8 +82,7 @@ async function handleGet(request: NextRequest, context: RouteContext) {
         total: count ?? 0,
         totalPages: Math.ceil((count ?? 0) / parsed.data.pageSize),
       },
-    },
-  });
+    });
 }
 
 export const GET = withObservability('/api/agencies/[id]/customers/[reference]', handleGet);

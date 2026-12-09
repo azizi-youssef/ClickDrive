@@ -45,7 +45,7 @@ function customerUrl(appUrl: string, path: string, locale: Locale): string {
 }
 
 /** Lien absolu de suivi sans compte, ou null sans secret de signature */
-export function trackingUrl(reference: string, appUrl: string, locale: Locale = 'fr'): string | null {
+function trackingUrl(reference: string, appUrl: string, locale: Locale = 'fr'): string | null {
   const path = reference ? signedBookingLink('track', reference) : null;
   return path ? customerUrl(appUrl, path, locale) : null;
 }
@@ -160,7 +160,7 @@ const STATUS_TEMPLATES: Record<string, BookingTemplateKey> = {
   ALTERNATIVE_PROPOSED: 'requestAlternative',
 };
 
-export async function notifyBookingStatus(
+async function notifyBookingStatus(
   booking: Booking,
   status: string,
   appUrl: string,

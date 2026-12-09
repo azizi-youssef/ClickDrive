@@ -1,3 +1,4 @@
+import { apiFail, apiOk } from '@/lib/api/response';
 import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
@@ -21,11 +22,11 @@ async function handlePatch(request: NextRequest) {
 
   const body: unknown = await request.json().catch(() => null);
   if (body === null || typeof body !== 'object') {
-    return NextResponse.json({ success: false, error: 'JSON invalide.' }, { status: 400 });
+    return apiFail('JSON invalide.', 400);
   }
   const parsed = capacitySchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ success: false, error: parsed.error.issues[0]?.message ?? 'Requête invalide.' }, { status: 422 });
+    return apiFail(parsed.error.issues[0]?.message ?? 'Requête invalide.', 422);
   }
 
   try {
@@ -33,7 +34,7 @@ async function handlePatch(request: NextRequest) {
     if (!result.success) {
       return NextResponse.json({ success: false, error: result.error, code: result.code }, { status: result.code === 'plan_unavailable' ? 404 : 409 });
     }
-    return NextResponse.json({ success: true, data: { changed: result.changed, plans: result.plans } });
+    return apiOk({ changed: result.changed, plans: result.plans });
   } catch (error: unknown) {
     return serverError(error, '/api/admin/subscription-plans', 'Erreur lors de la mise à jour de la capacité.');
   }

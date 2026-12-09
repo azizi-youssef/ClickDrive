@@ -10,7 +10,7 @@ import { sanitizeText } from './engine';
  * demandée en image : uniquement des valeurs saisies.
  */
 
-export type CollectibleKind = 'text' | 'date';
+type CollectibleKind = 'text' | 'date';
 
 export type CollectibleField = {
   path: string;

@@ -12,7 +12,7 @@
 export const MAX_REQUEST_BYTES = 4 * 1024 * 1024;
 
 /** Taille visée pour une image compressée : laisse de la place pour d'autres champs dans le même envoi. */
-export const TARGET_IMAGE_BYTES = 1.5 * 1024 * 1024;
+const TARGET_IMAGE_BYTES = 1.5 * 1024 * 1024;
 
 type CompressOptions = { maxEdge?: number; targetBytes?: number };
 

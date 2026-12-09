@@ -22,7 +22,7 @@ export type XlsxValue = string | number | boolean | Date | null | undefined;
 export type XlsxCell = XlsxValue | { readonly value: XlsxValue; readonly format: XlsxFormat };
 export type XlsxRow = readonly XlsxCell[];
 
-export interface XlsxColumn {
+interface XlsxColumn {
   readonly header: string;
   readonly format?: XlsxFormat;
   /** Largeur en caractères ; calculée d'après le contenu si absente */
@@ -56,7 +56,7 @@ export function xlsxFileName(prefix: string, now = new Date()): string {
   return `${prefix}-${now.toISOString().slice(0, 10)}.xlsx`;
 }
 
-export function saveBlob(fileName: string, blob: Blob): void {
+function saveBlob(fileName: string, blob: Blob): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;

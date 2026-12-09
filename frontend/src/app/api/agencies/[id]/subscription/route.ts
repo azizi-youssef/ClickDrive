@@ -1,3 +1,4 @@
+import { apiFail } from '@/lib/api/response';
 import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { serverError } from '@/lib/api/server-error';
@@ -40,13 +41,13 @@ async function handlePost(request: NextRequest, context: RouteContext) {
       ? body.planSlug
       : null;
   if (!planSlug) {
-    return NextResponse.json({ success: false, error: 'Le paramètre planSlug est obligatoire.' }, { status: 422 });
+    return apiFail('Le paramètre planSlug est obligatoire.', 422);
   }
 
   try {
     const result = await subscriptionService.requestPlanChange(agencyId, planSlug, gate.auth.userId);
     if (!result.success) {
-      return NextResponse.json({ success: false, error: result.error }, { status: result.conflict ? 409 : 400 });
+      return apiFail(result.error, result.conflict ? 409 : 400);
     }
     return NextResponse.json({ success: true, pendingChange: result.request }, { status: 202 });
   } catch (error: unknown) {
@@ -62,7 +63,7 @@ async function handleDelete(request: NextRequest, context: RouteContext) {
 
   const requestId = request.nextUrl.searchParams.get('requestId');
   if (!requestId) {
-    return NextResponse.json({ success: false, error: 'Le paramètre requestId est obligatoire.' }, { status: 422 });
+    return apiFail('Le paramètre requestId est obligatoire.', 422);
   }
   try {
     const result = await subscriptionService.cancelPlanChange(agencyId, requestId);

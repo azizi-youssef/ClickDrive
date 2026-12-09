@@ -2,7 +2,7 @@ import type { Vehicle } from '@/types';
 import { vehicleTypeOf } from '@/lib/vehicles/kind';
 import { delocalizeHref } from '@/lib/i18n/routing';
 
-export type NotFoundKind = 'vehicle' | 'agency' | 'page';
+type NotFoundKind = 'vehicle' | 'agency' | 'page';
 
 /** Textes traduits : t.notFound[kind] (titre, texte, bouton principal) */
 export type NotFoundVariant = {

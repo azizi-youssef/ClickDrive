@@ -1,3 +1,4 @@
+import { apiFail } from '@/lib/api/response';
 import { NextResponse } from 'next/server';
 import { getServerAuth, canManageAgencyBooking } from '@/lib/auth/server';
 import { canAccessAgencyPortal } from '@/lib/auth/portals';
@@ -13,24 +14,21 @@ export async function requireAgencyPortalApi(): Promise<AgencyPortalGate> {
   if (!auth) {
     return {
       auth: null,
-      denied: NextResponse.json(
-        { success: false, error: 'Authentification requise' },
-        { status: 401 }
-      ),
+      denied: apiFail('Authentification requise', 401),
     };
   }
 
   if (!canAccessAgencyPortal(auth.role, auth.agencyIds)) {
     return {
       auth: null,
-      denied: NextResponse.json({ success: false, error: 'Accès refusé' }, { status: 403 }),
+      denied: apiFail('Accès refusé', 403),
     };
   }
 
   return { auth, denied: null };
 }
 
-export type AgencyScopeGate =
+type AgencyScopeGate =
   | { auth: ServerAuth; denied: null }
   | { auth: null; denied: NextResponse };
 
@@ -41,10 +39,7 @@ export async function requireAgencyScopeApi(agencyId: string): Promise<AgencySco
   if (!canManageAgencyBooking(gate.auth, agencyId)) {
     return {
       auth: null,
-      denied: NextResponse.json(
-        { success: false, error: 'Accès refusé à cette agence' },
-        { status: 403 }
-      ),
+      denied: apiFail('Accès refusé à cette agence', 403),
     };
   }
 

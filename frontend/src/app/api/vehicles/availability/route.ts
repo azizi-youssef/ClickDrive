@@ -1,3 +1,4 @@
+import { apiFail, apiOk } from '@/lib/api/response';
 import { logger } from '@/lib/observability/logger';
 import { NextRequest, NextResponse } from 'next/server';
 import { vehiclesService } from '@/lib/services/vehicles.service';
@@ -41,10 +42,7 @@ async function handleGet(req: NextRequest) {
     ids.length > MAX_IDS ||
     !ids.every(isUuid)
   ) {
-    return NextResponse.json(
-      { success: false, error: 'La période ou la liste de véhicules est invalide.' },
-      { status: 400, headers: NO_STORE }
-    );
+    return apiFail('La période ou la liste de véhicules est invalide.', 400, { headers: NO_STORE });
   }
 
   try {
@@ -55,10 +53,10 @@ async function handleGet(req: NextRequest) {
         { status: 503, headers: { ...NO_STORE, 'Retry-After': '30' } }
       );
     }
-    return NextResponse.json({ success: true, data: { available } }, { headers: SHARED_30S });
+    return apiOk({ available }, { headers: SHARED_30S });
   } catch (error: unknown) {
     if (error instanceof AvailabilityValidationError) {
-      return NextResponse.json({ success: false, error: error.message }, { status: 400, headers: NO_STORE });
+      return apiFail(error.message, 400, { headers: NO_STORE });
     }
     logger.error('api_api_vehicles_availability.lookup_failed', { error });
     return NextResponse.json(

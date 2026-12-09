@@ -1,3 +1,4 @@
+import { apiFail } from '@/lib/api/response';
 import { logger } from '@/lib/observability/logger';
 import { after, NextRequest, NextResponse } from 'next/server';
 import { serverError } from '@/lib/api/server-error';
@@ -29,7 +30,7 @@ async function handlePost(req: NextRequest) {
       typeof body.website === 'string' &&
       body.website.trim().length > 0
     ) {
-      return NextResponse.json({ success: false, error: 'Requête refusée' }, { status: 400 });
+      return apiFail('Requête refusée', 400);
     }
 
     const ip = clientIpFromRequest(req);
@@ -40,28 +41,16 @@ async function handlePost(req: NextRequest) {
       }
     );
     if (!distributedLimit && process.env.NODE_ENV === 'production') {
-      return NextResponse.json(
-        { success: false, error: 'Service de protection anti-abus indisponible.' },
-        { status: 503 }
-      );
+      return apiFail('Service de protection anti-abus indisponible.', 503);
     }
     const limited = distributedLimit ?? checkRateLimit(`booking-post:${ip}`, 8, 60_000);
     if (!limited.ok) {
-      return NextResponse.json(
-        { success: false, error: 'Trop de demandes. Réessayez dans quelques instants.' },
-        { status: 429, headers: { 'Retry-After': String(limited.retryAfterSec) } }
-      );
+      return apiFail('Trop de demandes. Réessayez dans quelques instants.', 429, { headers: { 'Retry-After': String(limited.retryAfterSec) } });
     }
 
     const validation = bookingRequestSchema.safeParse(body);
     if (!validation.success) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: validation.error.issues.map((i) => i.message).join(', '),
-        },
-        { status: 400 }
-      );
+      return apiFail(validation.error.issues.map((i) => i.message).join(', '), 400);
     }
 
     const idempotencyKey = req.headers.get('idempotency-key');
@@ -71,10 +60,7 @@ async function handlePost(req: NextRequest) {
         idempotencyKey
       )
     ) {
-      return NextResponse.json(
-        { success: false, error: 'Une clé Idempotency-Key UUID valide est requise.' },
-        { status: 400 }
-      );
+      return apiFail('Une clé Idempotency-Key UUID valide est requise.', 400);
     }
 
     const auth = await getServerAuth();
@@ -85,21 +71,13 @@ async function handlePost(req: NextRequest) {
     );
 
     if (!result.success || !result.booking) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: result.error || 'Erreur lors de la création de la demande',
-        },
-        {
-          status: result.idempotencyConflict
+      return apiFail(result.error || 'Erreur lors de la création de la demande', result.idempotencyConflict
             ? 409
             : result.availabilityConflict
               ? 409
             : result.serviceUnavailable
               ? 503
-              : 400,
-        }
-      );
+              : 400);
     }
 
     const appUrl = req.nextUrl.origin;
@@ -143,7 +121,7 @@ async function handleGet(req: NextRequest) {
 
     const auth = await getServerAuth();
     if (!auth) {
-      return NextResponse.json({ success: false, error: 'Authentification requise' }, { status: 401 });
+      return apiFail('Authentification requise', 401);
     }
 
     let canReadCustomerData = false;
@@ -151,20 +129,17 @@ async function handleGet(req: NextRequest) {
 
     if (!isAdmin) {
       if (agencyId && !(await hasAccessPermission('bookings.read', agencyId))) {
-        return NextResponse.json({ success: false, error: 'Accès refusé' }, { status: 403 });
+        return apiFail('Accès refusé', 403);
       }
       if (!agencyId && auth.agencyIds.length === 1) {
         agencyId = auth.agencyIds[0];
       } else if (!agencyId && auth.agencyIds.length > 1) {
-        return NextResponse.json(
-          { success: false, error: 'Paramètre agencyId requis' },
-          { status: 400 }
-        );
+        return apiFail('Paramètre agencyId requis', 400);
       }
       if (!agencyId && auth.role === 'CUSTOMER') {
         customerId = auth.userId;
       } else if (!agencyId && auth.agencyIds.length === 0) {
-        return NextResponse.json({ success: false, error: 'Accès refusé' }, { status: 403 });
+        return apiFail('Accès refusé', 403);
       }
       canReadCustomerData = agencyId
         ? await hasAccessPermission('customers.read', agencyId)

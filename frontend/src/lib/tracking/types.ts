@@ -7,10 +7,10 @@ export const TRACKING_STATES = ['UNTRACKED', 'DISABLED', 'AWAITING', 'OFFLINE', 
 export type TrackingState = (typeof TRACKING_STATES)[number];
 
 export const TRACKER_STATUSES = ['PENDING', 'ACTIVE', 'DISABLED', 'DISCONNECTED'] as const;
-export type TrackerStatus = (typeof TRACKER_STATUSES)[number];
+type TrackerStatus = (typeof TRACKER_STATUSES)[number];
 
 export const LOCATION_QUALITIES = ['OK', 'JUMP', 'LOW_ACCURACY', 'LATE'] as const;
-export type LocationQuality = (typeof LOCATION_QUALITIES)[number];
+type LocationQuality = (typeof LOCATION_QUALITIES)[number];
 
 export const ALERT_TYPES = [
   'DEVICE_OFFLINE',
@@ -63,7 +63,7 @@ export interface GeoPoint {
   longitude: number;
 }
 
-export interface VehicleIdentity {
+interface VehicleIdentity {
   id: string;
   brand: string;
   model: string;
@@ -131,7 +131,7 @@ export interface VehicleDetail {
   geofences: { id: string; name: string; enabled: boolean; inside: boolean | null }[];
 }
 
-export interface HistoryPoint extends GeoPoint {
+interface HistoryPoint extends GeoPoint {
   id: number;
   recorded_at: string;
   speed_kmh: number | null;
@@ -269,7 +269,7 @@ export interface NormalizedTrackingEvent {
   metadata?: Record<string, string | number | boolean | null>;
 }
 
-export type IngestStatus = 'accepted' | 'duplicate' | 'unknown_device' | 'unassigned' | 'disabled' | 'rejected';
+type IngestStatus = 'accepted' | 'duplicate' | 'unknown_device' | 'unassigned' | 'disabled' | 'rejected';
 
 export interface IngestResult {
   status: IngestStatus;

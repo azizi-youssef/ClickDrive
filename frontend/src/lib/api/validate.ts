@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
-export type ValidationFailure = {
+type ValidationFailure = {
   success: false;
   response: NextResponse;
   error: string;
@@ -9,7 +9,7 @@ export type ValidationFailure = {
   issues: z.ZodIssue[];
 };
 
-export type ValidationSuccess<T> = {
+type ValidationSuccess<T> = {
   success: true;
   data: T;
 };
@@ -19,7 +19,7 @@ export type ValidationResult<T> = ValidationSuccess<T> | ValidationFailure;
 /**
  * Formate les erreurs Zod en réponse HTTP 400 standardisée ClickDrive
  */
-export function formatValidationError(error: z.ZodError): NextResponse {
+function formatValidationError(error: z.ZodError): NextResponse {
   const fields: Record<string, string> = {};
   for (const issue of error.issues) {
     const fieldName = issue.path.join('.') || 'root';

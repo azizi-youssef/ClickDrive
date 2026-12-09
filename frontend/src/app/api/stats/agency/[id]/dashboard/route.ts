@@ -1,5 +1,6 @@
+import { apiFail, apiOk } from '@/lib/api/response';
 import { withObservability } from '@/lib/observability/api';
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { serverError } from '@/lib/api/server-error';
 import { requireAgencyPermissionApi } from '@/lib/auth/access-api';
 import { statsService } from '@/lib/services/stats.service';
@@ -18,13 +19,13 @@ async function handleGet(_request: NextRequest, context: RouteContext) {
   const to = params.get('to');
 
   if (from !== null && !DATE_PATTERN.test(from)) {
-    return NextResponse.json({ success: false, error: 'Date de début invalide.' }, { status: 400 });
+    return apiFail('Date de début invalide.', 400);
   }
   if (to !== null && !DATE_PATTERN.test(to)) {
-    return NextResponse.json({ success: false, error: 'Date de fin invalide.' }, { status: 400 });
+    return apiFail('Date de fin invalide.', 400);
   }
   if (from && to && from > to) {
-    return NextResponse.json({ success: false, error: 'La période est invalide.' }, { status: 400 });
+    return apiFail('La période est invalide.', 400);
   }
 
   const range = { from: from ?? undefined, to: to ?? undefined };
@@ -34,7 +35,7 @@ async function handleGet(_request: NextRequest, context: RouteContext) {
       statsService.getAgencyDashboardStats(id, range),
       statsService.getAgencyAgenda(id),
     ]);
-    return NextResponse.json({ success: true, data: { stats, agenda } });
+    return apiOk({ stats, agenda });
   } catch (error: unknown) {
     return serverError(error, '/api/stats/agency/[id]/dashboard');
   }

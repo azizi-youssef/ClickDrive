@@ -27,7 +27,7 @@ export interface MapConfig {
 const OSM_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const OSM_ATTRIBUTION = '© contributeurs OpenStreetMap';
 
-export function rasterStyle(tiles: string, attribution: string | null): StyleSpecification {
+function rasterStyle(tiles: string, attribution: string | null): StyleSpecification {
   return {
     version: 8,
     sources: {

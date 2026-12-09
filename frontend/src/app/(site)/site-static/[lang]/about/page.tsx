@@ -1,5 +1,6 @@
 ﻿import React from 'react';
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import Image from 'next/image';
 import Link from '@/components/i18n/LocalizedLink';
 import {
@@ -23,12 +24,22 @@ import {
   X,
 } from 'lucide-react';
 import { LOCATIONS_NADOR } from '@/lib/constants/catalog';
-import { getTranslations, localizedPageMetadata } from '@/lib/i18n/server';
+import { isLocale } from '@/lib/i18n/config';
+import { getMessages } from '@/lib/i18n/messages';
+import { localizedPageMetadata } from '@/lib/i18n/server';
 import { locationLabel } from '@/lib/i18n/labels';
 import type { AboutMessages } from '@/lib/i18n/messages/about';
 
-export async function generateMetadata(): Promise<Metadata> {
-  return localizedPageMetadata('about', '/about');
+/**
+ * Page statique par langue (ISR) : la langue vient de l'adresse interne /site-static/<langue>/about, pas d'un en-tête.
+ * `revalidate` est un plafond ; le pied de page (catalogue en cache 20 s) fixe en pratique le délai, comme pour la FAQ.
+ */
+export const revalidate = 3600;
+
+export async function generateMetadata({ params }: PageProps<'/site-static/[lang]/about'>): Promise<Metadata> {
+  const { lang } = await params;
+  if (!isLocale(lang)) notFound();
+  return localizedPageMetadata('about', '/about', {}, lang);
 }
 
 const focusRing =
@@ -160,8 +171,10 @@ function MarketplaceIllustration({ c }: { c: AboutMessages['illustration'] }) {
   );
 }
 
-export default async function AboutPage() {
-  const { t } = await getTranslations();
+export default async function AboutPage({ params }: PageProps<'/site-static/[lang]/about'>) {
+  const { lang } = await params;
+  if (!isLocale(lang)) notFound();
+  const t = getMessages(lang);
   const c = t.about;
   return (
     <div className="min-h-screen bg-canvas text-ink antialiased">

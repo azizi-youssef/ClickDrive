@@ -40,7 +40,7 @@ export function isLocalizedPath(path: string): boolean {
  * Pages servies par app/(site)/[lang] : la langue vient de l'adresse, la page est mise en cache (ISR). Le proxy les
  * réécrit vers /<langue>/<chemin> (y compris le français, sans préfixe visible). Toute autre page reste dans app/(app).
  */
-const STATIC_LOCALE_PATHS = new Set(['/cgv', '/confidentialite', '/mentions-legales', '/faq']);
+const STATIC_LOCALE_PATHS = new Set(['/cgv', '/confidentialite', '/mentions-legales', '/faq', '/about']);
 
 export function isStaticLocalePath(path: string): boolean {
   return STATIC_LOCALE_PATHS.has(path);

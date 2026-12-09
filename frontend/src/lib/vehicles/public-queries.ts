@@ -7,7 +7,7 @@ import { toPublicVehicle, toPublicVehicles } from '@/lib/vehicles/public';
 import type { Vehicle } from '@/types';
 
 /** Règles de visibilité publique (identiques à GET /api/vehicles/[ref]) */
-export function isPubliclyVisible(vehicle: Vehicle): boolean {
+function isPubliclyVisible(vehicle: Vehicle): boolean {
   const record = vehicle as Vehicle & { archived_at?: string | null };
   const agency = vehicle.agency as (Vehicle['agency'] & { archived_at?: string | null }) | undefined;
   return Boolean(vehicle.published && !record.archived_at && agency?.status === 'ACTIVE' && !agency?.archived_at);

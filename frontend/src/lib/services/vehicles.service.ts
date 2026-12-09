@@ -17,7 +17,7 @@ const EXPIRY_INTERVAL_MS = 10 * 60_000;
 let lastExpiryAt = 0;
 
 /** Vrai au plus une fois toutes les 10 minutes (par instance serveur) */
-export function shouldExpireCompletedBookings(now = Date.now()): boolean {
+function shouldExpireCompletedBookings(now = Date.now()): boolean {
   if (now - lastExpiryAt < EXPIRY_INTERVAL_MS) return false;
   lastExpiryAt = now;
   return true;
@@ -80,7 +80,7 @@ function normalizeVehicle(row: Record<string, unknown>): Vehicle {
   } as unknown as Vehicle;
 }
 
-export class VehiclesService {
+class VehiclesService {
   async getVehicles(filters?: SearchFilters): Promise<Vehicle[]> {
     const supabase = await requireCatalogClient();
 

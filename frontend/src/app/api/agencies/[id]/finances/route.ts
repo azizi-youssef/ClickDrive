@@ -1,3 +1,4 @@
+import { apiFail } from '@/lib/api/response';
 import { logger } from '@/lib/observability/logger';
 import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
@@ -13,7 +14,7 @@ type RouteContext = { params: Promise<{ id: string }> };
 const TRANSACTIONS_LIMIT = 500;
 
 function failure(message: string, status: number) {
-  return NextResponse.json({ success: false, error: message }, { status });
+  return apiFail(message, status);
 }
 
 type TransactionRow = {

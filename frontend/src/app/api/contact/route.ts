@@ -1,3 +1,4 @@
+import { apiFail } from '@/lib/api/response';
 import { logger } from '@/lib/observability/logger';
 import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
@@ -14,12 +15,12 @@ async function handlePost(req: NextRequest) {
   try {
     const body: unknown = await req.json().catch(() => null);
     if (typeof body !== 'object' || body === null) {
-      return NextResponse.json({ success: false, error: 'Requête invalide.' }, { status: 400 });
+      return apiFail('Requête invalide.', 400);
     }
 
     // Champ piège invisible : rempli seulement par les robots
     if ('website' in body && typeof body.website === 'string' && body.website.trim().length > 0) {
-      return NextResponse.json({ success: false, error: 'Requête refusée.' }, { status: 400 });
+      return apiFail('Requête refusée.', 400);
     }
 
     const ip = clientIpFromRequest(req);
@@ -28,17 +29,11 @@ async function handlePost(req: NextRequest) {
       return null;
     });
     if (!distributed && process.env.NODE_ENV === 'production') {
-      return NextResponse.json(
-        { success: false, error: 'Service momentanément indisponible. Écrivez-nous sur WhatsApp.' },
-        { status: 503 }
-      );
+      return apiFail('Service momentanément indisponible. Écrivez-nous sur WhatsApp.', 503);
     }
     const limited = distributed ?? checkRateLimit(`contact-post:${ip}`, LIMIT, WINDOW_MS);
     if (!limited.ok) {
-      return NextResponse.json(
-        { success: false, error: 'Trop de messages envoyés. Réessayez dans quelques minutes.' },
-        { status: 429, headers: { 'Retry-After': String(limited.retryAfterSec) } }
-      );
+      return apiFail('Trop de messages envoyés. Réessayez dans quelques minutes.', 429, { headers: { 'Retry-After': String(limited.retryAfterSec) } });
     }
 
     const parsed = contactMessageSchema.safeParse(body);
@@ -61,10 +56,7 @@ async function handlePost(req: NextRequest) {
   } catch (error) {
     if (error instanceof ContactUnavailableError) {
       logger.error('contact.event', { error });
-      return NextResponse.json(
-        { success: false, error: 'Envoi impossible pour le moment. Écrivez-nous sur WhatsApp ou par e-mail.' },
-        { status: 503 }
-      );
+      return apiFail('Envoi impossible pour le moment. Écrivez-nous sur WhatsApp ou par e-mail.', 503);
     }
     return serverError(error, '/api/contact');
   }

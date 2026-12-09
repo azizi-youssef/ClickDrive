@@ -12,10 +12,10 @@ import { FIELD_KEY_PATTERN, sanitizeText, type FieldMapping } from './engine';
  * immuable : elle décrit seulement ce que ClickDrive ajoute ou renseigne lors de la génération.
  */
 
-export const CUSTOMIZATION_SCHEMA_VERSION = 1;
+const CUSTOMIZATION_SCHEMA_VERSION = 1;
 
 /** Texte sur plusieurs lignes (mentions légales) : retours à la ligne conservés, le reste assaini comme un texte ordinaire */
-export function sanitizeMultiline(value: string, max: number): string {
+function sanitizeMultiline(value: string, max: number): string {
   return value
     .split(/\r?\n/)
     .map((line) => sanitizeText(line))

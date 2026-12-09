@@ -32,7 +32,7 @@ type PreviewField = { fieldKey: string; label: string; required: boolean; status
 type PreviewSummary = { vehicleTypeMatches: boolean; fields: PreviewField[]; missingRequired: Array<{ fieldKey: string; label: string }>; ready: boolean };
 type BookingOption = { id: string; booking_ref: string | null; reference: string | null; start_date: string; end_date: string; status: string; vehicle: { brand: string; model: string } | null };
 
-export const EDITOR_STEPS = ['Champs', 'Clauses et agence', 'Aperçu', 'Finalisation'] as const;
+const EDITOR_STEPS = ['Champs', 'Clauses et agence', 'Aperçu', 'Finalisation'] as const;
 
 /**
  * Édition d'une version brouillon : correspondances de champs, clauses et identité de l'agence pour ce modèle, aperçu sur une

@@ -13,7 +13,7 @@ import { calculateRentalDays, calculateRentalPrice } from '@/lib/utils/pricing';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n/LanguageContext';
 import { categoryLabel, fuelLabel, licenseLabel, locationLabel, meetingPointText, transmissionLabel } from '@/lib/i18n/labels';
-import { MEETING_POINTS, getMeetingPoint, type MeetingPoint } from '@/lib/constants/meetingPoints';
+import { MEETING_POINTS, getMeetingPoint } from '@/lib/constants/meetingPoints';
 import { MeetingPointBadge } from './MeetingPointBadge';
 import { addDateDays, formatLocalDate, isValidDateOnly } from '@/lib/utils/date-only';
 import { notifyRealtimeChange } from '@/lib/supabase/realtime';
@@ -22,33 +22,9 @@ import { RentalCalendar, RentalDateButton, type CalendarMode } from './RentalCal
 import { useUnavailableRanges } from './useUnavailableRanges';
 import { useModalDialog } from '@/lib/a11y/useModalDialog';
 import { rememberRecentRequest } from '@/lib/bookings/recent-requests';
-import {
-  AlertCircle,
-  Anchor,
-  ArrowLeft,
-  ArrowRight,
-  Baby,
-  Building2,
-  CalendarDays,
-  Check,
-  CheckCircle2,
-  Clock,
-  Download,
-  Loader2,
-  LockKeyhole,
-  MapPin,
-  MessageSquare,
-  Pencil,
-  Plane,
-  Ship,
-  Send,
-  ShieldCheck,
-  Sparkles,
-  Train,
-  UserPlus,
-  X,
-} from 'lucide-react';
-
+import { AlertCircle, ArrowLeft, ArrowRight, Baby, Building2, CalendarDays, Check, CheckCircle2, Clock, Download, Loader2, LockKeyhole, MessageSquare, Plane, Ship, Send, ShieldCheck, UserPlus, X } from 'lucide-react';
+import { DeliveryType, StepNumber, FieldErrors, STEPS, COUNTRIES, DELIVERY_OPTIONS, toMeetingPointName, deliveryTypeFor, maskId, ageOn } from './booking-request-utils';
+import { MeetingPointIcon, inputClass, Field, StepHeading, SummaryBlock } from './booking-request-parts';
 interface BookingRequestModalProps {
   vehicle: Vehicle;
   isOpen: boolean;
@@ -62,119 +38,16 @@ interface BookingRequestModalProps {
   defaultDropoffLocation?: string;
 }
 
-type DeliveryType = 'AGENCY_PICKUP' | 'AIRPORT' | 'HOTEL' | 'ADDRESS';
-type StepNumber = 1 | 2 | 3 | 4;
-type FieldErrors = Partial<Record<
-  | 'firstName' | 'lastName' | 'cin' | 'email' | 'phone' | 'birthDate' | 'licenseNumber' | 'licenseExpiry'
-  | 'startDate' | 'endDate' | 'consent',
-  string
->>;
 
-/** Libellés traduits : t.booking.modal.steps */
-const STEPS: { num: StepNumber; key: 'contact' | 'rental' | 'options' | 'review' }[] = [
-  { num: 1, key: 'contact' },
-  { num: 2, key: 'rental' },
-  { num: 3, key: 'options' },
-  { num: 4, key: 'review' },
-];
 
-/** Valeurs envoyées au serveur (françaises) ; libellés traduits : t.booking.countries */
-const COUNTRIES = ['Maroc', 'France', 'Espagne', 'Belgique', 'Pays-Bas', 'Allemagne', 'Autre'];
 
-/** Libellés traduits : t.booking.delivery */
-const DELIVERY_OPTIONS: DeliveryType[] = ['AIRPORT', 'AGENCY_PICKUP', 'HOTEL', 'ADDRESS'];
 
-/** Aligne un lieu saisi ailleurs (ex. « Aeroport … ») sur le point de rendez-vous officiel correspondant. */
-function toMeetingPointName(location?: string): string | undefined {
-  if (!location) return undefined;
-  const point = getMeetingPoint(location);
-  return point.id === 'custom-location' ? location : point.name;
-}
 
-function deliveryTypeFor(location: string): DeliveryType {
-  const type = getMeetingPoint(location).type;
-  return type === 'AIRPORT' ? 'AIRPORT' : type === 'AGENCY' ? 'AGENCY_PICKUP' : 'ADDRESS';
-}
 
-function MeetingPointIcon({ point, className }: { point: MeetingPoint; className?: string }) {
-  switch (point.type) {
-    case 'AIRPORT':
-      return <Plane className={className} aria-hidden="true" />;
-    case 'PORT':
-      return <Anchor className={className} aria-hidden="true" />;
-    case 'AGENCY':
-      return <Building2 className={className} aria-hidden="true" />;
-    case 'RESORT':
-      return <Sparkles className={className} aria-hidden="true" />;
-    case 'TRAIN':
-      return <Train className={className} aria-hidden="true" />;
-    default:
-      return <MapPin className={className} aria-hidden="true" />;
-  }
-}
 
-/** Masque un numéro d'identité dans le récapitulatif (ex. S1•••56). */
-function maskId(value: string): string {
-  const v = value.trim();
-  if (v.length <= 4) return v;
-  return `${v.slice(0, 2)}${'•'.repeat(Math.max(3, v.length - 4))}${v.slice(-2)}`;
-}
 
-function ageOn(birthDate: string, onDate: string): number {
-  const [by, bm, bd] = birthDate.split('-').map(Number);
-  const [ty, tm, td] = onDate.split('-').map(Number);
-  return ty - by - (tm < bm || (tm === bm && td < bd) ? 1 : 0);
-}
 
-const inputClass =
-  'h-12 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-[15px] font-medium text-ink placeholder:text-slate-400 transition focus:border-ink focus:outline-none focus:ring-4 focus:ring-ink/8 aria-[invalid=true]:border-brand aria-[invalid=true]:bg-brand-soft disabled:opacity-60 sm:text-sm';
 
-function Field({
-  id,
-  label,
-  required,
-  optional,
-  optionalLabel,
-  error,
-  hint,
-  className,
-  children,
-}: {
-  id: string;
-  label: string;
-  required?: boolean;
-  optional?: boolean;
-  optionalLabel?: string;
-  error?: string;
-  hint?: string;
-  className?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className={className}>
-      <label htmlFor={id} className="mb-1.5 flex items-baseline gap-1.5 text-[13px] font-bold text-ink">
-        {label}
-        {required && (
-          <span className="text-accent-text" aria-hidden="true">
-            *
-          </span>
-        )}
-        {optional && <span className="text-xs font-medium text-slate-500">{optionalLabel}</span>}
-      </label>
-      {children}
-      {error ? (
-        <p id={`${id}-error`} className="mt-1.5 flex items-start gap-1 text-[13px] font-semibold text-action-hover">
-          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          {error}
-        </p>
-      ) : hint ? (
-        <p id={`${id}-hint`} className="mt-1.5 text-xs text-slate-500">
-          {hint}
-        </p>
-      ) : null}
-    </div>
-  );
-}
 
 export function BookingRequestModal({
   vehicle,
@@ -1312,46 +1185,4 @@ export function BookingRequestModal({
 /* PETITS COMPOSANTS                                                      */
 /* ====================================================================== */
 
-function StepHeading({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
-  return (
-    <div>
-      {/* Reçoit le focus à chaque changement d'étape (navigation clavier / lecteur d'écran) */}
-      <h3 id={id} tabIndex={-1} data-step-heading className="text-lg font-extrabold text-ink outline-none sm:text-xl">
-        {title}
-      </h3>
-      <p className="mt-1 text-sm leading-relaxed text-slate-500">{children}</p>
-    </div>
-  );
-}
 
-function SummaryBlock({
-  title,
-  editLabel,
-  onEdit,
-  children,
-}: {
-  title: string;
-  editLabel: string;
-  onEdit?: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="rounded-2xl border border-slate-200 p-4 text-sm">
-      <div className="mb-1.5 flex items-center justify-between gap-3">
-        <h4 className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">{title}</h4>
-        {onEdit && (
-          <button
-            type="button"
-            onClick={onEdit}
-            className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 text-[13px] font-bold text-accent-text hover:bg-brand-soft"
-          >
-            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-            {editLabel}
-            <span className="sr-only"> : {title}</span>
-          </button>
-        )}
-      </div>
-      {children}
-    </div>
-  );
-}

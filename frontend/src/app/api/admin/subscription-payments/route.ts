@@ -1,5 +1,6 @@
+import { apiFail, apiOk } from '@/lib/api/response';
 import { withObservability } from '@/lib/observability/api';
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { serverError } from '@/lib/api/server-error';
 import { requirePlatformPermissionApi } from '@/lib/auth/access-api';
 import { subscriptionService } from '@/lib/services/subscription.service';
@@ -13,11 +14,11 @@ async function handleGet(req: NextRequest) {
   try {
     const agencyId = req.nextUrl.searchParams.get('agencyId');
     if (agencyId && !UUID.test(agencyId)) {
-      return NextResponse.json({ success: false, error: 'Agence invalide.' }, { status: 400 });
+      return apiFail('Agence invalide.', 400);
     }
     const limit = Number(req.nextUrl.searchParams.get('limit')) || 50;
     const payments = await subscriptionService.listPayments({ agencyId: agencyId ?? undefined, limit });
-    return NextResponse.json({ success: true, data: payments }, { headers: { 'Cache-Control': 'no-store' } });
+    return apiOk(payments, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     return serverError(error, '/api/admin/subscription-payments');
   }

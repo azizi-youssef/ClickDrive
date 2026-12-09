@@ -12,7 +12,7 @@ export const ICE_REGEX = /^\d{15}$/;
  */
 export const RC_REGEX = /^\d{1,10}$/;
 
-export const AGENCY_DOCUMENT_TYPES = [
+const AGENCY_DOCUMENT_TYPES = [
   'ICE',
   'RC',
   'PATENTE',
@@ -41,13 +41,13 @@ export const deliveryRatesSchema = z.object({
   address: z.coerce.number().min(0, 'Le tarif ne peut pas être négatif').default(0),
 });
 
-export const openingHourSlotSchema = z.object({
+const openingHourSlotSchema = z.object({
   open: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/, 'Format d’heure invalide (HH:mm)'),
   close: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/, 'Format d’heure invalide (HH:mm)'),
   closed: z.boolean().default(false),
 });
 
-export const weeklyOpeningHoursSchema = z.object({
+const weeklyOpeningHoursSchema = z.object({
   monday: openingHourSlotSchema.optional(),
   tuesday: openingHourSlotSchema.optional(),
   wednesday: openingHourSlotSchema.optional(),

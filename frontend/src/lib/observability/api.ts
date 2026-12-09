@@ -5,7 +5,7 @@ import { reportError } from './reporter';
 import { REQUEST_ID_HEADER, resolveRequestId } from './request-id';
 
 /** Au-delà de ce délai (ms), une réponse API est journalisée en avertissement « lente » */
-export function slowApiThresholdMs(): number {
+function slowApiThresholdMs(): number {
   const value = Number(process.env.SLOW_API_MS);
   return Number.isFinite(value) && value > 0 ? value : 2000;
 }

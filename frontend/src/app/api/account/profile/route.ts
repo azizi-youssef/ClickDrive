@@ -1,6 +1,7 @@
+import { apiFail, apiOk } from '@/lib/api/response';
 import { logger } from '@/lib/observability/logger';
 import { withObservability } from '@/lib/observability/api';
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
 
@@ -14,10 +15,7 @@ const profileSchema = z.object({
 });
 
 function failure(message: string, status: number) {
-  return NextResponse.json(
-    { success: false, error: message },
-    { status, headers: { 'Cache-Control': 'no-store' } }
-  );
+  return apiFail(message, status, { headers: { 'Cache-Control': 'no-store' } });
 }
 
 async function getAuthenticatedUser() {
@@ -93,10 +91,7 @@ async function handleGet() {
   }
   if (!profile) return failure('Profil introuvable.', 404);
 
-  return NextResponse.json(
-    { success: true, data: profile },
-    { headers: { 'Cache-Control': 'no-store' } }
-  );
+  return apiOk(profile, { headers: { 'Cache-Control': 'no-store' } });
 }
 
 async function handlePost(request: NextRequest) {
@@ -218,10 +213,7 @@ async function handlePost(request: NextRequest) {
     }
   }
 
-  return NextResponse.json(
-    { success: true, data: updated },
-    { headers: { 'Cache-Control': 'no-store' } }
-  );
+  return apiOk(updated, { headers: { 'Cache-Control': 'no-store' } });
 }
 
 export const GET = withObservability('/api/account/profile', handleGet);

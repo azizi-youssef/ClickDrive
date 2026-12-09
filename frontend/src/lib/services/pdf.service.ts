@@ -698,7 +698,7 @@ function renderBookingPdf(booking: Booking, d: Density, logo: LogoData | null, g
 /* Service                                                           */
 /* ---------------------------------------------------------------- */
 
-export class PdfService {
+class PdfService {
   /**
    * Génère la fiche PDF « ClickDrive — Demande de réservation » sur une page A4.
    * Les densités sont essayées de la plus aérée à la plus serrée ; la première

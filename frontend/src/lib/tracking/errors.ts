@@ -78,6 +78,8 @@ export function mapDbError(error: DbErrorLike, tag: string): TrackingError {
 
 function publicValidationMessage(message: string | null | undefined): string {
   if (!message) return 'Valeur invalide.';
+  if (/not provisioned/.test(message)) return 'Ce boîtier n’est pas déclaré pour votre agence. Contactez ClickDrive pour le faire attribuer.';
+  if (/device is in use/.test(message)) return 'Cet appareil est encore enregistré : déconnectez-le d’abord.';
   if (/31 days/.test(message)) return 'La période ne peut pas dépasser 31 jours.';
   if (/93 days/.test(message)) return 'La période ne peut pas dépasser 93 jours.';
   if (/cursor/.test(message)) return 'Curseur de pagination invalide.';

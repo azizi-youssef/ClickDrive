@@ -42,7 +42,7 @@ export const TRANSMISSION_LABELS: Record<Exclude<CatalogFilterState['transmissio
   MANUAL: 'Manuelle',
 };
 
-export const FUEL_LABELS: Record<Exclude<CatalogFilterState['fuel'], 'ALL'>, string> = {
+const FUEL_LABELS: Record<Exclude<CatalogFilterState['fuel'], 'ALL'>, string> = {
   DIESEL: 'Diesel',
   GASOLINE: 'Essence',
   HYBRID: 'Hybride',

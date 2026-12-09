@@ -12,7 +12,7 @@ function requireSupabase() {
   }
 }
 
-export class AgenciesService {
+class AgenciesService {
   async getAgencies(onlyActive = true): Promise<Agency[]> {
     requireSupabase();
     const supabase = await createClient();

@@ -27,6 +27,6 @@ export class RenderError extends Error {
 }
 
 /** Problème propre à un champ lors du remplissage (débordement, caractères non pris en charge, champ absent du PDF) */
-export type FillIssueCode = 'FIELD_NOT_FOUND' | 'FIELD_TYPE_UNSUPPORTED' | 'UNSUPPORTED_CHARACTERS' | 'OVERFLOW' | 'OUT_OF_PAGE' | 'OPTION_NOT_FOUND';
+type FillIssueCode = 'FIELD_NOT_FOUND' | 'FIELD_TYPE_UNSUPPORTED' | 'UNSUPPORTED_CHARACTERS' | 'OVERFLOW' | 'OUT_OF_PAGE' | 'OPTION_NOT_FOUND';
 
 export type FillIssue = { fieldKey: string; code: FillIssueCode; message: string };

@@ -1,3 +1,4 @@
+import { apiFail } from '@/lib/api/response';
 import { withObservability } from '@/lib/observability/api';
 import { invalidatePublicCatalog } from '@/lib/cache/public-catalog';
 import { NextRequest, NextResponse } from 'next/server';
@@ -8,7 +9,7 @@ import { z } from 'zod';
 type RouteContext = { params: Promise<{ id: string; bookingId: string }> };
 
 function failure(message: string, status: number) {
-  return NextResponse.json({ success: false, error: message }, { status });
+  return apiFail(message, status);
 }
 
 const handoverSchema = z.object({

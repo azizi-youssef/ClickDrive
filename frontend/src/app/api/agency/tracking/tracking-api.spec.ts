@@ -247,7 +247,7 @@ describe('accès autorisé', () => {
     expect(JSON.stringify(await response.json())).not.toMatch(/oups|summary/);
   });
 
-  it('historique : période de 31 jours maximum, consultation journalisée seulement après succès', async () => {
+  it('historique : période de 31 jours maximum, un seul appel (audit dans la fonction SQL)', async () => {
     const tooLong = 'from=2026-09-01T00:00:00Z&to=2026-11-01T00:00:00Z';
     const refused = await vehicleHistory.GET(req('GET', `/vehicles/${VEHICLE}/history?${tooLong}`), idContext);
     expect(refused.status).toBe(422);
@@ -258,8 +258,8 @@ describe('accès autorisé', () => {
     expect(ok.status).toBe(200);
     const body = await ok.json();
     expect(typeof body.meta.next_cursor).toBe('string');
-    expect(dataCalls().map((c) => c.fn)).toEqual(['tracking_vehicle_history', 'tracking_record_access']);
-    expect(dataCalls()[1]!.args).toMatchObject({ p_agency_id: A, p_action: 'history.read', p_entity_id: VEHICLE });
+    // L'audit est écrit par la fonction SQL (migration 20261214000100) : la route ne fait plus d'appel d'audit séparé
+    expect(dataCalls().map((c) => c.fn)).toEqual(['tracking_vehicle_history']);
   });
 
   it('historique d’un véhicule d’une autre agence : 404 et aucune trace de lecture', async () => {

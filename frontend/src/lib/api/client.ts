@@ -6,7 +6,7 @@
 const LEGACY_EXPRESS = process.env.NEXT_PUBLIC_API_URL?.trim();
 
 /** Base URL : vide = same-origin BFF (architecture cible). */
-export const API_BASE = LEGACY_EXPRESS && LEGACY_EXPRESS.length > 0 ? LEGACY_EXPRESS : '';
+const API_BASE = LEGACY_EXPRESS && LEGACY_EXPRESS.length > 0 ? LEGACY_EXPRESS : '';
 
 type ApiResponse<T> = {
   success: boolean;

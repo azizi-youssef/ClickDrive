@@ -1,3 +1,4 @@
+import { apiFail, apiOk } from '@/lib/api/response';
 import { logger } from '@/lib/observability/logger';
 import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
@@ -18,10 +19,7 @@ function respond(status: AvailabilityStatus) {
       { status: 503, headers: { ...NO_STORE, 'Retry-After': '30' } }
     );
   }
-  return NextResponse.json(
-    { success: true, data: { status, available: status === 'AVAILABLE' } },
-    { headers: NO_STORE }
-  );
+  return apiOk({ status, available: status === 'AVAILABLE' }, { headers: NO_STORE });
 }
 
 /**
@@ -40,10 +38,7 @@ async function handleGet(req: NextRequest, context: Ctx) {
     !isValidDateOnly(endDate) ||
     startDate >= endDate
   ) {
-    return NextResponse.json(
-      { success: false, error: 'La période de recherche est invalide.' },
-      { status: 400, headers: NO_STORE }
-    );
+    return apiFail('La période de recherche est invalide.', 400, { headers: NO_STORE });
   }
 
   try {
@@ -55,16 +50,13 @@ async function handleGet(req: NextRequest, context: Ctx) {
         ? await vehiclesService.getVehicleById(ref)
         : ((await vehiclesService.getVehicleBySlug(ref)) ?? (await vehiclesService.getVehicleById(ref))));
     if (!vehicle) {
-      return NextResponse.json(
-        { success: false, error: 'Véhicule introuvable.' },
-        { status: 404, headers: NO_STORE }
-      );
+      return apiFail('Véhicule introuvable.', 404, { headers: NO_STORE });
     }
 
     return respond(await vehiclesService.getAvailabilityStatus(vehicle.id, startDate, endDate));
   } catch (error: unknown) {
     if (error instanceof AvailabilityValidationError) {
-      return NextResponse.json({ success: false, error: error.message }, { status: 400, headers: NO_STORE });
+      return apiFail(error.message, 400, { headers: NO_STORE });
     }
     logger.error('api_api_vehicles_ref.availability_availability_check_failed', { error });
     return respond('UNKNOWN');

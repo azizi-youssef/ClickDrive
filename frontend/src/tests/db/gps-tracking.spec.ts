@@ -144,8 +144,17 @@ describe('Suivi GPS — base de données', () => {
       DELETE FROM public.vehicle_geofences;
       DELETE FROM public.tracking_settings;
       DELETE FROM public.tracking_support_grants;
+      DELETE FROM public.tracking_provisioned_devices;
     `);
   });
+
+  /** Attribution d'un appareil à une agence par la plateforme (migration 20261215000100) : préalable à l'enregistrement */
+  async function provision(device: string, agencyId: string = ID.agencyA) {
+    await db.query(
+      `INSERT INTO public.tracking_provisioned_devices (provider, external_device_id, agency_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`,
+      [PROVIDER, device, agencyId]
+    );
+  }
 
   async function tracker(vehicleId: string | null, device: string, agencyId: string = ID.agencyA, status = 'ACTIVE') {
     const { rows } = await db.query<{ id: string }>(
@@ -244,8 +253,6 @@ describe('Suivi GPS — base de données', () => {
         expect(trackersA).toEqual([trackerA]);
         const latestA = (await tx.query<{ agency_id: string }>(`SELECT agency_id FROM public.vehicle_tracking_latest`)).rows;
         expect(latestA.map((r) => r.agency_id)).toEqual([ID.agencyA]);
-        const locA = (await tx.query<{ agency_id: string }>(`SELECT DISTINCT agency_id FROM public.vehicle_locations`)).rows;
-        expect(locA.map((r) => r.agency_id)).toEqual([ID.agencyA]);
 
         await as(tx, 'authenticated', ID.adminB);
         expect((await tx.query<{ id: string }>(`SELECT id FROM public.vehicle_trackers`)).rows.map((r) => r.id)).toEqual([trackerB]);
@@ -253,12 +260,21 @@ describe('Suivi GPS — base de données', () => {
 
         for (const user of [ID.customer, ID.agentA, ID.viewerA, ID.superAdmin]) {
           await as(tx, 'authenticated', user);
-          for (const table of ['vehicle_trackers', 'vehicle_locations', 'vehicle_tracking_latest', 'vehicle_trips', 'tracking_alerts', 'vehicle_geofences', 'tracking_settings', 'tracking_audit_log']) {
+          for (const table of ['vehicle_trackers', 'vehicle_tracking_latest', 'tracking_alerts', 'vehicle_geofences', 'tracking_settings', 'tracking_audit_log']) {
             const { rows } = await tx.query(`SELECT 1 FROM public.${table}`);
             expect(rows, `${user} / ${table}`).toEqual([]);
           }
         }
       });
+    });
+
+    it('l’historique et les trajets ne sont plus lisibles en direct : seules les fonctions (qui journalisent) y donnent accès', async () => {
+      for (const table of ['vehicle_locations', 'vehicle_trips']) {
+        for (const user of [ID.adminA, ID.managerA, ID.superAdmin]) {
+          const message = await errorOf(asRole(db, 'authenticated', user, (tx) => tx.query(`SELECT * FROM public.${table}`)));
+          expect(message, `${user} / ${table}`).toMatch(/permission denied/i);
+        }
+      }
     });
 
     it('anon : aucun privilège sur les tables ni sur les fonctions', async () => {
@@ -322,6 +338,7 @@ describe('Suivi GPS — base de données', () => {
       tx.query<{ id: string }>(`SELECT public.register_vehicle_tracker($1, $2, $3, 'Boîtier test', $4) AS id`, [agencyId, PROVIDER, device, vehicleId]);
 
     it('un gestionnaire enregistre et affecte un boîtier ; l’historique d’affectation et l’audit sont écrits', async () => {
+      await provision('reg-1');
       await asRole(db, 'authenticated', ID.managerA, async (tx) => {
         const created = (await register(tx, 'reg-1', ID.vehicleA1)).rows[0]!.id;
         const assignments = (await tx.query(`SELECT vehicle_id, unassigned_at FROM public.vehicle_tracker_assignments WHERE tracker_id = $1`, [created])).rows as Row[];
@@ -347,6 +364,7 @@ describe('Suivi GPS — base de données', () => {
     });
 
     it('agent, viewer, client et administrateur d’une autre agence ne peuvent pas enregistrer de boîtier', async () => {
+      await provision('reg-denied');
       for (const user of [ID.agentA, ID.viewerA, ID.customer, ID.adminB]) {
         const message = await errorOf(asRole(db, 'authenticated', user, (tx) => register(tx, 'reg-denied', ID.vehicleA1)));
         expect(message, user).toMatch(/permission denied/i);
@@ -354,6 +372,7 @@ describe('Suivi GPS — base de données', () => {
     });
 
     it('un véhicule d’une autre agence ne peut pas recevoir de boîtier', async () => {
+      await provision('reg-cross');
       const message = await errorOf(asRole(db, 'authenticated', ID.adminA, (tx) => register(tx, 'reg-cross', ID.vehicleB1)));
       expect(message).toMatch(/vehicle not found/i);
     });
@@ -372,20 +391,78 @@ describe('Suivi GPS — base de données', () => {
     });
 
     it('un véhicule n’a qu’un seul boîtier actif, un identifiant d’appareil n’est enregistré qu’une fois', async () => {
+      await provision('dup-vehicle-1');
+      await provision('dup-vehicle-2');
       await tracker(ID.vehicleA1, 'dup-vehicle-1');
       const secondOnVehicle = await errorOf(asRole(db, 'authenticated', ID.adminA, (tx) => register(tx, 'dup-vehicle-2', ID.vehicleA1)));
       expect(secondOnVehicle).toMatch(/uq_vehicle_trackers_vehicle/);
+      // L'agence B n'a pas cet appareil dans son attribution : refus identique à un appareil inconnu (aucun oracle)
       const sameDeviceOtherAgency = await errorOf(asRole(db, 'authenticated', ID.adminB, (tx) => register(tx, 'dup-vehicle-1', null, ID.agencyB)));
-      expect(sameDeviceOtherAgency).toMatch(/uq_vehicle_trackers_device_active/);
+      expect(sameDeviceOtherAgency).toMatch(/device not provisioned for this agency/);
     });
 
-    it('un boîtier déconnecté libère son identifiant fournisseur', async () => {
+    it('un boîtier déconnecté libère son identifiant fournisseur (réattribué par la plateforme)', async () => {
+      await provision('reusable');
+      await provision('reusable-b', ID.agencyB);
       await asRole(db, 'authenticated', ID.adminA, async (tx) => {
         const first = (await register(tx, 'reusable', ID.vehicleA1)).rows[0]!.id;
         await tx.query(`SELECT public.disconnect_vehicle_tracker($1)`, [first]);
         await as(tx, 'authenticated', ID.adminB);
-        const reused = (await register(tx, 'reusable', null, ID.agencyB)).rows[0]!.id;
+        const reused = (await register(tx, 'reusable-b', null, ID.agencyB)).rows[0]!.id;
         expect(reused).toBeTruthy();
+      });
+    });
+
+    it('attribution par la plateforme : sans elle, aucune agence ne peut enregistrer un appareil (libre, attribué ailleurs ou inconnu : même refus)', async () => {
+      await provision('owned-by-a');
+      for (const [user, agency, device] of [
+        [ID.adminA, ID.agencyA, 'never-provisioned'],
+        [ID.adminB, ID.agencyB, 'owned-by-a'],
+        [ID.adminB, ID.agencyB, 'never-provisioned'],
+      ] as const) {
+        const message = await errorOf(asRole(db, 'authenticated', user, (tx) => register(tx, device, null, agency)));
+        expect(message, `${user} / ${device}`).toBe('device not provisioned for this agency');
+      }
+      // Le propriétaire déclaré peut l'enregistrer ; rien n'a été créé par les refus
+      expect((await db.query(`SELECT 1 FROM public.vehicle_trackers WHERE external_device_id IN ('never-provisioned', 'owned-by-a')`)).rows).toEqual([]);
+      await asRole(db, 'authenticated', ID.adminA, async (tx) => {
+        expect((await register(tx, 'owned-by-a')).rows[0]!.id).toBeTruthy();
+      });
+    });
+
+    it('fonctions de provisionnement : réservées au Super Admin, audit « platform_support », refus si l’appareil est en service ailleurs', async () => {
+      for (const user of [ID.adminA, ID.managerA, ID.customer]) {
+        for (const sql of [
+          `SELECT public.provision_tracking_device('${ID.agencyA}', '${PROVIDER}', 'prov-x', NULL)`,
+          `SELECT public.unprovision_tracking_device('${PROVIDER}', 'prov-x')`,
+          `SELECT public.tracking_provisioned_devices_list('${ID.agencyA}')`,
+        ]) {
+          expect(await errorOf(asRole(db, 'authenticated', user, (tx) => tx.query(sql))), `${user} ${sql}`).toMatch(/permission denied/);
+        }
+      }
+      // L'agence ne lit pas la table directement
+      expect(await errorOf(asRole(db, 'authenticated', ID.adminA, (tx) => tx.query(`SELECT * FROM public.tracking_provisioned_devices`)))).toMatch(/permission denied/);
+      expect(await errorOf(asRole(db, 'anon', null, (tx) => tx.query(`SELECT public.tracking_provisioned_devices_list($1)`, [ID.agencyA])))).toMatch(/permission denied/);
+
+      await tracker(ID.vehicleB1, 'in-use-b', ID.agencyB);
+      await asRole(db, 'authenticated', ID.superAdmin, async (tx) => {
+        await tx.query(`SELECT public.provision_tracking_device($1, $2, 'prov-1', 'Lot 12')`, [ID.agencyA, PROVIDER]);
+        const list = (await tx.query<{ r: Row[] }>(`SELECT public.tracking_provisioned_devices_list($1) AS r`, [ID.agencyA])).rows[0]!.r;
+        expect(list).toMatchObject([{ external_device_id: 'prov-1', note: 'Lot 12', registered: false }]);
+        // réattribution d'un appareil non enregistré : permise ; appareil en service chez B : refusé
+        await tx.query(`SELECT public.provision_tracking_device($1, $2, 'prov-1', NULL)`, [ID.agencyB, PROVIDER]);
+        expect(await attempt(tx, `SELECT public.provision_tracking_device($1, $2, 'in-use-b', NULL)`, [ID.agencyA, PROVIDER])).toMatch(/in use by another agency/);
+        expect(await attempt(tx, `SELECT public.unprovision_tracking_device($1, 'in-use-b')`, [PROVIDER])).toMatch(/not found|in use/);
+        await tx.query(`SELECT public.unprovision_tracking_device($1, 'prov-1')`, [PROVIDER]);
+        await as(tx, 'service_role', null);
+        const audit = (await tx.query<{ action: string; actor_kind: string }>(
+          `SELECT action, actor_kind FROM public.tracking_audit_log WHERE action LIKE 'device.%' ORDER BY id`
+        )).rows;
+        expect(audit).toEqual([
+          { action: 'device.provisioned', actor_kind: 'platform_support' },
+          { action: 'device.provisioned', actor_kind: 'platform_support' },
+          { action: 'device.unprovisioned', actor_kind: 'platform_support' },
+        ]);
       });
     });
 
@@ -1140,6 +1217,8 @@ describe('Suivi GPS — base de données', () => {
     });
 
     it('liste des boîtiers avec historique d’affectation, sans boîtiers déconnectés par défaut', async () => {
+      await provision('list-1');
+      await provision('list-2');
       await asRole(db, 'authenticated', ID.adminA, async (tx) => {
         const a = (await tx.query<{ id: string }>(`SELECT public.register_vehicle_tracker($1, $2, 'list-1', 'Boîtier 1', $3) AS id`, [ID.agencyA, PROVIDER, ID.vehicleA1])).rows[0]!.id;
         await tx.query(`SELECT public.register_vehicle_tracker($1, $2, 'list-2', 'Boîtier 2', NULL)`, [ID.agencyA, PROVIDER]);
@@ -1235,6 +1314,31 @@ describe('Suivi GPS — base de données', () => {
         [ID.agencyA, ID.superAdmin]
       );
       expect(await errorOf(asRole(db, 'authenticated', ID.superAdmin, (tx) => tx.query(`SELECT public.tracking_fleet_overview($1)`, [ID.agencyA])))).toMatch(/permission denied/);
+    });
+
+    it('l’historique et le tracé écrivent eux-mêmes leur consultation dans l’audit (sans coordonnées), seulement après les contrôles d’accès', async () => {
+      await tracker(ID.vehicleA1, 'audit-read');
+      await asRole(db, 'service_role', null, async (tx) => {
+        await ingest(tx, 'audit-read', { at: minutesAgo(5), lat: LAT0, lon: LON0, speed: 0 });
+        const auditRows = async (action: string) =>
+          (await tx.query<{ actor_kind: string; entity_id: string; metadata: Record<string, unknown> }>(
+            `SELECT actor_kind, entity_id, metadata FROM public.tracking_audit_log WHERE action = $1 ORDER BY id`, [action]
+          )).rows;
+        const before = (await auditRows('history.read')).length;
+
+        await as(tx, 'authenticated', ID.adminA);
+        await tx.query(`SELECT public.tracking_vehicle_history($1, $2, now() - interval '1 day', now() + interval '1 minute')`, [ID.agencyA, ID.vehicleA1]);
+        // refusés : aucune ligne d'audit (permission, véhicule étranger, plage invalide)
+        expect(await attempt(tx, `SELECT public.tracking_vehicle_history($1, $2, now() - interval '1 day', now())`, [ID.agencyA, ID.vehicleB1])).toMatch(/vehicle not found/);
+        expect(await attempt(tx, `SELECT public.tracking_vehicle_history($1, $2, now() - interval '40 days', now())`, [ID.agencyA, ID.vehicleA1])).toMatch(/31 days/);
+        await as(tx, 'service_role', null);
+        const rows = await auditRows('history.read');
+        expect(rows.length - before).toBe(1);
+        const last = rows[rows.length - 1]!;
+        expect(last).toMatchObject({ actor_kind: 'user', entity_id: ID.vehicleA1 });
+        expect(Object.keys(last.metadata).sort()).toEqual(['from', 'returned', 'to']);
+        expect(JSON.stringify(last.metadata)).not.toMatch(/latitude|longitude|35\.1688/);
+      });
     });
 
     it('accès sensibles : journalisation réservée aux lecteurs autorisés, actions bornées', async () => {

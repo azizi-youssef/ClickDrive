@@ -28,7 +28,7 @@ const REALTIME_LABELS: Record<RealtimeStatus, { label: string; tone: string; ico
   disabled: { label: 'Actualisation périodique', tone: 'text-slate-500', icon: WifiOff },
 };
 
-export function ConnectionIndicator({ status }: { status: RealtimeStatus }) {
+function ConnectionIndicator({ status }: { status: RealtimeStatus }) {
   const { label, tone, icon: Icon } = REALTIME_LABELS[status];
   return (
     <span role="status" aria-live="polite" className={cn('inline-flex items-center gap-1.5 text-xs font-medium', tone)}>

@@ -22,7 +22,7 @@ import type { AgencySubscription, PlanChangeRequest, SubscriptionPlan } from '@/
 import { AgencySubscriptionModal } from '../subscription/AgencySubscriptionModal';
 import { PendingPlanChangeBanner } from '../subscription/PendingPlanChangeBanner';
 
-export type TransactionItem = {
+type TransactionItem = {
   id: string;
   reference: string;
   date: string;

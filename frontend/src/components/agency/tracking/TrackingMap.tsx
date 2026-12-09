@@ -20,7 +20,7 @@ export interface MapVehicle {
   moving: boolean;
 }
 
-export interface MapGeofence {
+interface MapGeofence {
   id: string;
   name: string;
   center_latitude: number;

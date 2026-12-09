@@ -1,5 +1,6 @@
+import { apiFail, apiOk } from '@/lib/api/response';
 import { withObservability } from '@/lib/observability/api';
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { requirePlatformPermissionApi } from '@/lib/auth/access-api';
 import { createClient, createAdminClient } from '@/lib/supabase/server';
 import {
@@ -9,7 +10,7 @@ import {
 } from '@/lib/utils/agency-credentials';
 
 function failure(message: string, status: number) {
-  return NextResponse.json({ success: false, error: message }, { status });
+  return apiFail(message, status);
 }
 
 async function handleGet(request: NextRequest) {
@@ -56,14 +57,11 @@ async function handleGet(request: NextRequest) {
   const password = generateTemporaryPassword(14);
   const slug = normalizeAgencySlug(name);
 
-  return NextResponse.json({
-    success: true,
-    data: {
+  return apiOk({
       email,
       temporaryPassword: password,
       slug,
-    },
-  });
+    });
 }
 
 export const GET = withObservability('/api/admin/agencies/credentials', handleGet);

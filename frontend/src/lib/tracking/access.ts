@@ -47,7 +47,7 @@ export function trackingSuccess(data: unknown, init: { status?: number; meta?: R
   );
 }
 
-export type TrackingGate =
+type TrackingGate =
   | { ok: true; ctx: TrackingContext }
   | { ok: false; response: NextResponse };
 
@@ -70,7 +70,7 @@ async function enforceUserRateLimit(userId: string, bucket: string, limit: numbe
   return null;
 }
 
-export async function requireTrackingAccess(
+async function requireTrackingAccess(
   request: Request,
   permission: TrackingPermission,
   options: GateOptions = {}
@@ -135,7 +135,7 @@ export function trackingErrorResponse(error: unknown, tag: string): NextResponse
 }
 
 /** Corps JSON borné (64 Ko) : refuse les autres types de contenu et les corps volumineux */
-export async function readJsonBody(request: Request, maxBytes = 64 * 1024): Promise<unknown> {
+async function readJsonBody(request: Request, maxBytes = 64 * 1024): Promise<unknown> {
   const contentType = request.headers.get('content-type') ?? '';
   if (!/^application\/json\b/i.test(contentType)) {
     throw new TrackingError(415, 'VALIDATION', 'Content-Type application/json requis.');
@@ -151,7 +151,7 @@ export async function readJsonBody(request: Request, maxBytes = 64 * 1024): Prom
   }
 }
 
-export function searchParamsToObject(request: Request): Record<string, string> {
+function searchParamsToObject(request: Request): Record<string, string> {
   const result: Record<string, string> = {};
   for (const [key, value] of new URL(request.url).searchParams) result[key] = value;
   return result;

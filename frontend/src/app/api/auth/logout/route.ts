@@ -1,3 +1,4 @@
+import { apiFail } from '@/lib/api/response';
 import { logger } from '@/lib/observability/logger';
 import { withObservability } from '@/lib/observability/api';
 import { NextResponse } from 'next/server';
@@ -7,20 +8,14 @@ async function handlePost() {
   try {
     const supabase = await createClient();
     if (!supabase) {
-      return NextResponse.json(
-        { success: false, error: 'Service de session indisponible.' },
-        { status: 503 }
-      );
+      return apiFail('Service de session indisponible.', 503);
     }
     const { error } = await supabase.auth.signOut();
     if (error) throw error;
     return NextResponse.json({ success: true });
   } catch (error: unknown) {
     logger.error('auth.server_sign_out_failed', { error });
-    return NextResponse.json(
-      { success: false, error: 'La fermeture de session a échoué.' },
-      { status: 500 }
-    );
+    return apiFail('La fermeture de session a échoué.', 500);
   }
 }
 

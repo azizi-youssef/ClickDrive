@@ -1,3 +1,4 @@
+import { apiFail, apiOk } from '@/lib/api/response';
 import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { requirePlatformPermissionApi } from '@/lib/auth/access-api';
@@ -16,7 +17,7 @@ async function handleGet() {
 
   const supabase = await createAdminClient();
   if (!supabase) {
-    return NextResponse.json({ success: false, error: 'Base de données indisponible' }, { status: 503 });
+    return apiFail('Base de données indisponible', 503);
   }
 
   try {
@@ -110,17 +111,14 @@ async function handleGet() {
       customers: enrichedUsers.filter((u) => u.role === 'CUSTOMER').length,
     };
 
-    return NextResponse.json({
-      success: true,
-      data: {
+    return apiOk({
         users: enrichedUsers,
         rbacMatrix,
         kpis,
-      },
-    });
+      });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Erreur chargement permissions';
-    return NextResponse.json({ success: false, error: message }, { status: 500 });
+    return apiFail(message, 500);
   }
 }
 
@@ -130,7 +128,7 @@ async function handlePatch(request: NextRequest) {
 
   const supabase = await createAdminClient();
   if (!supabase) {
-    return NextResponse.json({ success: false, error: 'Base de données indisponible' }, { status: 503 });
+    return apiFail('Base de données indisponible', 503);
   }
 
   try {
@@ -138,20 +136,14 @@ async function handlePatch(request: NextRequest) {
     const parsed = updateRoleSchema.safeParse(body);
 
     if (!parsed.success) {
-      return NextResponse.json(
-        { success: false, error: parsed.error.issues.map((i) => i.message).join(', ') },
-        { status: 400 }
-      );
+      return apiFail(parsed.error.issues.map((i) => i.message).join(', '), 400);
     }
 
     const { userId, newRole } = parsed.data;
 
     // Ne pas rétrograder le super admin actuel si c'est lui-même
     if (userId === gate.auth.userId && newRole !== 'SUPER_ADMIN') {
-      return NextResponse.json(
-        { success: false, error: 'Vous ne pouvez pas révoquer vos propres privilèges de Super Admin.' },
-        { status: 400 }
-      );
+      return apiFail('Vous ne pouvez pas révoquer vos propres privilèges de Super Admin.', 400);
     }
 
     const { error: updErr } = await supabase
@@ -180,7 +172,7 @@ async function handlePatch(request: NextRequest) {
     });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Erreur mise à jour du rôle';
-    return NextResponse.json({ success: false, error: message }, { status: 500 });
+    return apiFail(message, 500);
   }
 }
 

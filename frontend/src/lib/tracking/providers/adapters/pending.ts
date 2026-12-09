@@ -48,7 +48,7 @@ function pending(
 
 // Traccar : intégré (voir ./traccar.ts)
 
-export const flespiAdapter = pending(
+const flespiAdapter = pending(
   'flespi',
   'Flespi',
   'Plateforme de télématique en ligne (décodage de nombreux protocoles de boîtiers).',

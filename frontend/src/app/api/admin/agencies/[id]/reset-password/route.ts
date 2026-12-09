@@ -1,3 +1,4 @@
+import { apiFail } from '@/lib/api/response';
 import { logger } from '@/lib/observability/logger';
 import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
@@ -9,7 +10,7 @@ import { generateTemporaryPassword } from '@/lib/utils/agency-credentials';
 type RouteContext = { params: Promise<{ id: string }> };
 
 function failure(message: string, status: number) {
-  return NextResponse.json({ success: false, error: message }, { status });
+  return apiFail(message, status);
 }
 
 async function handlePost(request: NextRequest, context: RouteContext) {

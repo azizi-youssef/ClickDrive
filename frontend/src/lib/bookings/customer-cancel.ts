@@ -3,7 +3,7 @@
  * n'a pas accepté. Une réservation acceptée relève du contrat de l'agence : le client la contacte.
  * Même liste que la fonction SQL customer_cancel_booking_request (migration 20261124000100).
  */
-export const CUSTOMER_CANCELLABLE_STATUSES = [
+const CUSTOMER_CANCELLABLE_STATUSES = [
   'PENDING',
   'REQUESTED',
   'UNDER_REVIEW',

@@ -1,9 +1,9 @@
+import { apiFail, apiOk } from '@/lib/api/response';
 import { logger } from '@/lib/observability/logger';
 import { withObservability } from '@/lib/observability/api';
 import { invalidatePublicCatalog } from '@/lib/cache/public-catalog';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { NextResponse } from 'next/server';
 import { requirePlatformPermissionApi } from '@/lib/auth/access-api';
 import { AGENCY_LOGO_ASSETS } from '@/lib/constants/agency-logo-assets';
 import { createAdminClient } from '@/lib/supabase/server';
@@ -11,10 +11,7 @@ import { createAdminClient } from '@/lib/supabase/server';
 const BUCKET = 'klickdrive-agency-logos';
 
 function failure(message: string, status: number) {
-  return NextResponse.json(
-    { success: false, error: message },
-    { status, headers: { 'Cache-Control': 'no-store' } }
-  );
+  return apiFail(message, status, { headers: { 'Cache-Control': 'no-store' } });
 }
 
 async function handlePost() {
@@ -96,10 +93,7 @@ async function handlePost() {
   }
 
   if (saved > 0) invalidatePublicCatalog();
-  return NextResponse.json(
-    { success: true, data: { saved, skipped } },
-    { headers: { 'Cache-Control': 'no-store' } }
-  );
+  return apiOk({ saved, skipped }, { headers: { 'Cache-Control': 'no-store' } });
 }
 
 export const POST = withObservability('/api/admin/agencies/sync-logos', handlePost);

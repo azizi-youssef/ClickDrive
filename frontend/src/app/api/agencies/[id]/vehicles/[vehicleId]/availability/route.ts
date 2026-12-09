@@ -1,3 +1,4 @@
+import { apiFail, apiOk } from '@/lib/api/response';
 import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAgencyPermissionApi } from '@/lib/auth/access-api';
@@ -9,7 +10,7 @@ import { isValidDateOnly } from '@/lib/utils/date-only';
 type RouteContext = { params: Promise<{ id: string; vehicleId: string }> };
 
 function failure(message: string, status: number) {
-  return NextResponse.json({ success: false, error: message }, { status });
+  return apiFail(message, status);
 }
 
 const blockPeriodSchema = z.object({
@@ -60,13 +61,10 @@ async function handleGet(request: NextRequest, context: RouteContext) {
     }))
     .sort((a, b) => a.start_date.localeCompare(b.start_date));
 
-  return NextResponse.json({
-    success: true,
-    data: {
+  return apiOk({
       vehicle,
       periods,
-    },
-  });
+    });
 }
 
 async function handlePost(request: NextRequest, context: RouteContext) {
@@ -144,7 +142,7 @@ async function handlePost(request: NextRequest, context: RouteContext) {
     }
     return failure('Erreur lors de la création de la période d’indisponibilité.', 500);
   }
-  return NextResponse.json({ success: true, data: { ...created, type } });
+  return apiOk({ ...created, type });
 }
 
 async function handleDelete(request: NextRequest, context: RouteContext) {

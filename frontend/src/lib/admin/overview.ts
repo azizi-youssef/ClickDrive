@@ -12,7 +12,7 @@ export const ADMIN_OVERVIEW_GROUPS = {
 export const RECENT_BOOKINGS_LIMIT = 8;
 export const PENDING_AGENCIES_LIMIT = 5;
 
-export type AdminOverviewBooking = {
+type AdminOverviewBooking = {
   id: string;
   booking_ref: string | null;
   reference: string | null;

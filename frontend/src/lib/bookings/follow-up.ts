@@ -30,7 +30,7 @@ export type FollowUpBooking = Booking & { events?: EventLike[] | null };
 export type PendingAction = { booking: FollowUpBooking; action: 'remind' | 'alternatives'; waitingMinutes: number };
 
 /** Heure du Maroc (Africa/Casablanca), de 0 à 23 */
-export function moroccoHour(now: Date): number {
+function moroccoHour(now: Date): number {
   const hour = new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Africa/Casablanca' }).format(now);
   return Number(hour);
 }

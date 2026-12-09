@@ -118,13 +118,13 @@ export function bookingStatusTone(status: string): BadgeTone {
   return presentation(status)?.tone ?? 'neutral';
 }
 
-export function isFinalBookingStatus(status: string): boolean {
+function isFinalBookingStatus(status: string): boolean {
   return presentation(status)?.final ?? false;
 }
 
 /* ── Suivi client ───────────────────────────────────────────────────── */
 
-export type TimelineStepKey = 'submitted' | 'sent' | 'review' | 'confirmed' | 'pickup' | 'completed';
+type TimelineStepKey = 'submitted' | 'sent' | 'review' | 'confirmed' | 'pickup' | 'completed';
 
 const STEP_LABELS: Record<TimelineStepKey, Labels> = {
   submitted: { fr: 'Demande envoyée', en: 'Request sent', ar: 'إرسال الطلب', es: 'Solicitud enviada', de: 'Anfrage gesendet', nl: 'Aanvraag verzonden' },
@@ -135,7 +135,7 @@ const STEP_LABELS: Record<TimelineStepKey, Labels> = {
   completed: { fr: 'Location terminée', en: 'Rental completed', ar: 'انتهاء الكراء', es: 'Alquiler finalizado', de: 'Miete abgeschlossen', nl: 'Huur afgerond' },
 };
 
-export const TIMELINE_STEPS: readonly TimelineStepKey[] = ['submitted', 'sent', 'review', 'confirmed', 'pickup', 'completed'];
+const TIMELINE_STEPS: readonly TimelineStepKey[] = ['submitted', 'sent', 'review', 'confirmed', 'pickup', 'completed'];
 
 /** Étape atteinte par chaque statut (index dans TIMELINE_STEPS). */
 const STEP_REACHED: Record<BookingStatus, number> = {
@@ -156,7 +156,7 @@ const STEP_REACHED: Record<BookingStatus, number> = {
   CANCELLED: 0,
 };
 
-export type TimelineState = 'done' | 'current' | 'upcoming' | 'stopped';
+type TimelineState = 'done' | 'current' | 'upcoming' | 'stopped';
 
 /**
  * Suivi : chaque étape est « faite », « en cours », « à venir » ou « interrompue »

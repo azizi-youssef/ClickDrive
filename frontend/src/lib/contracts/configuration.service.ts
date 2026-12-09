@@ -33,9 +33,9 @@ import {
  * Modifiable seulement tant que la version est un brouillon ; figée à la finalisation (déclencheurs de la base).
  */
 
-export type ConfigIssue = { fieldKey?: string; message: string };
+type ConfigIssue = { fieldKey?: string; message: string };
 
-export type StoredMapping = {
+type StoredMapping = {
   fieldKey: string;
   sourcePath: string;
   mappingType: MappingType;
@@ -377,7 +377,7 @@ export async function prepareResolution(input: {
  * Sources de confiance d'un contrat, relues en base : la réservation DOIT appartenir à l'agence (sinon « introuvable »),
  * le véhicule et les informations complémentaires sont ceux de cette réservation. Colonnes explicites uniquement.
  */
-export async function loadContractSources(
+async function loadContractSources(
   agencyId: string,
   bookingId: string
 ): Promise<{ agency: AgencySource; booking: BookingSource; vehicle: VehicleSource; details: CustomerDetailsSource }> {

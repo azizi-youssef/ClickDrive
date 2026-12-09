@@ -1,6 +1,6 @@
+import { apiFail, apiOk } from '@/lib/api/response';
 import { logger } from '@/lib/observability/logger';
 import { withObservability } from '@/lib/observability/api';
-import { NextResponse } from 'next/server';
 import { requirePlatformPermissionApi } from '@/lib/auth/access-api';
 import { hasAccessPermission } from '@/lib/auth/server';
 import { createAdminClient } from '@/lib/supabase/server';
@@ -25,7 +25,7 @@ async function handleGet() {
 
   const supabase = await createAdminClient();
   if (!supabase) {
-    return NextResponse.json({ success: false, error: 'Base de données indisponible' }, { status: 503 });
+    return apiFail('Base de données indisponible', 503);
   }
 
   const now = Date.now();
@@ -114,13 +114,10 @@ async function handleGet() {
       generatedAt: new Date(now).toISOString(),
     };
 
-    return NextResponse.json(
-      { success: true, data: overview },
-      { headers: { 'Cache-Control': 'no-store' } }
-    );
+    return apiOk(overview, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     logger.error('admin_overview.lecture_impossible', { error });
-    return NextResponse.json({ success: false, error: 'Vue d’ensemble indisponible.' }, { status: 500 });
+    return apiFail('Vue d’ensemble indisponible.', 500);
   }
 }
 

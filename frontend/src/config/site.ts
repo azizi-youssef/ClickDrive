@@ -23,7 +23,7 @@ function isLocalhost(url: string): boolean {
  * Une adresse « localhost » copiée par erreur depuis .env.local est ignorée en production : elle
  * rendrait toutes les URL canoniques inaccessibles aux moteurs de recherche.
  */
-export function resolveSiteUrl(env: Record<string, string | undefined> = process.env): string {
+function resolveSiteUrl(env: Record<string, string | undefined> = process.env): string {
   const explicit = env.NEXT_PUBLIC_SITE_URL?.trim();
   const isProduction = env.VERCEL_ENV === 'production' || env.NEXT_PUBLIC_VERCEL_ENV === 'production';
   const vercelHost =

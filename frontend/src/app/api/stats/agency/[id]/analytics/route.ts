@@ -1,5 +1,6 @@
+import { apiFail, apiOk } from '@/lib/api/response';
 import { withObservability } from '@/lib/observability/api';
-import { NextResponse, type NextRequest } from 'next/server';
+import { type NextRequest } from 'next/server';
 import { requireAgencyPermissionApi } from '@/lib/auth/access-api';
 import { serverError } from '@/lib/api/server-error';
 import { readRangeParams } from '@/lib/analytics/range-params';
@@ -19,15 +20,15 @@ async function handleGet(request: NextRequest, context: RouteContext) {
 
   const params = readRangeParams(request.nextUrl.searchParams);
   if (!params.ok) {
-    return NextResponse.json({ success: false, error: params.error }, { status: 400 });
+    return apiFail(params.error, 400);
   }
 
   try {
     const data = await statsService.getAgencyAnalytics(id, params.range);
-    return NextResponse.json({ success: true, data });
+    return apiOk(data);
   } catch (error: unknown) {
     if (error instanceof AnalyticsRangeError) {
-      return NextResponse.json({ success: false, error: error.message }, { status: 400 });
+      return apiFail(error.message, 400);
     }
     return serverError(error, '/api/stats/agency/[id]/analytics', "Impossible de charger les statistiques de l'agence.");
   }

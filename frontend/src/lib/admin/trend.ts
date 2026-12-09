@@ -2,7 +2,7 @@
  * Évolution d'un indicateur entre deux périodes : l'écart en valeur absolue, et le pourcentage
  * seulement quand la base est assez grande pour qu'il ait un sens (2 → 3 n'est pas « +50 % »).
  */
-export const MIN_BASE_FOR_PERCENT = 10;
+const MIN_BASE_FOR_PERCENT = 10;
 
 export type TrendFigures = {
   delta: number;

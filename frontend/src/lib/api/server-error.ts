@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { apiFail } from '@/lib/api/response';
 import { PrivilegedAccessUnavailableError } from '@/lib/supabase/privileged';
 import { logger } from '@/lib/observability/logger';
 import { reportError } from '@/lib/observability/reporter';
@@ -17,9 +17,9 @@ export function serverError(
   if (error instanceof PrivilegedAccessUnavailableError) {
     // Configuration manquante : journalisée, mais pas une erreur de code à remonter
     logger.error('api.service_unavailable', { tag, error });
-    return NextResponse.json({ success: false, error: error.message }, { status: 503 });
+    return apiFail(error.message, 503);
   }
   // Erreur inattendue : journal structuré (données masquées) et remontée au service d'erreurs s'il est configuré
   reportError(error, { route: tag, routeType: 'route' });
-  return NextResponse.json({ success: false, error: message }, { status });
+  return apiFail(message, status);
 }

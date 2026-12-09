@@ -22,7 +22,7 @@ import { siteConfig } from '@/config/site';
  * ========================================================================
  */
 
-export interface WhatsAppMessageResult {
+interface WhatsAppMessageResult {
   success: boolean;
   messageId?: string;
   /** SKIPPED : non envoyé (hors de la fenêtre de 24 h sans modèle approuvé) — jamais présenté comme envoyé */
@@ -33,7 +33,7 @@ export interface WhatsAppMessageResult {
   timestamp: string;
 }
 
-export interface WhatsAppMessageLog {
+interface WhatsAppMessageLog {
   id: string;
   messageId: string;
   recipientPhone: string;
@@ -46,14 +46,14 @@ export interface WhatsAppMessageLog {
   payloadSummary: Record<string, unknown>;
 }
 
-export interface WhatsAppSendOptions {
+interface WhatsAppSendOptions {
   bookingRef?: string;
   bookingId?: string;
   agencyId?: string;
   language?: string;
 }
 
-export interface DeliveryMeetingNotificationParams {
+interface DeliveryMeetingNotificationParams {
   meetingPoint: string;
   scheduledAt: string;
   agentName?: string;
@@ -62,7 +62,7 @@ export interface DeliveryMeetingNotificationParams {
   flightNumber?: string;
 }
 
-export interface HandoverSummaryNotificationParams {
+interface HandoverSummaryNotificationParams {
   type: 'PICKUP' | 'RETURN';
   mileage: number;
   fuelLevel: string;
@@ -72,7 +72,7 @@ export interface HandoverSummaryNotificationParams {
   agentName?: string;
 }
 
-export interface InboundMessageEvent {
+interface InboundMessageEvent {
   from: string;
   name?: string;
   messageId: string;
@@ -82,7 +82,7 @@ export interface InboundMessageEvent {
   buttonPayload?: string;
 }
 
-export interface InboundStatusEvent {
+interface InboundStatusEvent {
   messageId: string;
   status: 'sent' | 'delivered' | 'read' | 'failed';
   recipientId: string;
@@ -127,7 +127,7 @@ interface MetaWebhookPayload {
  */
 export type InboundIntent = 'HELP' | 'STATUS' | 'CANCEL_REQUEST' | 'DEFAULT';
 
-export interface InboundActionResult {
+interface InboundActionResult {
   intent: InboundIntent;
   bookingRef?: string;
   customerPhone: string;
@@ -238,7 +238,7 @@ function toTemplateParameter(value: unknown): string {
 }
 
 /** Message journalisé (sans texte), tel que lu par la page d'administration */
-export type WhatsAppMessageRecord = {
+type WhatsAppMessageRecord = {
   id: string;
   wamid: string | null;
   direction: 'OUTBOUND' | 'INBOUND';
@@ -332,7 +332,7 @@ function buildInboundReply(intent: InboundIntent, booking: InboundBooking | null
   );
 }
 
-export interface WebhookProcessResult {
+interface WebhookProcessResult {
   processedMessages: number;
   processedStatuses: number;
   /** Messages entrants déjà traités (renvoi du webhook par Meta) : ignorés */
@@ -340,7 +340,7 @@ export interface WebhookProcessResult {
   results: InboundActionResult[];
 }
 
-export class WhatsAppService {
+class WhatsAppService {
 
   /**
    * Vérifie si les identifiants officiels WhatsApp Business Cloud API sont configurés

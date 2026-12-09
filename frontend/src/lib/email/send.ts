@@ -29,13 +29,13 @@ export type EmailResult =
 const RESEND_ENDPOINT = 'https://api.resend.com/emails';
 const EMAIL_PATTERN = /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[^\s@<>()",;:]{2,}$/;
 
-export const DEFAULT_CONTACT_INBOX: string = siteConfig.contact.email;
+const DEFAULT_CONTACT_INBOX: string = siteConfig.contact.email;
 
-export function isEmailAddress(value: string | null | undefined): value is string {
+function isEmailAddress(value: string | null | undefined): value is string {
   return typeof value === 'string' && value.length <= 254 && EMAIL_PATTERN.test(value.trim());
 }
 
-export function emailConfiguration(): { apiKey: string; from: string } | null {
+function emailConfiguration(): { apiKey: string; from: string } | null {
   const apiKey = process.env.RESEND_API_KEY?.trim();
   const from = process.env.EMAIL_FROM?.trim();
   return apiKey && from ? { apiKey, from } : null;

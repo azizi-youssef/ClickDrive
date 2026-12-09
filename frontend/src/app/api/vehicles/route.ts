@@ -1,3 +1,4 @@
+import { apiFail } from '@/lib/api/response';
 import { NextRequest, NextResponse } from 'next/server';
 import { serverError } from '@/lib/api/server-error';
 import { vehiclesService } from '@/lib/services/vehicles.service';
@@ -37,10 +38,7 @@ async function handleGet(req: NextRequest) {
       (endDate && !isValidDateOnly(endDate)) ||
       (startDate && endDate && startDate >= endDate)
     ) {
-      return NextResponse.json(
-        { success: false, error: 'La période de recherche est invalide.' },
-        { status: 400 }
-      );
+      return apiFail('La période de recherche est invalide.', 400);
     }
 
     const filters: SearchFilters = {
@@ -92,7 +90,7 @@ async function handleGet(req: NextRequest) {
 }
 
 function failure(message: string, status: number) {
-  return NextResponse.json({ success: false, error: message }, { status });
+  return apiFail(message, status);
 }
 
 /**

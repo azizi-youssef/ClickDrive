@@ -14,7 +14,7 @@ import type { NormalizedTrackingEvent } from '../types';
  *                  La route répond 501 ; aucune connectivité n'est simulée.
  */
 
-export type ProviderStatus = 'available' | 'pending';
+type ProviderStatus = 'available' | 'pending';
 
 export interface ProviderCapabilities {
   /** Contact (allumage) fourni par le matériel */
@@ -27,7 +27,7 @@ export interface ProviderCapabilities {
   accuracy: boolean;
 }
 
-export type SignatureFailure =
+type SignatureFailure =
   | 'missing_signature'
   | 'malformed_signature'
   | 'invalid_signature'

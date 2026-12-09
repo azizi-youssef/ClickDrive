@@ -7,7 +7,7 @@
  *
  * Entonnoir à créer dans Plausible : /search → /cars/* → « Demande envoyée » → « Demande acceptée ».
  */
-export const DEFAULT_PLAUSIBLE_SRC = 'https://plausible.io/js/script.js';
+const DEFAULT_PLAUSIBLE_SRC = 'https://plausible.io/js/script.js';
 
 export type AnalyticsConfig = { domain: string; src: string; origin: string };
 

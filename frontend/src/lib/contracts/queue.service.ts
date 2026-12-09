@@ -39,7 +39,7 @@ export type ReliabilityMetrics = {
 };
 
 /** Seuils d'alerte (secondes / nombres). Dépasser l'un d'eux rend `healthy` faux. */
-export const ALERT_THRESHOLDS = {
+const ALERT_THRESHOLDS = {
   oldestQueuedSeconds: 15 * 60,
   dead: 0,
   stuckGenerating: 0,

@@ -3,7 +3,7 @@
  * « Mercedes » deviennent « Suzuki » et « Mercedes-Benz », pour que les filtres et la barre
  * des marques regroupent bien les véhicules. Les noms suivent ceux des logos du site.
  */
-export const CANONICAL_BRANDS = [
+const CANONICAL_BRANDS = [
   // Voitures
   'Alfa Romeo', 'Audi', 'BMW', 'BYD', 'Chery', 'Chevrolet', 'Citroen', 'Cupra', 'Dacia', 'DS', 'Fiat', 'Ford', 'Geely',
   'Haval', 'Honda', 'Hyundai', 'Jaguar', 'Jeep', 'Kia', 'Land Rover', 'Lexus', 'Mazda', 'Mercedes-Benz', 'MG',

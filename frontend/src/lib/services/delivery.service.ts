@@ -17,7 +17,7 @@ import { whatsappService } from './whatsapp.service';
  * ========================================================================
  */
 
-export interface MeetingScheduleInput {
+interface MeetingScheduleInput {
   bookingId: string;
   agencyId: string;
   meetingPointId: string;
@@ -31,7 +31,7 @@ export interface MeetingScheduleInput {
   sendWhatsAppNotification?: boolean;
 }
 
-export interface DeliveryScheduleResult {
+interface DeliveryScheduleResult {
   success: boolean;
   bookingId?: string;
   meetingPointName?: string;
@@ -40,7 +40,7 @@ export interface DeliveryScheduleResult {
   error?: string;
 }
 
-export interface HandoverChecklist {
+interface HandoverChecklist {
   spareTire: boolean;
   jack: boolean;
   registrationDoc: boolean;
@@ -91,7 +91,7 @@ type HandoverBookingRow = {
 /** Statuts pour lesquels un rendez-vous de remise peut être organisé */
 const SCHEDULABLE_STATUSES = new Set(['APPROVED', 'READY_FOR_PICKUP']);
 
-export interface HandoverValidationResult {
+interface HandoverValidationResult {
   success: boolean;
   /** Réservation introuvable pour cette agence (404) */
   notFound?: boolean;
@@ -112,7 +112,7 @@ export interface HandoverValidationResult {
   error?: string;
 }
 
-export class DeliveryService {
+class DeliveryService {
   /**
    * 1. Organiser le rendez-vous de remise du véhicule (Meeting Scheduling)
    * Enregistre le point de rencontre, les détails du vol, l'agent affecté et notifie le client via WhatsApp.

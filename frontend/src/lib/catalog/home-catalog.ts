@@ -8,7 +8,7 @@ import type { Agency, Vehicle } from '@/types';
  * Toute nouvelle lecture d'un champ véhicule dans HomeClient, VehicleCard ou StyleExplorer
  * (ou dans les utilitaires qu'ils appellent : pricing, kind, promotion) doit être ajoutée ici.
  */
-export const HOME_VEHICLE_FIELDS = [
+const HOME_VEHICLE_FIELDS = [
   'id',
   'agency_id',
   'slug',
@@ -32,7 +32,7 @@ export const HOME_VEHICLE_FIELDS = [
 ] as const satisfies readonly (keyof Vehicle)[];
 
 /** Agence d'un véhicule : logo, nom, note, ville et remises longue durée (prix estimé sur la carte) */
-export const HOME_AGENCY_FIELDS = [
+const HOME_AGENCY_FIELDS = [
   'id',
   'name',
   'slug',

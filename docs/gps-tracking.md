@@ -5,7 +5,7 @@ zones géographiques, gestion des boîtiers, avec isolation stricte entre agence
 
 > **État d'intégration matérielle.** Aucun identifiant fournisseur ni aucun boîtier réel n'était disponible. Le module est
 > complet côté plateforme (base, sécurité, ingestion, API, interface) et reçoit des positions par un **contrat d'ingestion
-> normalisé et signé** (`klickdrive-gateway`) et par un **serveur Traccar** (adaptateur `traccar`, écrit à partir du code source
+> normalisé et signé** (`clickdrive-gateway`) et par un **serveur Traccar** (adaptateur `traccar`, écrit à partir du code source
 > officiel de Traccar ; **pas encore validé avec une instance ni un boîtier réels**). Flespi est déclaré **`pending`** : aucun format,
 > aucune route ni aucune authentification n'y est supposé, la route répond `501`. Rien n'est simulé.
 > Voir [§ 6](#6-fournisseurs-gps) pour brancher Traccar et pour ce qu'il reste à faire pour valider un boîtier physique.

@@ -10,7 +10,7 @@ import { isValidCoordinate } from './geo.utils';
 const DAY_MS = 86_400_000;
 
 export const uuidSchema = z.uuid();
-export const isoDateTime = z.iso.datetime({ offset: true });
+const isoDateTime = z.iso.datetime({ offset: true });
 
 const optionalAgencyId = z.object({ agency_id: uuidSchema.optional() });
 
@@ -101,8 +101,8 @@ export function decodeCursor(value: string): { recorded_at: string; id: number }
 // ---------------------------------------------------------------------------
 // Corps de requête
 // ---------------------------------------------------------------------------
-export const providerIdSchema = z.string().trim().regex(/^[a-z][a-z0-9_-]{1,39}$/, 'Fournisseur invalide');
-export const externalDeviceIdSchema = z
+const providerIdSchema = z.string().trim().regex(/^[a-z][a-z0-9_-]{1,39}$/, 'Fournisseur invalide');
+const externalDeviceIdSchema = z
   .string()
   .trim()
   .min(1, 'Identifiant du boîtier requis')
@@ -187,6 +187,19 @@ export const settingsPatchSchema = z
     path: ['speed_limit_kmh'],
   });
 
+/** Attribution d'un appareil à une agence par la plateforme (Super Admin) : sans elle, l'agence ne peut pas l'enregistrer */
+export const deviceProvisionSchema = z.strictObject({
+  agency_id: uuidSchema,
+  provider: providerIdSchema,
+  external_device_id: externalDeviceIdSchema,
+  note: z.string().trim().max(200).optional(),
+});
+
+export const deviceUnprovisionSchema = z.strictObject({
+  provider: providerIdSchema,
+  external_device_id: externalDeviceIdSchema,
+});
+
 export const supportGrantSchema = z.strictObject({
   agency_id: uuidSchema,
   reason: z.string().trim().min(10, 'Motif d’au moins 10 caractères requis').max(500),
@@ -196,7 +209,7 @@ export const supportGrantSchema = z.strictObject({
 // ---------------------------------------------------------------------------
 // Webhook : enveloppe et événement normalisé (contrat « klickdrive-gateway », version 1)
 // ---------------------------------------------------------------------------
-export const MAX_EVENTS_PER_DELIVERY = 100;
+const MAX_EVENTS_PER_DELIVERY = 100;
 
 const metadataSchema = z
   .record(z.string().max(40), z.union([z.string().max(200), z.number(), z.boolean(), z.null()]))

@@ -128,7 +128,7 @@ export function maskForPreview(def: FieldDefinition, text: string): string {
 
 /* ───────────────────────── Correspondances ───────────────────────── */
 
-export type MappingIssueCode =
+type MappingIssueCode =
   | 'FIELD_KEY_INVALID'
   | 'FIELD_KEY_DUPLICATE'
   | 'KEY_PATH_CONFLICT'
@@ -225,7 +225,7 @@ export function renderPlaceholders(text: string, values: Readonly<Record<string,
 
 /* ───────────────────────── Résolution ───────────────────────── */
 
-export type MissingField = { fieldKey: string; sourcePath: string; label: string; required: boolean; reason: 'missing' | 'invalid' };
+type MissingField = { fieldKey: string; sourcePath: string; label: string; required: boolean; reason: 'missing' | 'invalid' };
 
 export type ResolvedFields = {
   /** Valeur finale de chaque champ ; vide quand la donnée manque (jamais inventée) */

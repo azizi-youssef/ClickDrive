@@ -1,12 +1,11 @@
 'use client';
 
 import { createClient } from '@/lib/supabase/client';
-
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { canPerformAgencyBookingAction } from '@clickdrive/shared/booking-state-machine';
 import { signOutEverywhere } from '@/lib/auth/client';
-import { canManageAgencyBookings, canManageAgencyFleet } from '@/lib/auth/portals';
+
 import { CONTRACTS_SECTION, Sidebar, TRACKING_SECTION, type AgencySection } from '@/components/agency/shell/Sidebar';
 import { BookingContractCard } from '@/components/contracts/BookingContractCard';
 import { ContractsPanel } from '@/components/contracts/ContractsPanel';
@@ -17,23 +16,10 @@ import { ConfirmDialog } from '@/components/agency/shell/Dialog';
 import { DateRangeInputs, FilterChips } from '@/components/agency/shell/Controls';
 import { RANGE_PRESETS, eyebrow, heading, input as inputClass, resolveRange, type RangePreset } from '@/lib/design/tokens';
 import { cn } from '@/lib/utils';
-import {
-  OverviewPanel,
-  type AgendaResource,
-  type OverviewResource,
-} from '@/components/agency/overview/OverviewPanel';
-import {
-  BookingsPanel,
-  STATUS_FILTERS,
-  type AgencyBookingRow,
-  type BookingQuery,
-  type BookingsPage,
-} from '@/components/agency/bookings/BookingsPanel';
+import { OverviewPanel, type AgendaResource, type OverviewResource } from '@/components/agency/overview/OverviewPanel';
+import { BookingsPanel, type AgencyBookingRow, type BookingQuery, type BookingsPage } from '@/components/agency/bookings/BookingsPanel';
 import type { BookingAction } from '@/components/agency/bookings/BookingDetailModal';
-import {
-  BookingDetailModal,
-  type BookingDetail,
-} from '@/components/agency/bookings/BookingDetailModal';
+import { BookingDetailModal, type BookingDetail } from '@/components/agency/bookings/BookingDetailModal';
 import { AgencyFleetPanel } from '@/components/agency/fleet/AgencyFleetPanel';
 import { VehicleFormModal } from '@/components/agency/fleet/VehicleFormModal';
 import { AgencyCalendarPanel } from '@/components/agency/calendar/AgencyCalendarPanel';
@@ -46,13 +32,13 @@ import AgencyAccessPanel from '@/components/agency/AgencyAccessPanel';
 import { FleetCapacityCard } from '@/components/agency/subscription/FleetCapacityCard';
 import { AgencySubscriptionPanel } from '@/components/agency/subscription/AgencySubscriptionPanel';
 import type { AgencySubscription } from '@/types';
-import type { AgencyMemberRole, UserRole } from '@clickdrive/shared/roles';
+import type { AgencyMemberRole } from '@clickdrive/shared/roles';
 import { AGENCY_SECTIONS } from '@/components/agency/shell/Sidebar';
 import { sectionFromUrl, statusFromUrl, workspaceUrl } from '@/lib/agency/workspace-url';
 import { TO_PROCESS_FILTER } from '@/lib/bookings/agency-queue';
 import { useRealtimeRefresh, type RealtimeTable } from '@/lib/supabase/realtime';
 import { AGENCY_SIDEBAR_COLLAPSED_KEY, useCollapsedPreference } from '@/lib/ui/use-collapsed-preference';
-
+import { PAGE_SIZE, SECTION_IDS, STATUS_VALUES, bookingRefOf, readJson, canActOnBookings, canEditFleet } from './agency-workspace-utils';
 export type AgencyIdentity = {
   id: string;
   name: string;
@@ -74,37 +60,14 @@ type Notice = { id: number; kind: 'success' | 'error'; message: string };
 
 type Alternative = { id: string; brand: string; model: string; daily_price: number };
 
-const PAGE_SIZE = 15;
 
 /** Tables écoutées pour la cloche « demandes à traiter » (constante : aucun réabonnement à chaque rendu) */
 const PENDING_REALTIME_TABLES: RealtimeTable[] = ['bookings'];
 
-const SECTION_IDS = new Set<string>([...AGENCY_SECTIONS.map((entry) => entry.id), CONTRACTS_SECTION.id]);
-const STATUS_VALUES = new Set<string>(STATUS_FILTERS.map((entry) => entry.value));
 
-function bookingRefOf(booking: { booking_ref?: string | null; reference?: string | null; id: string }): string {
-  return booking.booking_ref ?? booking.reference ?? booking.id;
-}
 
-async function readJson(response: Response): Promise<unknown> {
-  const body: unknown = await response.json().catch(() => ({}));
-  const record =
-    typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : {};
-  if (!response.ok) {
-    throw new Error(
-      typeof record.error === 'string' ? record.error : `Erreur HTTP ${response.status}`
-    );
-  }
-  return body;
-}
 
-function canActOnBookings(role: string | undefined): boolean {
-  return role ? canManageAgencyBookings(role as UserRole) : false;
-}
 
-function canEditFleet(role: string | undefined): boolean {
-  return role ? canManageAgencyFleet(role as UserRole) : false;
-}
 
 export function AgencyWorkspace({
   agency,

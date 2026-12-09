@@ -1,3 +1,4 @@
+import { apiFail } from '@/lib/api/response';
 import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { serverError } from '@/lib/api/server-error';
@@ -12,22 +13,22 @@ async function handleGet(
   try {
     const { reference } = await context.params;
     if (!reference) {
-      return NextResponse.json({ success: false, error: 'Référence requise' }, { status: 400 });
+      return apiFail('Référence requise', 400);
     }
 
     const auth = await getServerAuth();
     if (!auth) {
-      return NextResponse.json({ success: false, error: 'Authentification requise' }, { status: 401 });
+      return apiFail('Authentification requise', 401);
     }
 
     const booking = await bookingsService.getBookingByReference(reference);
     if (!booking) {
-      return NextResponse.json({ success: false, error: 'Réservation introuvable' }, { status: 404 });
+      return apiFail('Réservation introuvable', 404);
     }
 
     const access = await authorizeBookingRead(auth, booking);
     if (!access.allowed) {
-      return NextResponse.json({ success: false, error: 'Réservation introuvable' }, { status: 404 });
+      return apiFail('Réservation introuvable', 404);
     }
 
     const visibleBooking = access.canReadCustomerData
@@ -35,7 +36,7 @@ async function handleGet(
       : redactBookingCustomerData(booking);
 
     if (!visibleBooking) {
-      return NextResponse.json({ success: false, error: 'Réservation introuvable' }, { status: 404 });
+      return apiFail('Réservation introuvable', 404);
     }
 
     const events = await bookingsService.getBookingEvents(booking.id, access.canReadCustomerData);

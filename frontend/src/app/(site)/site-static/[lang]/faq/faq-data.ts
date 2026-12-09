@@ -5,7 +5,7 @@ import type { FaqMessages } from '@/lib/i18n/messages/faq';
 export type FaqCategoryId = 'plateforme' | 'reservation' | 'tarifs' | 'prise-en-charge' | 'agences';
 
 /** Thèmes (libellés traduits : t.faq.categories) */
-export const FAQ_CATEGORIES: { id: FaqCategoryId; icon: LucideIcon }[] = [
+const FAQ_CATEGORIES: { id: FaqCategoryId; icon: LucideIcon }[] = [
   { id: 'plateforme', icon: Car },
   { id: 'reservation', icon: CalendarCheck },
   { id: 'tarifs', icon: Wallet },

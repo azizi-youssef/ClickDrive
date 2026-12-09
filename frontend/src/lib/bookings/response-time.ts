@@ -9,7 +9,7 @@ import { createAdminClient } from '@/lib/supabase/server';
  */
 
 const RESPONSE_EVENTS = new Set(['AGENCY_ACCEPTED', 'AGENCY_REJECTED', 'ALTERNATIVE_PROPOSED']);
-export const MIN_RESPONSES = 3;
+const MIN_RESPONSES = 3;
 
 type EventLike = { event_type: string; created_at: string };
 type BookingLike = { created_at: string; events?: EventLike[] | null };

@@ -55,7 +55,7 @@ export interface RelevanceContext {
  * 3. modèle plus récent ;
  * 4. au moins deux photos (fiche plus complète).
  */
-export function relevanceScore(vehicle: Vehicle, categoryAverage: number, context: RelevanceContext): number {
+function relevanceScore(vehicle: Vehicle, categoryAverage: number, context: RelevanceContext): number {
   const available = context.periodChecked || vehicle.status === 'AVAILABLE';
   let score = available ? 1000 : 0;
 

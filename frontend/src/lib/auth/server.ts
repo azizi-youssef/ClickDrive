@@ -3,7 +3,7 @@ import { isAgencyRole, isPlatformAdminRole } from '@clickdrive/shared/booking-st
 import { AGENCY_MEMBER_ROLES, USER_ROLES, type AgencyMemberRole, type AccessPermission, type UserRole } from '@clickdrive/shared/roles';
 import { createClient } from '@/lib/supabase/server';
 
-export type AgencyMembershipContext = {
+type AgencyMembershipContext = {
   agencyId: string;
   role: AgencyMemberRole;
 };

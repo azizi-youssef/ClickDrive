@@ -177,7 +177,7 @@ export function formatMetric(unit: MetricUnit, value: number | null): string {
   }
 }
 
-export type ComparisonDirection = 'up' | 'down' | 'flat';
+type ComparisonDirection = 'up' | 'down' | 'flat';
 
 export type ComparisonBadge = { text: string; direction: ComparisonDirection; tone: 'good' | 'bad' | 'neutral' };
 
@@ -243,7 +243,7 @@ export function monthLabel(month: string, style: 'short' | 'long' | 'narrow' = '
   return (style === 'long' ? monthLong : style === 'narrow' ? monthNarrow : monthShort).format(date);
 }
 
-export function dayLabel(iso: string): string {
+function dayLabel(iso: string): string {
   const date = utcDate(iso);
   return date ? dayFormat.format(date) : iso;
 }
@@ -271,7 +271,7 @@ export const ANALYTICS_PRESETS: readonly { value: Exclude<AnalyticsPreset, 'cust
 ] as const;
 
 /** Date locale du navigateur au format AAAA-MM-JJ (pas toISOString : décalage UTC le soir) */
-export function localIsoDate(date: Date): string {
+function localIsoDate(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
@@ -289,7 +289,7 @@ export function resolveAnalyticsRange(preset: Exclude<AnalyticsPreset, 'custom'>
 }
 
 /** Au plus 1 096 jours (limite de la base) */
-export const MAX_RANGE_DAYS = 1096;
+const MAX_RANGE_DAYS = 1096;
 
 export function rangeError(from: string, to: string): string | null {
   const start = utcDate(from);

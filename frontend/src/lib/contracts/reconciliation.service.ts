@@ -14,12 +14,12 @@ import { CONTRACTS_BUCKET, dbFailure } from './service-shared';
  * Sans `apply`, rien n'est supprimé (simulation). La suppression passe par l'API Storage, jamais par SQL.
  */
 
-export const GENERATED_OBJECT_PATTERN =
+const GENERATED_OBJECT_PATTERN =
   /^generated\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/contract-\d{1,6}\.(pdf|docx)$/;
 
 const DELETE_BATCH = 100;
 
-export type MissingObject = { kind: 'generated' | 'signed' | 'template'; id: string; path: string };
+type MissingObject = { kind: 'generated' | 'signed' | 'template'; id: string; path: string };
 
 export type ReconciliationReport = {
   applied: boolean;

@@ -9,10 +9,10 @@ import { vehicleUpdateSchema } from '@/lib/validations/vehicle';
  * Les champs modifiables par un membre `vehicles.manage` (statut, publication, tarifs…) sont ceux du
  * schéma Zod partagé (`vehicleUpdateSchema`, version partielle du schéma de création).
  */
-export const IMMUTABLE_VEHICLE_FIELDS = ['id', 'agency_id', 'slug', 'created_at', 'updated_at', 'archived_at'] as const;
-export const PLATFORM_VEHICLE_FIELDS = ['featured', 'rating', 'review_count', 'documents'] as const;
+const IMMUTABLE_VEHICLE_FIELDS = ['id', 'agency_id', 'slug', 'created_at', 'updated_at', 'archived_at'] as const;
+const PLATFORM_VEHICLE_FIELDS = ['featured', 'rating', 'review_count', 'documents'] as const;
 
-export const EDITABLE_VEHICLE_FIELDS: readonly string[] = Object.keys(vehicleUpdateSchema.shape);
+const EDITABLE_VEHICLE_FIELDS: readonly string[] = Object.keys(vehicleUpdateSchema.shape);
 
 export type VehicleFieldViolation = { field: string; reason: 'immutable' | 'platform' | 'unknown' };
 

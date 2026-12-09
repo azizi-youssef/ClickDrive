@@ -1,3 +1,4 @@
+import { apiFail, apiOk } from '@/lib/api/response';
 import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
@@ -24,7 +25,7 @@ async function handleGet(req: NextRequest) {
     const requests = await subscriptionService.listPlanChangeRequests(
       STATUSES.includes(status as PlanChangeRequestStatus) ? (status as PlanChangeRequestStatus) : undefined
     );
-    return NextResponse.json({ success: true, data: requests }, { headers: { 'Cache-Control': 'no-store' } });
+    return apiOk(requests, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     return serverError(error, '/api/admin/subscription-requests');
   }
@@ -37,14 +38,11 @@ async function handlePost(req: NextRequest) {
   try {
     const parsed = decisionSchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) {
-      return NextResponse.json({ success: false, error: parsed.error.issues[0]?.message }, { status: 400 });
+      return apiFail(parsed.error.issues[0]?.message, 400);
     }
     const { requestId, decision, paymentReference, note } = parsed.data;
     if (decision === 'APPROVED' && !paymentReference) {
-      return NextResponse.json(
-        { success: false, error: 'Indiquez la référence du paiement reçu avant de valider.' },
-        { status: 400 }
-      );
+      return apiFail('Indiquez la référence du paiement reçu avant de valider.', 400);
     }
     const result = await subscriptionService.decidePlanChange(requestId, decision, gate.auth.userId, {
       paymentReference,

@@ -1,5 +1,6 @@
+import { apiFail, apiOk } from '@/lib/api/response';
 import { withObservability } from '@/lib/observability/api';
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { serverError } from '@/lib/api/server-error';
 import { requirePlatformPermissionApi } from '@/lib/auth/access-api';
@@ -16,7 +17,7 @@ async function handleGet(request: NextRequest) {
   if (request.nextUrl.searchParams.get('only') === 'stats') {
     try {
       const stats = await subscriptionService.getSubscriptionStats();
-      return NextResponse.json({ success: true, data: { stats } });
+      return apiOk({ stats });
     } catch (error: unknown) {
       return serverError(error, '/api/admin/subscriptions', 'Impossible de charger les statistiques d’abonnement.');
     }
@@ -29,14 +30,11 @@ async function handleGet(request: NextRequest) {
       subscriptionService.getSubscriptionPlans(),
     ]);
 
-    return NextResponse.json({
-      success: true,
-      data: {
+    return apiOk({
         subscriptions,
         stats,
         plans,
-      },
-    });
+      });
   } catch (error: unknown) {
     return serverError(error, '/api/admin/subscriptions', 'Impossible de charger les abonnements.');
   }
@@ -92,12 +90,12 @@ async function handlePatch(request: NextRequest) {
 
   const body: unknown = await request.json().catch(() => null);
   if (body === null || typeof body !== 'object') {
-    return NextResponse.json({ success: false, error: 'JSON invalide.' }, { status: 400 });
+    return apiFail('JSON invalide.', 400);
   }
 
   const parsed = actionSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ success: false, error: parsed.error.issues[0]?.message ?? 'Requête invalide.' }, { status: 422 });
+    return apiFail(parsed.error.issues[0]?.message ?? 'Requête invalide.', 422);
   }
 
   try {
@@ -118,9 +116,9 @@ async function handlePatch(request: NextRequest) {
       gate.auth.userId
     );
     if (!result.success) {
-      return NextResponse.json({ success: false, error: result.error }, { status: result.code === 'not_found' ? 404 : 400 });
+      return apiFail(result.error, result.code === 'not_found' ? 404 : 400);
     }
-    return NextResponse.json({ success: true, data: result.subscription });
+    return apiOk(result.subscription);
   } catch (error: unknown) {
     return serverError(error, '/api/admin/subscriptions', 'Erreur lors de la mise à jour.');
   }

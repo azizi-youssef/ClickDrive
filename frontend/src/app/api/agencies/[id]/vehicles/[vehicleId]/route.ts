@@ -1,3 +1,4 @@
+import { apiFail, apiOk } from '@/lib/api/response';
 import { logger } from '@/lib/observability/logger';
 import { withObservability } from '@/lib/observability/api';
 import { invalidatePublicCatalog } from '@/lib/cache/public-catalog';
@@ -13,7 +14,7 @@ import { protectedFieldChanges, violationResponseInit } from '@/lib/vehicles/pro
 type RouteContext = { params: Promise<{ id: string; vehicleId: string }> };
 
 function failure(message: string, status: number) {
-  return NextResponse.json({ success: false, error: message }, { status });
+  return apiFail(message, status);
 }
 
 async function handleGet(request: NextRequest, context: RouteContext) {
@@ -53,15 +54,12 @@ async function handleGet(request: NextRequest, context: RouteContext) {
     .order('start_date', { ascending: false })
     .limit(10);
 
-  return NextResponse.json({
-    success: true,
-    data: {
+  return apiOk({
       ...vehicle,
       images: rawImages.map((img) => img.url),
       features: ((vehicle.features ?? []) as VehicleFeatureRow[]).map((f) => f.name),
       upcoming_bookings: bookings ?? [],
-    },
-  });
+    });
 }
 
 async function handlePatch(request: NextRequest, context: RouteContext) {
@@ -223,10 +221,7 @@ async function handlePatch(request: NextRequest, context: RouteContext) {
   }
 
   invalidatePublicCatalog();
-  return NextResponse.json({
-    success: true,
-    data: updated,
-  });
+  return apiOk(updated);
 }
 
 async function handleDelete(request: NextRequest, context: RouteContext) {

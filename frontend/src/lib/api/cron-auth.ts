@@ -1,3 +1,4 @@
+import { apiFail } from '@/lib/api/response';
 import { timingSafeEqual } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -8,12 +9,12 @@ import { NextRequest, NextResponse } from 'next/server';
 export function requireCronAuth(req: NextRequest): NextResponse | null {
   const secret = process.env.CRON_SECRET?.trim();
   if (!secret) {
-    return NextResponse.json({ success: false, error: 'CRON_SECRET non configuré.' }, { status: 503 });
+    return apiFail('CRON_SECRET non configuré.', 503);
   }
   const expected = Buffer.from(`Bearer ${secret}`);
   const received = Buffer.from(req.headers.get('authorization') ?? '');
   if (expected.length !== received.length || !timingSafeEqual(expected, received)) {
-    return NextResponse.json({ success: false, error: 'Accès refusé.' }, { status: 401 });
+    return apiFail('Accès refusé.', 401);
   }
   return null;
 }

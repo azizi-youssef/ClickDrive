@@ -17,7 +17,7 @@ export const agencyMemberRoleEnum = z.enum(AGENCY_MEMBER_ROLES as unknown as [Ag
 export const accessPermissionEnum = z.enum(ACCESS_PERMISSIONS as unknown as [AccessPermission, ...AccessPermission[]]);
 export const agencyStatusEnum = z.enum(AGENCY_STATUSES as unknown as [AgencyStatus, ...AgencyStatus[]]);
 
-export const ADMIN_ACTION_TYPES = [
+const ADMIN_ACTION_TYPES = [
   'ROLE_CHANGE',
   'AGENCY_STATUS_CHANGE',
   'VEHICLE_OVERRIDE',

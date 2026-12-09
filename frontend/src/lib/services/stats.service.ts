@@ -44,9 +44,9 @@ function isRecordShape(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-export type AgencyDashboardRange = { from?: string; to?: string };
+type AgencyDashboardRange = { from?: string; to?: string };
 
-export type AgencyAgendaEntry = {
+type AgencyAgendaEntry = {
   reference: string;
   customerName: string;
   startDate?: string;
@@ -58,7 +58,7 @@ export type AgencyAgendaEntry = {
   status: string;
 };
 
-export type AgencyActivityEntry = {
+type AgencyActivityEntry = {
   reference: string;
   customerName: string;
   status: string;
@@ -66,13 +66,13 @@ export type AgencyActivityEntry = {
   createdAt: string | null;
 };
 
-export type AgencyDashboardAgenda = {
+type AgencyDashboardAgenda = {
   upcomingPickups: AgencyAgendaEntry[];
   upcomingReturns: AgencyAgendaEntry[];
   recentActivity: AgencyActivityEntry[];
 };
 
-export type AgencyFinanceSummary = {
+type AgencyFinanceSummary = {
   revenue: number;
   completedRevenue: number;
   revenueBookings: number;
@@ -94,7 +94,7 @@ export type AgencyDashboardStats = {
   occupancyRate: number;
 };
 
-export class StatsService {
+class StatsService {
   async getAdminStats(): Promise<AdminStats> {
     requireSupabase();
     const supabase = await createClient();

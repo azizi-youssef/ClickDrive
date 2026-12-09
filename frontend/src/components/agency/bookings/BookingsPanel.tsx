@@ -67,7 +67,7 @@ export function bookingStatusLabel(status: string): string {
   return sharedBookingStatusLabel(status, 'fr', 'business');
 }
 
-export function bookingStatusVariant(status: string): 'available' | 'pending' | 'rented' {
+function bookingStatusVariant(status: string): 'available' | 'pending' | 'rented' {
   if (['APPROVED', 'ACTIVE', 'COMPLETED'].includes(status)) return 'available';
   if (['REQUESTED', 'SENT_TO_AGENCY', 'AGENCY_REVIEW', 'UNDER_REVIEW'].includes(status)) {
     return 'pending';

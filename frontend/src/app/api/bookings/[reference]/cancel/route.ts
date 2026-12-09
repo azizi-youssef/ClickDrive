@@ -1,3 +1,4 @@
+import { apiFail } from '@/lib/api/response';
 import { logger } from '@/lib/observability/logger';
 import { withObservability } from '@/lib/observability/api';
 import { after, NextRequest, NextResponse } from 'next/server';
@@ -28,10 +29,7 @@ async function handlePost(req: NextRequest, context: { params: Promise<{ referen
     });
     const limited = distributed ?? checkRateLimit(`booking-cancel:${ip}`, 10, 60_000);
     if (!limited.ok) {
-      return NextResponse.json(
-        { success: false, error: 'Trop de tentatives. Réessayez dans quelques instants.' },
-        { status: 429, headers: { 'Retry-After': String(limited.retryAfterSec) } }
-      );
+      return apiFail('Trop de tentatives. Réessayez dans quelques instants.', 429, { headers: { 'Retry-After': String(limited.retryAfterSec) } });
     }
 
     const { reference: rawReference } = await context.params;
@@ -40,12 +38,12 @@ async function handlePost(req: NextRequest, context: { params: Promise<{ referen
     const fields = typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : {};
 
     if (!verifyBookingLink('track', reference, single(fields.exp), single(fields.sig))) {
-      return NextResponse.json({ success: false, error: 'Lien de suivi invalide ou expiré.' }, { status: 403 });
+      return apiFail('Lien de suivi invalide ou expiré.', 403);
     }
 
     const rawReason = fields.reason;
     if (rawReason !== undefined && rawReason !== null && rawReason !== '' && !isCustomerCancelReason(rawReason)) {
-      return NextResponse.json({ success: false, error: 'Motif inconnu.' }, { status: 400 });
+      return apiFail('Motif inconnu.', 400);
     }
     const reason = isCustomerCancelReason(rawReason) ? rawReason : null;
 
@@ -61,7 +59,7 @@ async function handlePost(req: NextRequest, context: { params: Promise<{ referen
     return NextResponse.json({ success: true, status: 'CANCELLED' });
   } catch (error: unknown) {
     if (error instanceof PrivilegedAccessUnavailableError) {
-      return NextResponse.json({ success: false, error: error.message }, { status: 503 });
+      return apiFail(error.message, 503);
     }
     return serverError(error, '/api/bookings/[reference]/cancel', 'L’annulation n’a pas pu être enregistrée.');
   }

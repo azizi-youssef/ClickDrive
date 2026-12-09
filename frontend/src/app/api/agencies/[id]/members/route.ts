@@ -1,6 +1,7 @@
+import { apiFail, apiOk } from '@/lib/api/response';
 import { logger } from '@/lib/observability/logger';
 import { withObservability } from '@/lib/observability/api';
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { requireAgencyPermissionApi } from '@/lib/auth/access-api';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
 import { agencyInviteSchema } from '@/lib/validations/agency-access';
@@ -8,7 +9,7 @@ import { agencyInviteSchema } from '@/lib/validations/agency-access';
 type RouteContext = { params: Promise<{ id: string }> };
 
 function failure(message: string, status: number) {
-  return NextResponse.json({ success: false, error: message }, { status });
+  return apiFail(message, status);
 }
 
 async function handleGet(_request: NextRequest, context: RouteContext) {
@@ -39,9 +40,7 @@ async function handleGet(_request: NextRequest, context: RouteContext) {
   }
   const profileById = new Map((profiles ?? []).map((profile) => [profile.id, profile]));
 
-  return NextResponse.json({
-    success: true,
-    data: (members ?? []).map((member) => ({
+  return apiOk((members ?? []).map((member) => ({
       id: member.id,
       user_id: member.user_id,
       role: member.role,
@@ -51,8 +50,7 @@ async function handleGet(_request: NextRequest, context: RouteContext) {
       revoked_at: member.revoked_at,
       email: profileById.get(member.user_id)?.email ?? '',
       full_name: profileById.get(member.user_id)?.full_name ?? '',
-    })),
-  });
+    })));
 }
 
 async function handlePost(request: NextRequest, context: RouteContext) {
@@ -129,10 +127,7 @@ async function handlePost(request: NextRequest, context: RouteContext) {
     return failure('Le compte a été invité, mais son accès agence n’a pas pu être préparé. Réessayez ou contactez le support.', 502);
   }
 
-  return NextResponse.json({
-    success: true,
-    data: { id: memberId, email: parsed.data.email, role: parsed.data.role, status: 'INVITED' },
-  }, { status: 201 });
+  return apiOk({ id: memberId, email: parsed.data.email, role: parsed.data.role, status: 'INVITED' }, { status: 201 });
 }
 
 export const GET = withObservability('/api/agencies/[id]/members', handleGet);

@@ -157,7 +157,7 @@ export function ChartCard({
   );
 }
 
-export function EmptyChart({ children }: { children: ReactNode }) {
+function EmptyChart({ children }: { children: ReactNode }) {
   return <p className="py-10 text-center text-sm text-slate-500">{children}</p>;
 }
 

@@ -9,7 +9,7 @@ import { assertNoActivePdfContent } from './file-validation';
  * taille bornée. Renvoie l'empreinte SHA-256 et le nombre de pages enregistrés avec le contrat.
  */
 
-export const MAX_GENERATED_BYTES = 25 * 1024 * 1024;
+const MAX_GENERATED_BYTES = 25 * 1024 * 1024;
 export const MAX_GENERATED_PAGES = 80;
 
 export type GeneratedPdfInfo = { sha256: string; size: number; pageCount: number };

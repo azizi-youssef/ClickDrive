@@ -13,7 +13,7 @@ const CLICKDRIVE_EMAIL_DOMAIN = 'clickdrive.ma';
  * 4. Suppression des caractères interdits et réduction des points consécutifs
  * 5. Suppression des points de début et de fin
  */
-export function normalizeAgencyLocalPart(agencyName: string): string {
+function normalizeAgencyLocalPart(agencyName: string): string {
   if (!agencyName || typeof agencyName !== 'string') {
     return 'agence';
   }

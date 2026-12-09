@@ -1,6 +1,7 @@
+import { apiFail, apiOk } from '@/lib/api/response';
 import { withObservability } from '@/lib/observability/api';
 import { invalidatePublicCatalog } from '@/lib/cache/public-catalog';
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { serverError } from '@/lib/api/server-error';
 import { requirePlatformAdminApi } from '@/lib/auth/admin-api';
 import { agenciesService } from '@/lib/services/agencies.service';
@@ -21,16 +22,16 @@ async function handlePatch(
     const verified = Boolean(body.verified);
 
     if (!status) {
-      return NextResponse.json({ success: false, error: 'Champ status requis' }, { status: 400 });
+      return apiFail('Champ status requis', 400);
     }
 
     const updated = await agenciesService.updateAgencyStatus(id, status, verified);
     if (!updated) {
-      return NextResponse.json({ success: false, error: 'Agence introuvable' }, { status: 404 });
+      return apiFail('Agence introuvable', 404);
     }
 
     invalidatePublicCatalog();
-    return NextResponse.json({ success: true, data: updated });
+    return apiOk(updated);
   } catch (error: unknown) {
     return serverError(error, '/api/agencies/[id]/status');
   }

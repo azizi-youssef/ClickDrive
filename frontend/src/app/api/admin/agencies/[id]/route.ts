@@ -1,3 +1,4 @@
+import { apiFail, apiOk } from '@/lib/api/response';
 import { logger } from '@/lib/observability/logger';
 import { withObservability } from '@/lib/observability/api';
 import { invalidatePublicCatalog } from '@/lib/cache/public-catalog';
@@ -12,7 +13,7 @@ import {
 type RouteContext = { params: Promise<{ id: string }> };
 
 function failure(message: string, status: number) {
-  return NextResponse.json({ success: false, error: message }, { status });
+  return apiFail(message, status);
 }
 
 async function handleGet(_request: NextRequest, context: RouteContext) {
@@ -61,9 +62,7 @@ async function handleGet(_request: NextRequest, context: RouteContext) {
 
   const profileById = new Map((profiles ?? []).map((p) => [p.id, p]));
 
-  return NextResponse.json({
-    success: true,
-    data: {
+  return apiOk({
       ...agency,
       member_count: members.data?.length ?? 0,
       vehicle_count: vehicles.data?.length ?? 0,
@@ -80,8 +79,7 @@ async function handleGet(_request: NextRequest, context: RouteContext) {
       })),
       vehicles: vehicles.data ?? [],
       bookings: bookings.data ?? [],
-    },
-  });
+    });
 }
 
 async function handlePatch(request: NextRequest, context: RouteContext) {
@@ -224,7 +222,7 @@ async function handlePatch(request: NextRequest, context: RouteContext) {
   }
 
   invalidatePublicCatalog();
-  return NextResponse.json({ success: true, data: updatedAgency });
+  return apiOk(updatedAgency);
 }
 
 async function handleDelete(request: NextRequest, context: RouteContext) {
