@@ -1,6 +1,6 @@
 import { MetadataRoute } from 'next';
 import { PREFIXED_LOCALES } from '@/lib/i18n/config';
-import { absoluteUrl, siteConfig } from '@/config/site';
+import { absoluteUrl, isIndexableDeployment, siteConfig } from '@/config/site';
 
 /** Espaces privés et liens signés, aussi sous les préfixes de langue (/nl/account, /ar/suivi/…) */
 const LOCALIZED_PRIVATE = PREFIXED_LOCALES.flatMap((locale) => [
@@ -12,6 +12,8 @@ const LOCALIZED_PRIVATE = PREFIXED_LOCALES.flatMap((locale) => [
 ]);
 
 export default function robots(): MetadataRoute.Robots {
+  // Staging / aperçu : aucun robot, aucune page (voir isIndexableDeployment)
+  if (!isIndexableDeployment()) return { rules: [{ userAgent: '*', disallow: ['/'] }] };
   return {
     rules: [
       {

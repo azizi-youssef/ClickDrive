@@ -250,12 +250,18 @@ function BrandCard({
   const [one, many] = moto ? [t.brands.motoOne, t.brands.motoMany] : [t.brands.vehicleOne, t.brands.vehicleMany];
   const unavailable = !loading && (count === undefined || count === 0);
   const countLabel = unavailable ? t.brands.soon : (count === 1 ? one : many).replace('{count}', String(count));
-  const cardLabel = (moto ? t.brands.motoCardLabel : t.brands.cardLabel).replace('{brand}', name);
+  const cardTemplate = moto ? t.brands.motoCardLabel : t.brands.cardLabel;
+  const cardLabel = cardTemplate.replace('{brand}', name);
+  // Logo en texte (badge typographique) : axe lit ce texte comme visible et exige qu'il figure dans l'aria-label, ce qui
+  // dupliquerait le nom de marque. Pour ces cartes, le nom accessible vient du contenu (« Voir les véhicules » masqué visuellement
+  // avant et après le nom affiché) : mêmes mots, aucun doublon, et 0 violation « Label in Name ».
+  const textBadge = brand === 'Land Rover' || brand in WORDMARK_BADGES;
+  const [labelBefore = '', labelAfter = ''] = cardTemplate.split('{brand}');
 
   return (
     <Link
       href={`${CATALOG_PATHS[moto ? 'MOTORCYCLE' : 'CAR']}?brand=${encodeURIComponent(brand)}`}
-      aria-label={loading ? cardLabel : `${cardLabel} — ${countLabel}`}
+      aria-label={textBadge ? undefined : loading ? cardLabel : `${cardLabel} — ${countLabel}`}
       aria-current={active ? 'true' : undefined}
       draggable={false}
       onClick={(event) => {
@@ -281,8 +287,15 @@ function BrandCard({
       >
         <BrandLogo brand={brand} className="h-[60px] w-[60px]" />
       </span>
-      <span className="flex flex-col items-center">
+      {/* relative : les textes sr-only (position absolue) restent contenus dans la carte et ne prolongent pas la largeur de la page */}
+      <span className="relative flex flex-col items-center">
+        {textBadge && labelBefore && <span className="sr-only">{labelBefore.trim()}</span>}
+        {textBadge && labelBefore && ' '}
         <span className="text-[12px] font-semibold uppercase tracking-[0.2em] text-[#17191D]">{name}</span>
+        {textBadge && labelAfter && <span className="sr-only">{labelAfter.trim()}</span>}
+        {/* Espace réel entre le nom et le nombre : sans lui le texte visible se lit « Renault4 véhicules » et ne correspond plus à
+            l'aria-label (règle WCAG 2.5.3 « Label in Name », axe label-content-name-mismatch). Sans effet sur la mise en page (flex). */}
+        {' '}
         {loading ? (
           <span className="mt-1.5 h-3.5 w-16 animate-pulse rounded bg-[#F1F2F5] motion-reduce:animate-none" aria-hidden="true" />
         ) : (

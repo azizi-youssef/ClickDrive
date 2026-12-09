@@ -5,7 +5,7 @@ import { localeDirection, type Locale } from '@/lib/i18n/config';
 
 import './globals.css';
 import { AppShell } from '@/components/layout/AppShell';
-import { siteConfig } from '@/config/site';
+import { isIndexableDeployment, siteConfig } from '@/config/site';
 import { openingHoursJsonLd } from '@/lib/constants/contact';
 import { PICKUP_LOCATIONS } from '@/data/locations';
 import { getFooterCategories } from '@/lib/catalog/footer-categories';
@@ -60,17 +60,20 @@ const BASE_METADATA: Metadata = {
   publisher: SITE_NAME,
   category: 'travel',
 
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      'max-image-preview': 'large',
-      'max-snippet': -1,
-      'max-video-preview': -1,
-    },
-  },
+  // Staging / aperçu Vercel : jamais indexé (voir isIndexableDeployment) ; production et construction locale : inchangé
+  robots: isIndexableDeployment()
+    ? {
+        index: true,
+        follow: true,
+        googleBot: {
+          index: true,
+          follow: true,
+          'max-image-preview': 'large',
+          'max-snippet': -1,
+          'max-video-preview': -1,
+        },
+      }
+    : { index: false, follow: false },
 
   // Manifeste : app/manifest.ts (lien ajouté automatiquement par Next.js)
 

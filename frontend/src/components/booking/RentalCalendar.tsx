@@ -422,7 +422,8 @@ export function RentalDateButton({
     <button
       id={id}
       type="button"
-      aria-label={isValidDateOnly(value) ? `${label}, ${date(value, 'long')}` : label}
+      // Le nom accessible contient le texte visible (date courte, WCAG 2.5.3 « Label in Name ») puis le jour de la semaine
+      aria-label={isValidDateOnly(value) ? `${label}, ${date(value, 'medium')}, ${date(value, 'weekdayLong')}` : label}
       aria-expanded={expanded}
       aria-controls={controls}
       data-invalid={invalid || undefined}

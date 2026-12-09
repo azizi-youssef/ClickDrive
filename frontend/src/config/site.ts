@@ -37,6 +37,16 @@ export function resolveSiteUrl(env: Record<string, string | undefined> = process
   return url.replace(/\/+$/, '');
 }
 
+/**
+ * Un déploiement est indexable par les moteurs de recherche seulement en production : hors Vercel (VERCEL_ENV absent : construction
+ * locale, serveur de test) ou avec VERCEL_ENV=production. Un déploiement « preview » ou « development » (staging) ne l'est jamais,
+ * même si son adresse est publique : sinon le staging concurrencerait le site réel dans les résultats de recherche.
+ */
+export function isIndexableDeployment(env: Record<string, string | undefined> = process.env): boolean {
+  const vercelEnv = env.VERCEL_ENV?.trim();
+  return !vercelEnv || vercelEnv === 'production';
+}
+
 /** Jour de la semaine au format ISO : 1 = lundi … 7 = dimanche */
 export type IsoWeekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 

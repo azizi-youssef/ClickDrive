@@ -67,6 +67,8 @@ const DATE_STYLES = {
   dayMonth: { day: 'numeric', month: 'short' },
   /** sam. 12 juil. */
   weekdayDayMonth: { weekday: 'short', day: 'numeric', month: 'short' },
+  /** samedi (nom accessible des champs de date : complète la date courte affichée) */
+  weekdayLong: { weekday: 'long' },
   /** juillet 2026 (en-tête de calendrier) */
   monthYear: { month: 'long', year: 'numeric' },
   /** sam. (en-tête de colonne de calendrier) */

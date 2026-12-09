@@ -183,3 +183,24 @@ describe('BrandMarquee — marques de motos', () => {
     );
   });
 });
+
+describe('BrandMarquee — nom accessible et texte visible (WCAG 2.5.3)', () => {
+  it('cartes à logo graphique : aria-label complet, texte visible contenu dans le nom', () => {
+    const { container } = render(<BrandMarquee kind="cars" vehicleCounts={{ renault: 4 }} />);
+    const link = container.querySelector<HTMLAnchorElement>('a[href="/search?brand=Renault"]')!;
+    const visible = (link.textContent ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
+    // axe ignore la ponctuation (le tiret « — » de l'aria-label) : comparaison sur les seuls mots
+    const words = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    expect(words(link.getAttribute('aria-label')!)).toContain(words(visible));
+    // Les deux textes visibles sont séparés par une espace réelle (« Renault 4 véhicules », pas « Renault4 véhicules »)
+    expect(link.textContent).toMatch(/Renault\s+4 véhicules/);
+  });
+
+  it('badges typographiques (Land Rover, SYM, Kawasaki) : nom venant du contenu, sans doublon', () => {
+    render(<BrandMarquee kind="cars" vehicleCounts={{}} />);
+    expect(screen.getByRole('link', { name: /^Voir les véhicules\s+Land Rover\s+Bientôt disponible$/ })).toBeInTheDocument();
+    render(<BrandMarquee kind="motorcycles" vehicleCounts={{ sym: 2 }} />);
+    expect(screen.getByRole('link', { name: /^Voir les motos\s+SYM\s+2 motos$/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^Voir les motos\s+Kawasaki\s+Bientôt disponible$/ })).toBeInTheDocument();
+  });
+});

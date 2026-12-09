@@ -290,10 +290,10 @@ describe('BookingCard — dates reprises de la recherche', () => {
     date.setDate(date.getDate() + days);
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
   };
-  // Les dates affichées sont lues dans le nom accessible des deux boutons : « Départ, samedi 12 juillet 2026 »
+  // Les dates affichées sont lues dans le nom accessible des deux boutons : « Départ, 12 juil. 2026, samedi »
   const shownDates = () =>
     ['Départ', 'Retour'].map((label) => screen.getByRole('button', { name: new RegExp(`^${label},`) }).getAttribute('aria-label'));
-  const longDate = (value: string) => formatDate(value, 'fr', 'long');
+  const longDate = (value: string) => `${formatDate(value, 'fr', 'medium')}, ${formatDate(value, 'fr', 'weekdayLong')}`;
 
   it('période à venir : dates affichées et vérifiées telles quelles', async () => {
     queueFetch(availabilityResponse('AVAILABLE'));
