@@ -1,3 +1,4 @@
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { isPlatformAdminRole } from '@clickdrive/shared/booking-state-machine';
 import { getServerAuth } from '@/lib/auth/server';
@@ -30,7 +31,7 @@ async function superAdminClient(): Promise<NonNullable<Awaited<ReturnType<typeof
  * Motif (≥ 10 caractères) obligatoire, durée de 5 à 120 minutes, journalisé, visible et révocable par l'agence.
  * Sans cette autorisation, un Super Admin n'a aucun accès au suivi GPS.
  */
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   const client = await superAdminClient();
   if (client instanceof NextResponse) return client;
   try {
@@ -44,7 +45,7 @@ export async function POST(request: NextRequest) {
 }
 
 /** DELETE /api/admin/tracking/support-access?grant_id=… — le Super Admin met fin à son propre accès. */
-export async function DELETE(request: NextRequest) {
+async function handleDelete(request: NextRequest) {
   const client = await superAdminClient();
   if (client instanceof NextResponse) return client;
   try {
@@ -56,3 +57,6 @@ export async function DELETE(request: NextRequest) {
     return trackingErrorResponse(error, 'support-access.revoke');
   }
 }
+
+export const POST = withObservability('/api/admin/tracking/support-access', handlePost);
+export const DELETE = withObservability('/api/admin/tracking/support-access', handleDelete);

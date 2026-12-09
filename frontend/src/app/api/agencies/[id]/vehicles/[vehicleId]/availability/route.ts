@@ -1,3 +1,4 @@
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAgencyPermissionApi } from '@/lib/auth/access-api';
 import { createAdminClient } from '@/lib/supabase/server';
@@ -19,7 +20,7 @@ const blockPeriodSchema = z.object({
   cost: z.coerce.number().min(0).optional().default(0),
 });
 
-export async function GET(request: NextRequest, context: RouteContext) {
+async function handleGet(request: NextRequest, context: RouteContext) {
   const { id: agencyId, vehicleId } = await context.params;
   const gate = await requireAgencyPermissionApi(agencyId, 'vehicles.read');
   if (gate.denied) return gate.denied;
@@ -68,7 +69,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
   });
 }
 
-export async function POST(request: NextRequest, context: RouteContext) {
+async function handlePost(request: NextRequest, context: RouteContext) {
   const { id: agencyId, vehicleId } = await context.params;
   const gate = await requireAgencyPermissionApi(agencyId, 'vehicles.manage');
   if (gate.denied) return gate.denied;
@@ -146,7 +147,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
   return NextResponse.json({ success: true, data: { ...created, type } });
 }
 
-export async function DELETE(request: NextRequest, context: RouteContext) {
+async function handleDelete(request: NextRequest, context: RouteContext) {
   const { id: agencyId, vehicleId } = await context.params;
   const gate = await requireAgencyPermissionApi(agencyId, 'vehicles.manage');
   if (gate.denied) return gate.denied;
@@ -170,3 +171,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
 
   return NextResponse.json({ success: true, message: 'Période débloquée avec succès.' });
 }
+
+export const GET = withObservability('/api/agencies/[id]/vehicles/[vehicleId]/availability', handleGet);
+export const POST = withObservability('/api/agencies/[id]/vehicles/[vehicleId]/availability', handlePost);
+export const DELETE = withObservability('/api/agencies/[id]/vehicles/[vehicleId]/availability', handleDelete);

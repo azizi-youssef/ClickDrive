@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 import { moroccoToday } from '@/lib/date/morocco';
 import { canPerformHandover, targetStatusForHandover, type HandoverAction } from '@clickdrive/shared/booking-state-machine';
 import { normalizeBookingStatus } from '@clickdrive/shared/booking-status';
@@ -132,7 +133,7 @@ export class DeliveryService {
         .maybeSingle();
 
       if (bErr) {
-        console.error('[DeliveryService] Booking lookup failed:', bErr.message);
+        logger.error('delivery_service.booking_lookup_failed', { error: bErr });
         return { success: false, error: 'La réservation ne peut pas être vérifiée pour le moment.' };
       }
       if (!booking) {
@@ -166,7 +167,7 @@ export class DeliveryService {
         .eq('agency_id', input.agencyId);
 
       if (updErr) {
-        console.error('[DeliveryService] Meeting not saved:', updErr.message);
+        logger.error('delivery_service.meeting_not_saved', { error: updErr });
         return { success: false, error: 'Le rendez-vous n’a pas pu être enregistré. Réessayez dans un instant.' };
       }
 
@@ -185,7 +186,7 @@ export class DeliveryService {
           agentPhone: input.agentPhone,
         },
       });
-      if (meetingEventError) console.error('[DeliveryService] Meeting event not recorded:', meetingEventError.message);
+      if (meetingEventError) logger.error('delivery_service.meeting_event_not_recorded', { error: meetingEventError });
 
       // Notification WhatsApp automatique
       let whatsappMessageId: string | undefined;
@@ -211,7 +212,7 @@ export class DeliveryService {
         whatsappMessageId,
       };
     } catch (err: unknown) {
-      console.error('[DeliveryService] Meeting scheduling failed:', err instanceof Error ? err.message : err);
+      logger.error('delivery_service.meeting_scheduling_failed', { error: err });
       return { success: false, error: 'Le rendez-vous n’a pas pu être enregistré. Réessayez dans un instant.' };
     }
   }
@@ -265,7 +266,7 @@ export class DeliveryService {
         .maybeSingle();
 
       if (bErr) {
-        console.error('[DeliveryService] Booking lookup failed:', bErr.message);
+        logger.error('delivery_service.booking_lookup_failed', { error: bErr });
         return { success: false, error: 'La réservation ne peut pas être vérifiée pour le moment.', serviceUnavailable: true };
       }
       if (!bookingRow) {
@@ -356,7 +357,7 @@ export class DeliveryService {
       });
 
       if (recordError) {
-        console.error('[DeliveryService] agency_record_handover failed:', recordError.code, recordError.message);
+        logger.error('delivery_service.agency_record_handover_failed', { error: recordError });
         if (recordError.code === '23P01') {
           return {
             success: false,
@@ -423,7 +424,7 @@ export class DeliveryService {
         whatsappMessageId,
       };
     } catch (err: unknown) {
-      console.error('[DeliveryService] Handover failed:', err instanceof Error ? err.message : err);
+      logger.error('delivery_service.handover_failed', { error: err });
       return { success: false, error: 'L’état des lieux n’a pas pu être enregistré. Réessayez dans un instant.' };
     }
   }

@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 import { siteConfig } from '@/config/site';
 
 /**
@@ -56,7 +57,7 @@ export async function sendEmail(message: EmailMessage, fetchImpl: typeof fetch =
 
   const configuration = emailConfiguration();
   if (!configuration) {
-    console.warn(`[Email] RESEND_API_KEY ou EMAIL_FROM absent : e-mail non envoyé (« ${message.subject} »).`);
+    logger.warn('email.not_configured', { subject: message.subject });
     return { status: 'skipped', reason: 'not_configured' };
   }
 
@@ -80,13 +81,13 @@ export async function sendEmail(message: EmailMessage, fetchImpl: typeof fetch =
     const body = (await response.json().catch(() => null)) as { id?: unknown; message?: unknown } | null;
     if (!response.ok) {
       const error = typeof body?.message === 'string' ? body.message : `HTTP ${response.status}`;
-      console.error(`[Email] Envoi refusé par le fournisseur (« ${message.subject} ») : ${error}`);
+      logger.error('email.provider_rejected', { subject: message.subject, error });
       return { status: 'failed', error };
     }
     return { status: 'sent', id: typeof body?.id === 'string' ? body.id : '' };
   } catch (error) {
     const reason = error instanceof Error ? error.message : 'Erreur réseau';
-    console.error(`[Email] Envoi impossible (« ${message.subject} ») : ${reason}`);
+    logger.error('email.send_failed', { subject: message.subject, reason });
     return { status: 'failed', error: reason };
   }
 }

@@ -1,3 +1,4 @@
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { authorizeContractRequest, contractErrorResponse, isGuardResponse } from '@/lib/contracts/route-helpers';
 import { buildSampleContractDocx, SAMPLE_TEMPLATE_FILE_NAME } from '@/lib/contracts/sample-template';
@@ -8,7 +9,7 @@ type RouteContext = { params: Promise<{ id: string }> };
 export const dynamic = 'force-dynamic';
 
 /** Modèle Word d'exemple (toutes les variables du registre déjà placées) : contenu fixe, réservé aux membres de l'agence (contracts.read) */
-export async function GET(request: NextRequest, context: RouteContext) {
+async function handleGet(request: NextRequest, context: RouteContext) {
   const { id } = await context.params;
   const guard = await authorizeContractRequest(request, id, 'contracts.read', {
     mutating: false,
@@ -32,3 +33,5 @@ export async function GET(request: NextRequest, context: RouteContext) {
     return contractErrorResponse(error, '/api/agencies/[id]/contracts/templates/sample GET');
   }
 }
+
+export const GET = withObservability('/api/agencies/[id]/contracts/templates/sample', handleGet);

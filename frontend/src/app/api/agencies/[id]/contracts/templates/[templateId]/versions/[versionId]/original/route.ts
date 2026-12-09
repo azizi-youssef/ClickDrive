@@ -1,3 +1,4 @@
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest } from 'next/server';
 import {
   authorizeContractRequest,
@@ -18,7 +19,7 @@ export const dynamic = 'force-dynamic';
  * Jamais d'URL permanente : le bucket est privé, le lien est émis après contrôle de contracts.read sur l'agence
  * ET de l'appartenance de la version à cette agence.
  */
-export async function GET(request: NextRequest, context: RouteContext) {
+async function handleGet(request: NextRequest, context: RouteContext) {
   const { id, templateId, versionId } = await context.params;
   const guard = await authorizeContractRequest(request, id, 'contracts.read', {
     mutating: false,
@@ -37,3 +38,5 @@ export async function GET(request: NextRequest, context: RouteContext) {
     return contractErrorResponse(error, '/api/agencies/[id]/contracts/templates/[templateId]/versions/[versionId]/original GET');
   }
 }
+
+export const GET = withObservability('/api/agencies/[id]/contracts/templates/[templateId]/versions/[versionId]/original', handleGet);

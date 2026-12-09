@@ -1,3 +1,5 @@
+import { logger } from '@/lib/observability/logger';
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAgencyPermissionApi } from '@/lib/auth/access-api';
 import { createClient } from '@/lib/supabase/server';
@@ -22,7 +24,7 @@ function clampInt(value: string | null, fallback: number, max: number): number {
   return Math.min(Math.max(1, Math.trunc(parsed)), max);
 }
 
-export async function GET(request: NextRequest, context: RouteContext) {
+async function handleGet(request: NextRequest, context: RouteContext) {
   const { id: agencyId } = await context.params;
   const gate = await requireAgencyPermissionApi(agencyId, 'bookings.read');
   if (gate.denied) return gate.denied;
@@ -77,7 +79,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
   const { data, error, count } = await query.range(start, start + pageSize - 1);
 
   if (error) {
-    console.error('[AgencyBookings] Listing failed:', error.message);
+    logger.error('agency_bookings.listing_failed', { error });
     return failure('Impossible de charger les réservations.', 500);
   }
 
@@ -93,3 +95,5 @@ export async function GET(request: NextRequest, context: RouteContext) {
     },
   });
 }
+
+export const GET = withObservability('/api/agencies/[id]/bookings', handleGet);

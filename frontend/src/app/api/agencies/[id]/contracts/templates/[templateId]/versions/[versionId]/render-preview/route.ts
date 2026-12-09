@@ -1,3 +1,4 @@
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { renderPreview } from '@/lib/contracts/render-preview.service';
@@ -15,7 +16,7 @@ const bodySchema = z.object({ bookingId: uuidSchema }).strict();
  * Rendu d'essai complet d'une version sur une réservation réelle de l'agence (contracts.generate). Le document est renvoyé
  * directement, sans être enregistré : aucun contrat, fichier ou événement n'est créé. Problèmes de remplissage : 422 avec la liste.
  */
-export async function POST(request: NextRequest, context: RouteContext) {
+async function handlePost(request: NextRequest, context: RouteContext) {
   const { id, templateId, versionId } = await context.params;
   const guard = await authorizeContractRequest(request, id, 'contracts.generate', { mutating: true, rateKey: 'contracts-render-preview', limit: 15, windowMs: 60_000 });
   if (isGuardResponse(guard)) return guard;
@@ -44,3 +45,5 @@ export async function POST(request: NextRequest, context: RouteContext) {
     return contractErrorResponse(error, '/api/agencies/[id]/contracts/templates/[templateId]/versions/[versionId]/render-preview POST');
   }
 }
+
+export const POST = withObservability('/api/agencies/[id]/contracts/templates/[templateId]/versions/[versionId]/render-preview', handlePost);

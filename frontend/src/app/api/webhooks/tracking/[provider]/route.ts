@@ -1,3 +1,4 @@
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { processTrackingWebhook } from '@/lib/tracking/webhook';
 
@@ -14,12 +15,15 @@ type RouteContext = { params: Promise<{ provider: string }> };
  * appareil résolu côté serveur (agency_id / vehicle_id de la charge utile ignorés), ingestion idempotente.
  * Contrat détaillé : docs/gps-tracking.md.
  */
-export async function POST(request: NextRequest, context: RouteContext) {
+async function handlePost(request: NextRequest, context: RouteContext) {
   const { provider } = await context.params;
   return processTrackingWebhook(request, provider);
 }
 
 /** Les autres méthodes ne sont pas prises en charge (aucune vérification d'URL de type challenge) */
-export async function GET() {
+async function handleGet() {
   return NextResponse.json({ success: false, error: 'Méthode non autorisée.' }, { status: 405, headers: { Allow: 'POST' } });
 }
+
+export const POST = withObservability('/api/webhooks/tracking/[provider]', handlePost);
+export const GET = withObservability('/api/webhooks/tracking/[provider]', handleGet);

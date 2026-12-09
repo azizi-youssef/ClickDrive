@@ -1,9 +1,10 @@
+import { withObservability } from '@/lib/observability/api';
 import { NextResponse } from 'next/server';
 import { serverError } from '@/lib/api/server-error';
 import { requireAgencyPermissionApi } from '@/lib/auth/access-api';
 import { statsService } from '@/lib/services/stats.service';
 
-export async function GET(
+async function handleGet(
   _req: Request,
   context: { params: Promise<{ id: string }> }
 ) {
@@ -18,3 +19,5 @@ export async function GET(
     return serverError(error, '/api/stats/agency/[id]');
   }
 }
+
+export const GET = withObservability('/api/stats/agency/[id]', handleGet);

@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 import { requireServiceRoleClient } from '@/lib/supabase/privileged';
 import { createClient } from '@/lib/supabase/server';
 import type { ContractLanguage, ContractVehicleType } from '@/lib/validations/contracts';
@@ -69,9 +70,9 @@ async function removeObject(path: string): Promise<void> {
   try {
     const supabase = await requireServiceRoleClient('contracts.template.cleanup');
     const { error } = await supabase.storage.from(CONTRACTS_BUCKET).remove([path]);
-    if (error) console.error('[Contracts] Nettoyage du fichier impossible :', error.message);
+    if (error) logger.error('contracts.nettoyage_du_fichier_impossible', { error });
   } catch (error) {
-    console.error('[Contracts] Nettoyage du fichier impossible :', error instanceof Error ? error.message : error);
+    logger.error('contracts.nettoyage_du_fichier_impossible', { error });
   }
 }
 
@@ -91,7 +92,7 @@ async function validateAndStore(agencyId: string, templateId: string, versionId:
     .from(CONTRACTS_BUCKET)
     .upload(path, Buffer.from(upload.bytes), { contentType: validated.mimeType, upsert: false });
   if (error) {
-    console.error('[Contracts] Dépôt du fichier impossible :', error.message);
+    logger.error('contracts.depot_du_fichier_impossible', { error });
     throw new ContractServiceError(503, 'STORAGE_UNAVAILABLE', 'Le fichier n’a pas pu être enregistré. Réessayez dans un instant.');
   }
   return { validated, path };
@@ -117,7 +118,7 @@ export const contractTemplatesService = {
         .order('version_number', { ascending: false }),
     ]);
     if (templates.error || versions.error) {
-      console.error('[Contracts] Lecture des modèles impossible :', (templates.error ?? versions.error)?.message);
+      logger.error('contracts.lecture_des_modeles_impossible', { detail: (templates.error ?? versions.error)?.message });
       throw new ContractServiceError(500, 'READ_FAILED', 'Les modèles n’ont pas pu être chargés.');
     }
 
@@ -186,7 +187,7 @@ export const contractTemplatesService = {
     if (error || !result.ok) {
       await removeObject(path);
       if (error) {
-        console.error('[Contracts] Création du modèle impossible :', error.code, error.message);
+        logger.error('contracts.creation_du_modele_impossible', { error });
         throw new ContractServiceError(500, 'CREATE_FAILED', 'Le modèle n’a pas pu être enregistré.');
       }
       failFromCode(result.code);
@@ -234,7 +235,7 @@ export const contractTemplatesService = {
     if (error || !result.ok) {
       await removeObject(path);
       if (error) {
-        console.error('[Contracts] Ajout de version impossible :', error.code, error.message);
+        logger.error('contracts.ajout_de_version_impossible', { error });
         throw new ContractServiceError(500, 'VERSION_FAILED', 'La version n’a pas pu être enregistrée.');
       }
       failFromCode(result.code);
@@ -325,7 +326,7 @@ export const contractTemplatesService = {
       .from(CONTRACTS_BUCKET)
       .createSignedUrl(version.original_file_path as string, SIGNED_URL_SECONDS, { download: version.original_file_name as string });
     if (error || !data?.signedUrl) {
-      console.error('[Contracts] Lien temporaire impossible :', error?.message);
+      logger.error('contracts.lien_temporaire_impossible', { error });
       throw new ContractServiceError(503, 'STORAGE_UNAVAILABLE', 'Le document n’est pas disponible pour le moment.');
     }
     return { url: data.signedUrl, expiresInSeconds: SIGNED_URL_SECONDS, fileName: version.original_file_name as string };

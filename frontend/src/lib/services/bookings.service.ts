@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 import { createHash } from 'node:crypto';
 import { canPerformAgencyBookingAction } from '@clickdrive/shared/booking-state-machine';
 import { AlternativeVehicleSummary, Booking, BookingStatus, BookingEvent, BookingEventType } from '@/types';
@@ -262,7 +263,7 @@ export class BookingsService {
       .maybeSingle();
 
     if (error) {
-      console.error('[BookingsService] Booking lookup failed:', error.message);
+      logger.error('bookings_service.booking_lookup_failed', { error });
       throw new Error('Impossible de charger la réservation.');
     }
     return data ? withoutPrivateVehicleFields(data as unknown as Booking) : null;
@@ -321,7 +322,7 @@ export class BookingsService {
       .order('id', { ascending: false })
       .range(from, from + pageSize);
     if (error) {
-      console.error('[BookingsService] Booking list failed:', error.message);
+      logger.error('bookings_service.booking_list_failed', { error });
       throw new Error('Impossible de charger les réservations.');
     }
     const rows = (data ?? []) as unknown as Booking[];
@@ -378,7 +379,7 @@ export class BookingsService {
       .maybeSingle();
 
     if (error) {
-      console.error('[BookingsService] Idempotency lookup failed:', error);
+      logger.error('bookings_service.idempotency_lookup_failed', { error });
       return {
         success: false,
         error: 'Impossible de vérifier si cette demande a déjà été enregistrée.',
@@ -515,7 +516,7 @@ export class BookingsService {
       let { data, error } = await insertBooking(true);
       // Migration de la langue pas encore appliquée : la demande passe quand même (e-mails en français)
       if (error && /customer_locale/.test(`${error.message} ${error.details ?? ''}`)) {
-        console.warn('[BookingsService] Colonne customer_locale absente : demande enregistrée sans la langue.');
+        logger.warn('bookings_service.colonne_customer_locale_absente_demande');
         ({ data, error } = await insertBooking(false));
       }
 
@@ -524,7 +525,7 @@ export class BookingsService {
           const duplicate = await this.findIdempotentBooking(supabase, idempotencyKey, fingerprint);
           if (duplicate) return duplicate;
         }
-        console.error('[BookingsService] Supabase insert error:', error);
+        logger.error('bookings_service.supabase_insert_error', { error });
         return {
           success: false,
           error: 'Votre demande n’a pas pu être enregistrée. Réessayez dans un instant.',
@@ -544,7 +545,7 @@ export class BookingsService {
         return { success: true, booking: withoutPrivateVehicleFields(createdBooking) };
       }
     } catch (err) {
-      console.error('[BookingsService] Supabase insert failed:', err);
+      logger.error('bookings_service.supabase_insert_failed', { error: err });
       return {
         success: false,
         error: 'Échec de l\'enregistrement de la réservation en base de données.',
@@ -569,7 +570,7 @@ export class BookingsService {
     try {
       return await hasAccessPermission('bookings.manage', agencyId);
     } catch (error) {
-      console.error('[BookingsService] Permission check failed:', error instanceof Error ? error.message : error);
+      logger.error('bookings_service.permission_check_failed', { error });
       return false;
     }
   }
@@ -600,7 +601,7 @@ export class BookingsService {
     });
 
     if (error) {
-      console.error(`[BookingsService] agency_decide_booking(${action}) failed:`, error.code, error.message);
+      logger.error('bookings_service.agency_decide_booking_failed', { action, error });
       if (error.code === '23P01') {
         return {
           success: false,
@@ -645,7 +646,7 @@ export class BookingsService {
       p_reason: reason,
     });
     if (error) {
-      console.error('[BookingsService] customer_cancel_booking_request failed:', error.code, error.message);
+      logger.error('bookings_service.customer_cancel_booking_request_failed', { error });
       return { success: false, error: 'L’annulation n’a pas pu être enregistrée. Réessayez dans un instant.', serviceUnavailable: true };
     }
     const outcome = (data ?? {}) as { ok?: boolean; code?: string; status?: string };
@@ -742,7 +743,7 @@ export class BookingsService {
       .maybeSingle();
 
     if (altError) {
-      console.error('[BookingsService] Alternative vehicle lookup failed:', altError.message);
+      logger.error('bookings_service.alternative_vehicle_lookup_failed', { error: altError });
       return { success: false, error: 'Le véhicule alternatif ne peut pas être vérifié pour le moment.', serviceUnavailable: true };
     }
     const alternative = altRow as unknown as AlternativeVehicleRow | null;
@@ -808,13 +809,13 @@ export class BookingsService {
         .select('id, created_at')
         .single();
       if (error || !data) {
-        console.error('[BookingsService] booking_event not persisted:', eventType, error?.message ?? 'aucune ligne');
+        logger.error('bookings_service.booking_event_not_persisted', { eventType, error: error ?? 'aucune ligne' });
         return { ...event, persisted: false };
       }
       const row = data as { id: string; created_at: string };
       return { ...event, id: row.id, created_at: row.created_at, persisted: true };
     } catch (err) {
-      console.error('[BookingsService] booking_event not persisted:', eventType, err instanceof Error ? err.message : err);
+      logger.error('bookings_service.booking_event_not_persisted', { eventType, error: err });
       return { ...event, persisted: false };
     }
   }
@@ -847,7 +848,7 @@ export class BookingsService {
       .order('created_at', { ascending: true });
 
     if (error) {
-      console.error('[BookingsService] Event lookup failed:', error.message);
+      logger.error('bookings_service.event_lookup_failed', { error });
       throw new Error('Impossible de charger l\'historique de réservation.');
     }
     return (data ?? []) as unknown as BookingEvent[];
@@ -868,7 +869,7 @@ export class BookingsService {
       .eq('id', idOrRef)
       .maybeSingle();
     if (error) {
-      console.error('[BookingsService] Booking lookup by id failed:', error.message);
+      logger.error('bookings_service.booking_lookup_by_id_failed', { error });
       return null;
     }
 

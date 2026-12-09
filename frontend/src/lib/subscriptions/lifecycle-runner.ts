@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 import { contactInbox, sendEmail } from '@/lib/email/send';
 import { subscriptionReminderEmail, subscriptionTeamDigestEmail } from '@/lib/email/templates';
 import {
@@ -65,7 +66,7 @@ export async function runSubscriptionLifecycle(options: { enabled: boolean; appU
       }
     } catch (error) {
       report.failures += 1;
-      console.error('[Abonnements] Relance non traitée :', error instanceof Error ? error.message : error);
+      logger.error('abonnements.relance_non_traitee', { error });
     }
   }
 

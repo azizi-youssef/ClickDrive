@@ -1,3 +1,4 @@
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { requirePlatformPermissionApi } from '@/lib/auth/access-api';
 import { createClient, createAdminClient } from '@/lib/supabase/server';
@@ -11,7 +12,7 @@ function failure(message: string, status: number) {
   return NextResponse.json({ success: false, error: message }, { status });
 }
 
-export async function GET(request: NextRequest) {
+async function handleGet(request: NextRequest) {
   const gate = await requirePlatformPermissionApi('agencies.create');
   if (gate.denied) return gate.denied;
 
@@ -64,3 +65,5 @@ export async function GET(request: NextRequest) {
     },
   });
 }
+
+export const GET = withObservability('/api/admin/agencies/credentials', handleGet);

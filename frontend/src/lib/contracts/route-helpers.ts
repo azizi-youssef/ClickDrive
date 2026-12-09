@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 import { NextRequest, NextResponse } from 'next/server';
 import type { AccessPermission } from '@clickdrive/shared/roles';
 import { serverError } from '@/lib/api/server-error';
@@ -49,7 +50,7 @@ export async function authorizeContractRequest(
 
   const key = `${options.rateKey}:${gate.auth.userId}`;
   const distributed = await checkDistributedRateLimit(key, options.limit, options.windowMs).catch((error) => {
-    console.warn('[RateLimit] Limiteur partagé indisponible (contrats) :', error?.message);
+    logger.warn('rate_limit.limiteur_partage_indisponible_contrats', { error });
     return null;
   });
   const limited = distributed ?? checkRateLimit(key, options.limit, options.windowMs);

@@ -1,3 +1,5 @@
+import { logger } from '@/lib/observability/logger';
+import { withObservability } from '@/lib/observability/api';
 import { invalidatePublicCatalog } from '@/lib/cache/public-catalog';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -15,7 +17,7 @@ function failure(message: string, status: number) {
   );
 }
 
-export async function POST() {
+async function handlePost() {
   const gate = await requirePlatformPermissionApi('agencies.update');
   if (gate.denied) return gate.denied;
 
@@ -27,7 +29,7 @@ export async function POST() {
     .select('id, slug, logo_url')
     .in('slug', Object.keys(AGENCY_LOGO_ASSETS));
   if (lookupError) {
-    console.error('[AgencyLogoSync] Agency lookup failed:', lookupError.message);
+    logger.error('agency_logo_sync.agency_lookup_failed', { error: lookupError });
     return failure('Impossible de charger les agences.', 500);
   }
 
@@ -46,7 +48,7 @@ export async function POST() {
     try {
       bytes = await readFile(path.join(process.cwd(), 'public', asset.fileName));
     } catch (error) {
-      console.error(`[AgencyLogoSync] Bundled logo could not be read for ${agency.slug}:`, error);
+      logger.error('agency_logo_sync.bundled_logo_unreadable', { slug: agency.slug, error });
       return failure(`Le fichier logo de ${agency.slug} est introuvable.`, 500);
     }
 
@@ -59,7 +61,7 @@ export async function POST() {
         upsert: true,
       });
     if (uploadError) {
-      console.error(`[AgencyLogoSync] Upload failed for ${agency.slug}:`, uploadError.message);
+      logger.error('agency_logo_sync.upload_failed', { slug: agency.slug, error: uploadError });
       return failure(
         'Impossible d’importer les logos. Vérifiez que la migration de stockage des logos est appliquée.',
         503
@@ -81,13 +83,13 @@ export async function POST() {
     if (updateError || !updated) {
       const { error: cleanupError } = await supabase.storage.from(BUCKET).remove([objectPath]);
       if (cleanupError) {
-        console.error(`[AgencyLogoSync] Failed to clean up ${agency.slug} logo:`, cleanupError.message);
+        logger.error('agency_logo_sync.cleanup_failed', { slug: agency.slug, error: cleanupError });
       }
       if (!updateError) {
         skipped += 1;
         continue;
       }
-      console.error(`[AgencyLogoSync] Database update failed for ${agency.slug}:`, updateError.message);
+      logger.error('agency_logo_sync.database_update_failed', { slug: agency.slug, error: updateError });
       return failure('Logo téléversé mais URL non enregistrée en base. Réessayez la synchronisation.', 500);
     }
     saved += 1;
@@ -99,3 +101,5 @@ export async function POST() {
     { headers: { 'Cache-Control': 'no-store' } }
   );
 }
+
+export const POST = withObservability('/api/admin/agencies/sync-logos', handlePost);

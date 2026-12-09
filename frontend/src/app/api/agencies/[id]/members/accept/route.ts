@@ -1,10 +1,12 @@
+import { logger } from '@/lib/observability/logger';
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerAuth } from '@/lib/auth/server';
 import { createClient } from '@/lib/supabase/server';
 
 type RouteContext = { params: Promise<{ id: string }> };
 
-export async function POST(_request: NextRequest, context: RouteContext) {
+async function handlePost(_request: NextRequest, context: RouteContext) {
   const auth = await getServerAuth();
   if (!auth) {
     return NextResponse.json(
@@ -33,7 +35,7 @@ export async function POST(_request: NextRequest, context: RouteContext) {
         { status: 403 }
       );
     }
-    console.error('[AgencyMembers] Invitation acceptance failed:', error.message);
+    logger.error('agency_members.invitation_acceptance_failed', { error });
     return NextResponse.json(
       { success: false, error: 'Impossible d\'accepter cette invitation.' },
       { status: 500 }
@@ -42,3 +44,5 @@ export async function POST(_request: NextRequest, context: RouteContext) {
 
   return NextResponse.json({ success: true });
 }
+
+export const POST = withObservability('/api/agencies/[id]/members/accept', handlePost);

@@ -1,3 +1,4 @@
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { serverError } from '@/lib/api/server-error';
@@ -8,7 +9,7 @@ import { subscriptionService } from '@/lib/services/subscription.service';
  * Abonnements de la plateforme. `?only=stats` : seulement les statistiques (MRR, abonnés, répartition),
  * agrégées en base, sans construire la liste des agences (vue d'ensemble admin).
  */
-export async function GET(request: NextRequest) {
+async function handleGet(request: NextRequest) {
   const gate = await requirePlatformPermissionApi('agencies.read');
   if (gate.denied) return gate.denied;
 
@@ -85,7 +86,7 @@ const actionSchema = z.discriminatedUnion('action', [
  * contrôlée), paiement / renouvellement, essai, limite sur mesure, résiliation, renouvellement automatique.
  * Tout passe par une transaction SQL qui alimente le registre des paiements et le journal d'audit.
  */
-export async function PATCH(request: NextRequest) {
+async function handlePatch(request: NextRequest) {
   const gate = await requirePlatformPermissionApi('agencies.update');
   if (gate.denied) return gate.denied;
 
@@ -124,3 +125,6 @@ export async function PATCH(request: NextRequest) {
     return serverError(error, '/api/admin/subscriptions', 'Erreur lors de la mise à jour.');
   }
 }
+
+export const GET = withObservability('/api/admin/subscriptions', handleGet);
+export const PATCH = withObservability('/api/admin/subscriptions', handlePatch);

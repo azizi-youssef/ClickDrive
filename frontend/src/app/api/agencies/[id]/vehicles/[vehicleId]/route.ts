@@ -1,3 +1,5 @@
+import { logger } from '@/lib/observability/logger';
+import { withObservability } from '@/lib/observability/api';
 import { invalidatePublicCatalog } from '@/lib/cache/public-catalog';
 import { sortVehicleImages, type VehicleFeatureRow, type VehicleImageRow } from '@/lib/api/vehicle-media';
 import { NextRequest, NextResponse } from 'next/server';
@@ -14,7 +16,7 @@ function failure(message: string, status: number) {
   return NextResponse.json({ success: false, error: message }, { status });
 }
 
-export async function GET(request: NextRequest, context: RouteContext) {
+async function handleGet(request: NextRequest, context: RouteContext) {
   const { id: agencyId, vehicleId } = await context.params;
   const gate = await requireAgencyPermissionApi(agencyId, 'vehicles.read');
   if (gate.denied) return gate.denied;
@@ -32,7 +34,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
     .maybeSingle();
 
   if (error) {
-    console.error('[AgencyVehicle] Get error:', error.message);
+    logger.error('agency_vehicle.get_error', { error });
     return failure('Impossible de charger le véhicule.', 500);
   }
   if (!vehicle) {
@@ -62,7 +64,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
   });
 }
 
-export async function PATCH(request: NextRequest, context: RouteContext) {
+async function handlePatch(request: NextRequest, context: RouteContext) {
   const { id: agencyId, vehicleId } = await context.params;
   const gate = await requireAgencyPermissionApi(agencyId, 'vehicles.manage');
   if (gate.denied) return gate.denied;
@@ -96,7 +98,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     .maybeSingle();
 
   if (existError) {
-    console.error('[AgencyVehicle] Ownership lookup error:', existError.message);
+    logger.error('agency_vehicle.ownership_lookup_error', { error: existError });
     return failure('Impossible de vérifier ce véhicule.', 500);
   }
   if (!existing) {
@@ -181,7 +183,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     .single();
 
   if (updateError) {
-    console.error('[AgencyVehicle] Update error:', updateError.code, updateError.message);
+    logger.error('agency_vehicle.update_error', { error: updateError });
     if (isMotorcycleSchemaMissing(updateError)) return failure(MOTORCYCLE_SCHEMA_MISSING_MESSAGE, 503);
     if (updateError.code === 'PGRST116') return failure('Véhicule introuvable pour cette agence.', 404);
     return failure('Le véhicule n’a pas pu être mis à jour. Réessayez dans un instant.', 500);
@@ -202,7 +204,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
           )
         : { error: null };
     if (imagesDeleteError || imagesInsertError) {
-      console.error('[AgencyVehicle] Images not saved:', (imagesDeleteError ?? imagesInsertError)?.message);
+      logger.error('agency_vehicle.images_not_saved', { detail: (imagesDeleteError ?? imagesInsertError)?.message });
       return failure('Le véhicule a été mis à jour, mais ses photos n’ont pas pu être enregistrées. Réessayez.', 500);
     }
   }
@@ -215,7 +217,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
         ? await supabase.from('vehicle_features').insert(input.features.map((name) => ({ vehicle_id: vehicleId, name })))
         : { error: null };
     if (featuresDeleteError || featuresInsertError) {
-      console.error('[AgencyVehicle] Features not saved:', (featuresDeleteError ?? featuresInsertError)?.message);
+      logger.error('agency_vehicle.features_not_saved', { detail: (featuresDeleteError ?? featuresInsertError)?.message });
       return failure('Le véhicule a été mis à jour, mais ses équipements n’ont pas pu être enregistrés. Réessayez.', 500);
     }
   }
@@ -227,7 +229,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
   });
 }
 
-export async function DELETE(request: NextRequest, context: RouteContext) {
+async function handleDelete(request: NextRequest, context: RouteContext) {
   const { id: agencyId, vehicleId } = await context.params;
   const gate = await requireAgencyPermissionApi(agencyId, 'vehicles.manage');
   if (gate.denied) return gate.denied;
@@ -274,7 +276,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
       .eq('id', vehicleId)
       .eq('agency_id', agencyId);
     if (archiveError) {
-      console.error('[AgencyVehicle] Unpublish error:', archiveError.message);
+      logger.error('agency_vehicle.unpublish_error', { error: archiveError });
       return failure('Le véhicule n’a pas pu être retiré du catalogue. Réessayez dans un instant.', 500);
     }
 
@@ -294,7 +296,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     .eq('agency_id', agencyId);
 
   if (delErr) {
-    console.error('[AgencyVehicle] Delete error:', delErr.message);
+    logger.error('agency_vehicle.delete_error', { error: delErr });
     return failure('Le véhicule n’a pas pu être supprimé. Réessayez dans un instant.', 500);
   }
 
@@ -304,3 +306,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     message: 'Véhicule supprimé avec succès.',
   });
 }
+
+export const GET = withObservability('/api/agencies/[id]/vehicles/[vehicleId]', handleGet);
+export const PATCH = withObservability('/api/agencies/[id]/vehicles/[vehicleId]', handlePatch);
+export const DELETE = withObservability('/api/agencies/[id]/vehicles/[vehicleId]', handleDelete);

@@ -1,3 +1,4 @@
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest } from 'next/server';
 import { geofenceSchema } from '@/lib/tracking/schemas';
 import { parseJson, requireUuid, trackingSuccess, withTracking } from '@/lib/tracking/access';
@@ -8,7 +9,7 @@ export const dynamic = 'force-dynamic';
 type RouteContext = { params: Promise<{ id: string }> };
 
 /** PATCH /api/agency/tracking/geofences/[id] — remplace la définition de la zone et ses véhicules (tracking.manage). */
-export async function PATCH(request: NextRequest, context: RouteContext) {
+async function handlePatch(request: NextRequest, context: RouteContext) {
   return withTracking(request, 'tracking.manage', 'geofences.patch', async ({ db, agencyId }) => {
     const { id } = await context.params;
     const geofenceId = requireUuid(id);
@@ -19,10 +20,13 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 }
 
 /** DELETE /api/agency/tracking/geofences/[id] — supprime la zone (les alertes passées sont conservées). */
-export async function DELETE(request: NextRequest, context: RouteContext) {
+async function handleDelete(request: NextRequest, context: RouteContext) {
   return withTracking(request, 'tracking.manage', 'geofences.delete', async ({ db, agencyId }) => {
     const { id } = await context.params;
     await deleteGeofence(db, agencyId, requireUuid(id));
     return trackingSuccess({ deleted: true });
   });
 }
+
+export const PATCH = withObservability('/api/agency/tracking/geofences/[id]', handlePatch);
+export const DELETE = withObservability('/api/agency/tracking/geofences/[id]', handleDelete);

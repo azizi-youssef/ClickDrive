@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 /**
  * Erreurs du module de suivi GPS et traduction des erreurs PostgreSQL/PostgREST en réponses HTTP.
  * Les messages renvoyés au navigateur sont neutres : le détail technique n'est journalisé que côté serveur.
@@ -68,10 +69,10 @@ export function mapDbError(error: DbErrorLike, tag: string): TrackingError {
     return new TrackingError(422, 'VALIDATION', 'Valeur invalide.');
   }
   if (code === 'PGRST202' || code === '42883' || code === '42P01') {
-    console.error(`[Tracking ${tag}] Schéma incomplet : appliquez les migrations 20261119000100 et 20261119000200.`, error.message);
+    logger.error('tracking.schema_incomplete', { tag, hint: 'appliquer les migrations 20261119000100 et 20261119000200', error });
     return new TrackingError(503, 'SERVICE_UNAVAILABLE', 'Le suivi GPS n’est pas disponible pour le moment.');
   }
-  console.error(`[Tracking ${tag}] Erreur base de données`, { code, message: error.message });
+  logger.error('tracking.database_error', { tag, code, message: error.message });
   return new TrackingError(500, 'INTERNAL', 'Une erreur est survenue. Réessayez dans un instant.');
 }
 

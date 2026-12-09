@@ -50,6 +50,7 @@ vi.mock('./customer-info.service', () => ({
   },
 }));
 
+import { logger } from '@/lib/observability/logger';
 import { prepareContractAfterApproval } from './automation';
 
 const input = { bookingId: 'b1', agencyId: 'a1', actorId: 'u1', appUrl: 'https://clickdrive.ma' };
@@ -58,7 +59,7 @@ beforeEach(() => {
   mocks.calls = [];
   mocks.createError = null;
   mocks.ready = false;
-  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  vi.spyOn(logger, 'error').mockImplementation(() => undefined);
 });
 
 describe('prepareContractAfterApproval', () => {
@@ -80,12 +81,12 @@ describe('prepareContractAfterApproval', () => {
       await expect(prepareContractAfterApproval(input)).resolves.toBeUndefined();
       expect(mocks.calls).toEqual(['create']);
     }
-    expect(console.error).not.toHaveBeenCalled();
+    expect(logger.error).not.toHaveBeenCalled();
   });
 
   it('erreur inattendue : jamais propagée (l’acceptation de la réservation n’est pas affectée), journalisée par code seulement', async () => {
     mocks.createError = { code: 'DB_FAILED' };
     await expect(prepareContractAfterApproval(input)).resolves.toBeUndefined();
-    expect(console.error).toHaveBeenCalledWith('[Contracts] Préparation du contrat après acceptation impossible :', 'DB_FAILED');
+    expect(logger.error).toHaveBeenCalledWith('contracts.preparation_du_contrat_apres_acceptation', { error: 'DB_FAILED' });
   });
 });

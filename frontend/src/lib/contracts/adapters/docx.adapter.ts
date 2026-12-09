@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 import Docxtemplater from 'docxtemplater';
 import PizZip from 'pizzip';
 import { RenderError } from './errors';
@@ -66,7 +67,7 @@ export function fillDocx(input: DocxFillInput): DocxFillResult {
     return { bytes, unknown: [...unknown] };
   } catch (error) {
     // Le détail de la bibliothèque peut citer des extraits du document : jamais renvoyé, jamais journalisé tel quel
-    console.error('[Contracts] Remplissage DOCX impossible :', error instanceof Error ? error.name : 'erreur');
+    logger.error('contracts.remplissage_docx_impossible', { detail: error instanceof Error ? error.name : 'erreur' });
     throw new RenderError('DOCX_TEMPLATE_INVALID');
   }
 }

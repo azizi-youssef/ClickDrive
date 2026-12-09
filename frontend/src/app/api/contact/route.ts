@@ -1,3 +1,5 @@
+import { logger } from '@/lib/observability/logger';
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { serverError } from '@/lib/api/server-error';
 import { contactMessageSchema } from '@/lib/validations/contact';
@@ -8,7 +10,7 @@ const LIMIT = 5;
 const WINDOW_MS = 10 * 60_000;
 
 /** Formulaire /contact : enregistrement réel, alerte à l'équipe et accusé de réception */
-export async function POST(req: NextRequest) {
+async function handlePost(req: NextRequest) {
   try {
     const body: unknown = await req.json().catch(() => null);
     if (typeof body !== 'object' || body === null) {
@@ -22,7 +24,7 @@ export async function POST(req: NextRequest) {
 
     const ip = clientIpFromRequest(req);
     const distributed = await checkDistributedRateLimit(`contact-post:${ip}`, LIMIT, WINDOW_MS).catch((err) => {
-      console.warn('[RateLimit] Limiteur partagé indisponible pour /api/contact :', err?.message);
+      logger.warn('rate_limit.limiteur_partage_indisponible_pour_api', { error: err });
       return null;
     });
     if (!distributed && process.env.NODE_ENV === 'production') {
@@ -58,7 +60,7 @@ export async function POST(req: NextRequest) {
     );
   } catch (error) {
     if (error instanceof ContactUnavailableError) {
-      console.error('[Contact]', error.message);
+      logger.error('contact.event', { error });
       return NextResponse.json(
         { success: false, error: 'Envoi impossible pour le moment. Écrivez-nous sur WhatsApp ou par e-mail.' },
         { status: 503 }
@@ -67,3 +69,5 @@ export async function POST(req: NextRequest) {
     return serverError(error, '/api/contact');
   }
 }
+
+export const POST = withObservability('/api/contact', handlePost);

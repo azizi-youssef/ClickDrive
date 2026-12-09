@@ -1,3 +1,4 @@
+import { withObservability } from '@/lib/observability/api';
 import { NextResponse } from 'next/server';
 import { getServerAuth } from '@/lib/auth/server';
 import {
@@ -6,7 +7,7 @@ import {
   agencyRoleLabel,
 } from '@/lib/auth/portals';
 
-export async function GET() {
+async function handleGet() {
   const auth = await getServerAuth();
   if (!auth) {
     return NextResponse.json({ success: false, authenticated: false }, { status: 200 });
@@ -31,3 +32,5 @@ export async function GET() {
     },
   });
 }
+
+export const GET = withObservability('/api/auth/me', handleGet);

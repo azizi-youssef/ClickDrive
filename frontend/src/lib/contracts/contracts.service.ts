@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 import { requireServiceRoleClient } from '@/lib/supabase/privileged';
 import { createClient } from '@/lib/supabase/server';
 import { ContractServiceError, dbFailure, failFromCode } from './service-shared';
@@ -90,7 +91,7 @@ export const contractsService = {
     if (filters.status) query = query.eq('status', filters.status);
     const { data, error } = await query;
     if (error) {
-      console.error('[Contracts] Lecture des contrats impossible :', error.message);
+      logger.error('contracts.lecture_des_contrats_impossible', { error });
       throw new ContractServiceError(500, 'READ_FAILED', 'Les contrats n’ont pas pu être chargés.');
     }
     return (data ?? []).map((row) => toSummary(row as Record<string, unknown>));
@@ -110,7 +111,7 @@ export const contractsService = {
         .order('created_at', { ascending: true }),
     ]);
     if (contract.error || events.error) {
-      console.error('[Contracts] Lecture du contrat impossible :', (contract.error ?? events.error)?.message);
+      logger.error('contracts.lecture_du_contrat_impossible', { detail: (contract.error ?? events.error)?.message });
       throw new ContractServiceError(500, 'READ_FAILED', 'Le contrat n’a pas pu être chargé.');
     }
     if (!contract.data) throw new ContractServiceError(404, 'not_found', 'Contrat introuvable.');

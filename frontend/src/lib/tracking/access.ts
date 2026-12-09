@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 import { NextResponse } from 'next/server';
 import { isPlatformAdminRole } from '@clickdrive/shared/booking-state-machine';
 import type { TrackingPermission } from '@clickdrive/shared/roles';
@@ -129,7 +130,7 @@ export function trackingErrorResponse(error: unknown, tag: string): NextResponse
   if (error instanceof TrackingError) {
     return trackingFailure(error.status, error.code, error.message);
   }
-  console.error(`[Tracking ${tag}]`, error);
+  logger.error('tracking.error', { tag, error });
   return trackingFailure(500, 'INTERNAL', 'Une erreur est survenue. Réessayez dans un instant.');
 }
 

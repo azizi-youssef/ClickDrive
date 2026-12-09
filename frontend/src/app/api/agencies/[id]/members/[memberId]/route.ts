@@ -1,3 +1,5 @@
+import { logger } from '@/lib/observability/logger';
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAgencyPermissionApi } from '@/lib/auth/access-api';
 import { createClient } from '@/lib/supabase/server';
@@ -9,7 +11,7 @@ function failure(message: string, status: number) {
   return NextResponse.json({ success: false, error: message }, { status });
 }
 
-export async function PATCH(request: NextRequest, context: RouteContext) {
+async function handlePatch(request: NextRequest, context: RouteContext) {
   const { id: agencyId, memberId } = await context.params;
   const gate = await requireAgencyPermissionApi(agencyId, 'members.update_role');
   if (gate.denied) return gate.denied;
@@ -28,13 +30,13 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
   if (error) {
     if (error.code === '42501') return failure('Cette modification de rôle n’est pas autorisée.', 403);
     if (error.code === 'P0002') return failure('Membre introuvable.', 404);
-    console.error('[AgencyMembers] Role update failed:', error.message);
+    logger.error('agency_members.role_update_failed', { error });
     return failure('Impossible de modifier le rôle.', 500);
   }
   return NextResponse.json({ success: true });
 }
 
-export async function DELETE(_request: NextRequest, context: RouteContext) {
+async function handleDelete(_request: NextRequest, context: RouteContext) {
   const { id: agencyId, memberId } = await context.params;
   const gate = await requireAgencyPermissionApi(agencyId, 'members.revoke');
   if (gate.denied) return gate.denied;
@@ -48,8 +50,11 @@ export async function DELETE(_request: NextRequest, context: RouteContext) {
     if (error.code === '42501') return failure('La révocation de ce membre n’est pas autorisée.', 403);
     if (error.code === 'P0002') return failure('Membre introuvable.', 404);
     if (error.code === '23514') return failure('La dernière personne administratrice ne peut pas être révoquée.', 409);
-    console.error('[AgencyMembers] Revocation failed:', error.message);
+    logger.error('agency_members.revocation_failed', { error });
     return failure('Impossible de révoquer ce membre.', 500);
   }
   return NextResponse.json({ success: true });
 }
+
+export const PATCH = withObservability('/api/agencies/[id]/members/[memberId]', handlePatch);
+export const DELETE = withObservability('/api/agencies/[id]/members/[memberId]', handleDelete);

@@ -72,7 +72,7 @@ describe('Flotte — option « En cours d’entretien »', () => {
     status, published: true, license_plate: '1234-A-5', images: [], features: [], created_at: '2026-01-01T00:00:00Z',
   });
 
-  const stub = (status: string, patch = vi.fn(async (_init?: RequestInit) => new Response(JSON.stringify({ success: true }), { status: 200 }))) => {
+  const stub = (status: string, patch = vi.fn<(init?: RequestInit) => Promise<Response>>(async () => new Response(JSON.stringify({ success: true }), { status: 200 }))) => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {

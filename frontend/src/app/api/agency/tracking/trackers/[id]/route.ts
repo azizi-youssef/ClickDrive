@@ -1,3 +1,4 @@
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest } from 'next/server';
 import { trackerPatchSchema } from '@/lib/tracking/schemas';
 import { parseJson, requireUuid, trackingSuccess, withTracking } from '@/lib/tracking/access';
@@ -12,7 +13,7 @@ type RouteContext = { params: Promise<{ id: string }> };
  *   { label?, device_model?, installed_at?, enabled? } | { vehicle_id: uuid|null, reason? } | { disconnect: true, reason? }
  * Permission tracking.manage ; le boîtier doit appartenir à l'agence (404 sinon, sans distinguer « inexistant »).
  */
-export async function PATCH(request: NextRequest, context: RouteContext) {
+async function handlePatch(request: NextRequest, context: RouteContext) {
   return withTracking(request, 'tracking.manage', 'trackers.patch', async ({ db, agencyId }) => {
     const { id } = await context.params;
     const trackerId = requireUuid(id);
@@ -34,3 +35,5 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     return trackingSuccess({ id: trackerId });
   });
 }
+
+export const PATCH = withObservability('/api/agency/tracking/trackers/[id]', handlePatch);

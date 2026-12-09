@@ -1,3 +1,4 @@
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { serverError } from '@/lib/api/server-error';
@@ -15,7 +16,7 @@ const decisionSchema = z.object({
 });
 
 /** Demandes de changement de formule des agences (filtre de statut facultatif) */
-export async function GET(req: NextRequest) {
+async function handleGet(req: NextRequest) {
   const gate = await requirePlatformPermissionApi('agencies.read');
   if (gate.denied) return gate.denied;
   try {
@@ -30,7 +31,7 @@ export async function GET(req: NextRequest) {
 }
 
 /** Validation (paiement reçu : la formule est appliquée) ou refus d'une demande */
-export async function POST(req: NextRequest) {
+async function handlePost(req: NextRequest) {
   const gate = await requirePlatformPermissionApi('agencies.update');
   if (gate.denied) return gate.denied;
   try {
@@ -54,3 +55,6 @@ export async function POST(req: NextRequest) {
     return serverError(error, '/api/admin/subscription-requests');
   }
 }
+
+export const GET = withObservability('/api/admin/subscription-requests', handleGet);
+export const POST = withObservability('/api/admin/subscription-requests', handlePost);

@@ -1,10 +1,11 @@
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { serverError } from '@/lib/api/server-error';
 import { bookingsService } from '@/lib/services/bookings.service';
 import { authorizeBookingRead, redactBookingCustomerData } from '@/lib/auth/booking-access';
 import { getServerAuth } from '@/lib/auth/server';
 
-export async function GET(
+async function handleGet(
   _req: NextRequest,
   context: { params: Promise<{ reference: string }> }
 ) {
@@ -50,3 +51,5 @@ export async function GET(
     return serverError(error, '/api/bookings/[reference]');
   }
 }
+
+export const GET = withObservability('/api/bookings/[reference]', handleGet);

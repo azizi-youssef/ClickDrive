@@ -1,3 +1,5 @@
+import { logger } from '@/lib/observability/logger';
+import { withObservability } from '@/lib/observability/api';
 import { invalidatePublicCatalog } from '@/lib/cache/public-catalog';
 import { sortVehicleImages, type VehicleFeatureRow, type VehicleImageRow } from '@/lib/api/vehicle-media';
 import { NextRequest, NextResponse } from 'next/server';
@@ -32,7 +34,7 @@ function clampInt(value: string | null, fallback: number, max: number): number {
   return Math.min(Math.max(1, Math.trunc(parsed)), max);
 }
 
-export async function GET(request: NextRequest, context: RouteContext) {
+async function handleGet(request: NextRequest, context: RouteContext) {
   const { id: agencyId } = await context.params;
   const gate = await requireAgencyPermissionApi(agencyId, 'vehicles.read');
   if (gate.denied) return gate.denied;
@@ -114,7 +116,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
   ]);
 
   if (error) {
-    console.error('[AgencyVehicles] List error:', error.message);
+    logger.error('agency_vehicles.list_error', { error });
     return failure('Impossible de charger la flotte de véhicules.', 500);
   }
 
@@ -144,7 +146,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
   });
 }
 
-export async function POST(request: NextRequest, context: RouteContext) {
+async function handlePost(request: NextRequest, context: RouteContext) {
   const { id: agencyId } = await context.params;
   const gate = await requireAgencyPermissionApi(agencyId, 'vehicles.manage');
   if (gate.denied) return gate.denied;
@@ -248,7 +250,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     .single();
 
   if (insertError) {
-    console.error('[AgencyVehicles] Insert error:', insertError.code, insertError.message);
+    logger.error('agency_vehicles.insert_error', { error: insertError });
     if (isMotorcycle && isMotorcycleSchemaMissing(insertError)) {
       return failure(MOTORCYCLE_SCHEMA_MISSING_MESSAGE, 503);
     }
@@ -281,7 +283,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     }));
     const { error: imgError } = await supabase.from('vehicle_images').insert(imagesToInsert);
     if (imgError) {
-      console.warn('[AgencyVehicles] Images insert warning:', imgError.message);
+      logger.warn('agency_vehicles.images_insert_warning', { error: imgError });
     }
   }
 
@@ -293,7 +295,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     }));
     const { error: featError } = await supabase.from('vehicle_features').insert(featuresToInsert);
     if (featError) {
-      console.warn('[AgencyVehicles] Features insert warning:', featError.message);
+      logger.warn('agency_vehicles.features_insert_warning', { error: featError });
     }
   }
 
@@ -307,3 +309,6 @@ export async function POST(request: NextRequest, context: RouteContext) {
     },
   });
 }
+
+export const GET = withObservability('/api/agencies/[id]/vehicles', handleGet);
+export const POST = withObservability('/api/agencies/[id]/vehicles', handlePost);

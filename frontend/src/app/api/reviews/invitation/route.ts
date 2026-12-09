@@ -1,3 +1,4 @@
+import { withObservability } from '@/lib/observability/api';
 import { invalidatePublicCatalog } from '@/lib/cache/public-catalog';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
@@ -20,7 +21,7 @@ const invitationSchema = z
  * Avis vérifié publié depuis le lien signé envoyé après la location (client avec ou sans compte).
  * Conditions : lien valide pour cette référence, location terminée, un seul avis par location.
  */
-export async function POST(req: NextRequest) {
+async function handlePost(req: NextRequest) {
   try {
     const ip = clientIpFromRequest(req);
     const distributed = await checkDistributedRateLimit(`review-invitation:${ip}`, 5, 10 * 60_000).catch(() => null);
@@ -87,3 +88,5 @@ export async function POST(req: NextRequest) {
     return serverError(error, '/api/reviews/invitation');
   }
 }
+
+export const POST = withObservability('/api/reviews/invitation', handlePost);

@@ -1,3 +1,5 @@
+import { logger } from '@/lib/observability/logger';
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAgencyPermissionApi } from '@/lib/auth/access-api';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
@@ -9,7 +11,7 @@ function failure(message: string, status: number) {
   return NextResponse.json({ success: false, error: message }, { status });
 }
 
-export async function GET(_request: NextRequest, context: RouteContext) {
+async function handleGet(_request: NextRequest, context: RouteContext) {
   const { id: agencyId } = await context.params;
   const gate = await requireAgencyPermissionApi(agencyId, 'members.read');
   if (gate.denied) return gate.denied;
@@ -23,7 +25,7 @@ export async function GET(_request: NextRequest, context: RouteContext) {
     .order('created_at', { ascending: false });
 
   if (error) {
-    console.error('[AgencyMembers] Listing failed:', error.message);
+    logger.error('agency_members.listing_failed', { error });
     return failure('Impossible de charger les membres.', 500);
   }
 
@@ -32,7 +34,7 @@ export async function GET(_request: NextRequest, context: RouteContext) {
     ? await supabase.from('profiles').select('id, email, full_name').in('id', userIds)
     : { data: [], error: null };
   if (profileError) {
-    console.error('[AgencyMembers] Profile lookup failed:', profileError.message);
+    logger.error('agency_members.profile_lookup_failed', { error: profileError });
     return failure('Impossible de charger les informations des membres.', 500);
   }
   const profileById = new Map((profiles ?? []).map((profile) => [profile.id, profile]));
@@ -53,7 +55,7 @@ export async function GET(_request: NextRequest, context: RouteContext) {
   });
 }
 
-export async function POST(request: NextRequest, context: RouteContext) {
+async function handlePost(request: NextRequest, context: RouteContext) {
   const { id: agencyId } = await context.params;
   const gate = await requireAgencyPermissionApi(agencyId, 'members.invite');
   if (gate.denied) return gate.denied;
@@ -76,7 +78,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     .eq('email', parsed.data.email)
     .maybeSingle();
   if (profileError) {
-    console.error('[AgencyMembers] Invite lookup failed:', profileError.message);
+    logger.error('agency_members.invite_lookup_failed', { error: profileError });
     return failure('Impossible de vérifier le compte destinataire.', 500);
   }
 
@@ -102,7 +104,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
         409
       );
     }
-    console.error('[AgencyMembers] Supabase invitation failed:', invitationError.code, invitationError.status, invitationError.message);
+    logger.error('agency_members.supabase_invitation_failed', { error: invitationError });
     // Causes fréquentes côté envoi d'e-mail (réglages Supabase Auth), expliquées à l'agence plutôt qu'un échec muet
     if (invitationError.code === 'over_email_send_rate_limit' || invitationError.status === 429) {
       return failure('Trop d’e-mails d’invitation envoyés en peu de temps. Réessayez dans une heure.', 429);
@@ -121,7 +123,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     p_role: parsed.data.role,
   });
   if (memberError) {
-    console.error('[AgencyMembers] Membership invitation failed:', memberError.message);
+    logger.error('agency_members.membership_invitation_failed', { error: memberError });
     if (memberError.code === '42501') return failure('Cette attribution de rôle n’est pas autorisée.', 403);
     if (memberError.code === '23505') return failure('Une invitation ou adhésion existe déjà pour ce compte.', 409);
     return failure('Le compte a été invité, mais son accès agence n’a pas pu être préparé. Réessayez ou contactez le support.', 502);
@@ -132,3 +134,6 @@ export async function POST(request: NextRequest, context: RouteContext) {
     data: { id: memberId, email: parsed.data.email, role: parsed.data.role, status: 'INVITED' },
   }, { status: 201 });
 }
+
+export const GET = withObservability('/api/agencies/[id]/members', handleGet);
+export const POST = withObservability('/api/agencies/[id]/members', handlePost);

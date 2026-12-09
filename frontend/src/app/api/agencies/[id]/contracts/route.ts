@@ -1,3 +1,4 @@
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { contractsService } from '@/lib/contracts/contracts.service';
@@ -29,7 +30,7 @@ const STATUSES = [
 const createSchema = z.object({ bookingId: uuidSchema, language: z.enum(CONTRACT_LANGUAGES).optional() }).strict();
 
 /** Contrats de l'agence (contracts.read, lecture sous RLS) ; filtres : bookingId, status, limit */
-export async function GET(request: NextRequest, context: RouteContext) {
+async function handleGet(request: NextRequest, context: RouteContext) {
   const { id } = await context.params;
   const guard = await authorizeContractRequest(request, id, 'contracts.read', { mutating: false, rateKey: 'contracts-read', limit: 120, windowMs: 60_000 });
   if (isGuardResponse(guard)) return guard;
@@ -56,7 +57,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
  * Crée le contrat d'une réservation de l'agence (idempotent : le même appel renvoie le même contrat). Corps { bookingId, language? } ;
  * en-tête facultatif « Idempotency-Key ». Le modèle est choisi par la règle explicite (type de véhicule + langue), jamais arbitrairement.
  */
-export async function POST(request: NextRequest, context: RouteContext) {
+async function handlePost(request: NextRequest, context: RouteContext) {
   const { id } = await context.params;
   const guard = await authorizeContractRequest(request, id, 'contracts.generate', { mutating: true, rateKey: 'contracts-create', limit: 30, windowMs: 60_000 });
   if (isGuardResponse(guard)) return guard;
@@ -79,3 +80,6 @@ export async function POST(request: NextRequest, context: RouteContext) {
     return contractErrorResponse(error, '/api/agencies/[id]/contracts POST');
   }
 }
+
+export const GET = withObservability('/api/agencies/[id]/contracts', handleGet);
+export const POST = withObservability('/api/agencies/[id]/contracts', handlePost);

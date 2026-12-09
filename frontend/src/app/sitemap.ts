@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 import { MetadataRoute } from 'next';
 import { unstable_rethrow } from 'next/navigation';
 import { vehiclesService } from '@/lib/services/vehicles.service';
@@ -34,7 +35,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     agenciesService.getAgencies(true),
   ]).catch((error: unknown) => {
     unstable_rethrow(error); // laisse Next passer le sitemap en rendu dynamique (cookies)
-    console.error('[Sitemap] Catalogue indisponible:', error instanceof Error ? error.message : error);
+    logger.error('sitemap.catalogue_indisponible', { error });
     return [[], []] as [Awaited<ReturnType<typeof vehiclesService.getVehicles>>, Awaited<ReturnType<typeof agenciesService.getAgencies>>];
   });
 

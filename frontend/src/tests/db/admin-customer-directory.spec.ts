@@ -25,8 +25,21 @@ async function addBooking(db: PGlite, row: Row) {
   return ref;
 }
 
+interface DirectoryRow {
+  id: string;
+  name: string;
+  lastBookingDate: string;
+  bookings: Array<Record<string, unknown>>;
+  [key: string]: unknown;
+}
+interface DirectoryResult {
+  total: number;
+  customers: DirectoryRow[];
+  kpis: Record<string, number>;
+}
+
 const directory = async (db: PGlite, search = '', country = 'ALL', limit = 50, offset = 0) =>
-  (await db.query<{ r: any }>(`SELECT public.admin_customer_directory($1, $2, $3, $4) AS r`, [search, country, limit, offset])).rows[0]!.r;
+  (await db.query<{ r: DirectoryResult }>(`SELECT public.admin_customer_directory($1, $2, $3, $4) AS r`, [search, country, limit, offset])).rows[0]!.r;
 
 let db: PGlite;
 
@@ -66,18 +79,18 @@ describe('admin_customer_directory', () => {
   it('regroupe les réservations par client selon e-mail (insensible à la casse), téléphone, CIN, puis identifiant', async () => {
     const result = await directory(db);
     expect(result.total).toBe(5); // Sara, Omar, Lina, 2 anonymes
-    const sara = result.customers.find((c: any) => c.name === 'Sara Alami');
+    const sara = result.customers.find((c) => c.name === 'Sara Alami');
     expect(sara).toMatchObject({ bookingCount: 3, totalSpent: 600, country: 'France', lastStatus: 'CONFIRMED', phone: '0611111111' });
-    const omar = result.customers.find((c: any) => c.name === 'Omar B');
+    const omar = result.customers.find((c) => c.name === 'Omar B');
     expect(omar).toMatchObject({ bookingCount: 2, totalSpent: 200, email: '—', country: 'Maroc' });
-    const lina = result.customers.find((c: any) => c.name === 'Lina C');
+    const lina = result.customers.find((c) => c.name === 'Lina C');
     expect(lina).toMatchObject({ bookingCount: 1, cin: 'AB123456', phone: '—' });
-    expect(result.customers.filter((c: any) => c.name === 'Client')).toHaveLength(2);
+    expect(result.customers.filter((c) => c.name === 'Client')).toHaveLength(2);
   });
 
   it('trie les clients par dernière réservation décroissante et joint le véhicule', async () => {
     const result = await directory(db);
-    expect(result.customers.map((c: any) => c.lastBookingDate.slice(0, 10))).toEqual([
+    expect(result.customers.map((c) => c.lastBookingDate.slice(0, 10))).toEqual([
       '2026-12-08', '2026-12-07', '2026-12-06', '2026-12-05', '2026-12-04',
     ]);
     expect(result.customers[3].bookings[0]).toMatchObject({ vehicleName: 'Dacia Logan', status: 'CONFIRMED', totalPrice: 100 });
@@ -110,7 +123,7 @@ describe('admin_customer_directory', () => {
     const first = await directory(db, '', 'ALL', 2, 0);
     const second = await directory(db, '', 'ALL', 2, 2);
     const third = await directory(db, '', 'ALL', 2, 4);
-    const ids = [...first.customers, ...second.customers, ...third.customers].map((c: any) => c.id);
+    const ids = [...first.customers, ...second.customers, ...third.customers].map((c) => c.id);
     expect(ids).toHaveLength(5);
     expect(new Set(ids).size).toBe(5);
     expect((await directory(db, '', 'ALL', 2, 100)).customers).toEqual([]);

@@ -1,3 +1,4 @@
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAgencyPermissionApi } from '@/lib/auth/access-api';
 import { createAdminClient } from '@/lib/supabase/server';
@@ -11,7 +12,7 @@ function failure(message: string, status: number) {
   return NextResponse.json({ success: false, error: message }, { status });
 }
 
-export async function GET(request: NextRequest, context: RouteContext) {
+async function handleGet(request: NextRequest, context: RouteContext) {
   const { id: agencyId } = await context.params;
   const gate = await requireAgencyPermissionApi(agencyId, 'bookings.read');
   if (gate.denied) return gate.denied;
@@ -146,3 +147,5 @@ export async function GET(request: NextRequest, context: RouteContext) {
     },
   });
 }
+
+export const GET = withObservability('/api/agencies/[id]/calendar', handleGet);

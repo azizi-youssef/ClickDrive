@@ -1,3 +1,4 @@
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { configurationService } from '@/lib/contracts/configuration.service';
@@ -21,7 +22,7 @@ const bodySchema = z.object({ bookingId: uuidSchema }).strict();
  * manquants (obligatoires ou non). Données personnelles masquées. Droit contracts.generate : le contrôle porte sur
  * l'agence de l'URL, et la réservation doit lui appartenir.
  */
-export async function POST(request: NextRequest, context: RouteContext) {
+async function handlePost(request: NextRequest, context: RouteContext) {
   const { id, templateId, versionId } = await context.params;
   const guard = await authorizeContractRequest(request, id, 'contracts.generate', {
     mutating: true,
@@ -41,3 +42,5 @@ export async function POST(request: NextRequest, context: RouteContext) {
     return contractErrorResponse(error, '/api/agencies/[id]/contracts/templates/[templateId]/versions/[versionId]/preview POST');
   }
 }
+
+export const POST = withObservability('/api/agencies/[id]/contracts/templates/[templateId]/versions/[versionId]/preview', handlePost);

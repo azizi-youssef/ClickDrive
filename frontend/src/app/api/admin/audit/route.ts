@@ -1,3 +1,5 @@
+import { logger } from '@/lib/observability/logger';
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { requirePlatformPermissionApi } from '@/lib/auth/access-api';
 import { createClient, createAdminClient } from '@/lib/supabase/server';
@@ -6,7 +8,7 @@ function failure(message: string, status: number) {
   return NextResponse.json({ success: false, error: message }, { status });
 }
 
-export async function GET(request: NextRequest) {
+async function handleGet(request: NextRequest) {
   const gate = await requirePlatformPermissionApi('reports.read');
   if (gate.denied) return gate.denied;
 
@@ -48,7 +50,7 @@ export async function GET(request: NextRequest) {
 
     if (error) {
       // If table doesn't have profiles relation or audit_logs table is missing, fail safely
-      console.warn('[AuditAPI] Query error:', error.message);
+      logger.warn('audit_api.query_error', { error });
       // Fallback simple query without join
       const fallback = await db
         .from('audit_logs')
@@ -91,3 +93,5 @@ export async function GET(request: NextRequest) {
     return failure(msg, 500);
   }
 }
+
+export const GET = withObservability('/api/admin/audit', handleGet);

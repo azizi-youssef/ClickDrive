@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 import { unstable_cache } from 'next/cache';
 import { createAdminClient } from '@/lib/supabase/server';
 
@@ -70,7 +71,7 @@ export async function loadAgencyResponseTime(agencyId: string, now = new Date())
   try {
     return await queryAgencyResponseTime(agencyId, now);
   } catch (error) {
-    console.warn('[ResponseTime] Délai de réponse indisponible :', error instanceof Error ? error.message : error);
+    logger.warn('response_time.delai_de_reponse_indisponible', { error });
     return null;
   }
 }
@@ -87,7 +88,7 @@ export async function getAgencyResponseTime(agencyId: string): Promise<AgencyRes
   try {
     return (await cachedAgencyResponseTime(agencyId)).value;
   } catch (error) {
-    console.warn('[ResponseTime] Délai de réponse indisponible :', error instanceof Error ? error.message : error);
+    logger.warn('response_time.delai_de_reponse_indisponible', { error });
     return null;
   }
 }

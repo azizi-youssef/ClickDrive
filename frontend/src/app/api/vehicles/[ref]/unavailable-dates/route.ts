@@ -1,3 +1,5 @@
+import { logger } from '@/lib/observability/logger';
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { vehiclesService } from '@/lib/services/vehicles.service';
 import { addDateDays, formatLocalDate, isValidDateOnly } from '@/lib/utils/date-only';
@@ -18,7 +20,7 @@ const MAX_WINDOW_DAYS = 400;
  * impossible : 503, jamais une liste vide qui ferait croire que tout est libre (le serveur re-vérifie de toute façon la
  * disponibilité à l'envoi de la demande).
  */
-export async function GET(req: NextRequest, context: Ctx) {
+async function handleGet(req: NextRequest, context: Ctx) {
   const { ref } = await context.params;
   const from = req.nextUrl.searchParams.get('from') ?? formatLocalDate(new Date());
   const to = req.nextUrl.searchParams.get('to') ?? (isValidDateOnly(from) ? addDateDays(from, CALENDAR_HORIZON_DAYS) : '');
@@ -61,10 +63,12 @@ export async function GET(req: NextRequest, context: Ctx) {
     if (error instanceof AvailabilityValidationError) {
       return NextResponse.json({ success: false, error: error.message }, { status: 400, headers: NO_STORE });
     }
-    console.error('[API /api/vehicles/[ref]/unavailable-dates] Lookup failed:', error instanceof Error ? error.message : error);
+    logger.error('api_api_vehicles_ref.unavailable_dates_lookup_failed', { error });
     return NextResponse.json(
       { success: false, error: 'Les jours réservés ne peuvent pas être chargés pour le moment.', data: { status: 'UNKNOWN' } },
       { status: 503, headers: { ...NO_STORE, 'Retry-After': '30' } }
     );
   }
 }
+
+export const GET = withObservability('/api/vehicles/[ref]/unavailable-dates', handleGet);

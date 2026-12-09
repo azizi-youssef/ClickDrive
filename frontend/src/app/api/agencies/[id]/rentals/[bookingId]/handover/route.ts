@@ -1,3 +1,4 @@
+import { withObservability } from '@/lib/observability/api';
 import { invalidatePublicCatalog } from '@/lib/cache/public-catalog';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAgencyPermissionApi } from '@/lib/auth/access-api';
@@ -36,7 +37,7 @@ const handoverSchema = z.object({
   depositDeduction: z.coerce.number().min(0).optional().default(0),
 });
 
-export async function POST(request: NextRequest, context: RouteContext) {
+async function handlePost(request: NextRequest, context: RouteContext) {
   const { id: agencyId, bookingId } = await context.params;
   const gate = await requireAgencyPermissionApi(agencyId, 'bookings.manage');
   if (gate.denied) return gate.denied;
@@ -99,3 +100,5 @@ export async function POST(request: NextRequest, context: RouteContext) {
     whatsappSent: result.whatsappSent,
   });
 }
+
+export const POST = withObservability('/api/agencies/[id]/rentals/[bookingId]/handover', handlePost);

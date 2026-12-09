@@ -30,9 +30,9 @@ function stamp(response: Response, requestId: string): Response {
  */
 export function withObservability<H extends RouteHandler>(route: string, handler: H): H {
   const wrapped = async (request: NextRequest, ...rest: unknown[]): Promise<Response> => {
-    const requestId = resolveRequestId(request.headers.get(REQUEST_ID_HEADER));
+    const requestId = resolveRequestId(request?.headers?.get(REQUEST_ID_HEADER));
     const started = performance.now();
-    return runWithRequestContext({ requestId, route, method: request.method }, async () => {
+    return runWithRequestContext({ requestId, route, method: request?.method ?? 'GET' }, async () => {
       try {
         const response = await handler(request, ...rest);
         const durationMs = Math.round(performance.now() - started);
@@ -43,7 +43,7 @@ export function withObservability<H extends RouteHandler>(route: string, handler
       } catch (error) {
         const durationMs = Math.round(performance.now() - started);
         logger.error('api.request', { status: 500, durationMs, unhandled: true });
-        reportError(error, { route, method: request.method, requestId, routeType: 'route' });
+        reportError(error, { route, method: request?.method ?? 'GET', requestId, routeType: 'route' });
         throw error;
       }
     });

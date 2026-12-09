@@ -1,3 +1,4 @@
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest } from 'next/server';
 import { configurationService } from '@/lib/contracts/configuration.service';
 import {
@@ -16,7 +17,7 @@ export const dynamic = 'force-dynamic';
 const MAX_BODY_BYTES = 256 * 1024;
 
 /** Configuration d'une version (correspondances, clauses, personnalisation) et registre des champs : contracts.read, lecture sous RLS */
-export async function GET(request: NextRequest, context: RouteContext) {
+async function handleGet(request: NextRequest, context: RouteContext) {
   const { id, templateId, versionId } = await context.params;
   const guard = await authorizeContractRequest(request, id, 'contracts.read', {
     mutating: false,
@@ -38,7 +39,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
  * Remplace la configuration d'un BROUILLON : { mappings, clauses, customization }. Refusé sur une version finalisée.
  * Les chemins de données sont validés contre la liste blanche ; une clause d'origine modifiée exige `confirmModification`.
  */
-export async function PUT(request: NextRequest, context: RouteContext) {
+async function handlePut(request: NextRequest, context: RouteContext) {
   const { id, templateId, versionId } = await context.params;
   const guard = await authorizeContractRequest(request, id, 'contracts.manage', {
     mutating: true,
@@ -61,3 +62,6 @@ export async function PUT(request: NextRequest, context: RouteContext) {
     return contractErrorResponse(error, '/api/agencies/[id]/contracts/templates/[templateId]/versions/[versionId]/configuration PUT');
   }
 }
+
+export const GET = withObservability('/api/agencies/[id]/contracts/templates/[templateId]/versions/[versionId]/configuration', handleGet);
+export const PUT = withObservability('/api/agencies/[id]/contracts/templates/[templateId]/versions/[versionId]/configuration', handlePut);

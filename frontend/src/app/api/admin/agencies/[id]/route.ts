@@ -1,3 +1,5 @@
+import { logger } from '@/lib/observability/logger';
+import { withObservability } from '@/lib/observability/api';
 import { invalidatePublicCatalog } from '@/lib/cache/public-catalog';
 import { NextRequest, NextResponse } from 'next/server';
 import { requirePlatformPermissionApi } from '@/lib/auth/access-api';
@@ -13,7 +15,7 @@ function failure(message: string, status: number) {
   return NextResponse.json({ success: false, error: message }, { status });
 }
 
-export async function GET(_request: NextRequest, context: RouteContext) {
+async function handleGet(_request: NextRequest, context: RouteContext) {
   const gate = await requirePlatformPermissionApi('agencies.read');
   if (gate.denied) return gate.denied;
 
@@ -29,7 +31,7 @@ export async function GET(_request: NextRequest, context: RouteContext) {
     .maybeSingle();
 
   if (error) {
-    console.error('[AdminAgencies] Detail lookup failed:', error.message);
+    logger.error('admin_agencies.detail_lookup_failed', { error });
     return failure('Impossible de charger le détail de cette agence.', 500);
   }
   if (!agency) return failure('Agence introuvable.', 404);
@@ -82,7 +84,7 @@ export async function GET(_request: NextRequest, context: RouteContext) {
   });
 }
 
-export async function PATCH(request: NextRequest, context: RouteContext) {
+async function handlePatch(request: NextRequest, context: RouteContext) {
   const { id } = await context.params;
   const gate = await requirePlatformPermissionApi('agencies.update');
   if (gate.denied) return gate.denied;
@@ -144,7 +146,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
         );
 
         if (authUpdateError) {
-          console.warn('[AdminAgencies] Auth email update warning:', authUpdateError.message);
+          logger.warn('admin_agencies.auth_email_update_warning', { error: authUpdateError });
         }
 
         // Mettre à jour profiles
@@ -179,7 +181,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
   if (updateError) {
     if (updateError.code === '23505') return failure('Ce slug d’agence existe déjà.', 409);
-    console.error('[AdminAgencies] Update failed:', updateError.message);
+    logger.error('admin_agencies.update_failed', { error: updateError });
     return failure('Impossible de modifier cette agence.', 500);
   }
 
@@ -225,7 +227,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
   return NextResponse.json({ success: true, data: updatedAgency });
 }
 
-export async function DELETE(request: NextRequest, context: RouteContext) {
+async function handleDelete(request: NextRequest, context: RouteContext) {
   const { id } = await context.params;
   const gate = await requirePlatformPermissionApi('agencies.delete');
   if (gate.denied) return gate.denied;
@@ -245,7 +247,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     .maybeSingle();
 
   if (readError) {
-    console.error('[AdminAgencies] Delete lookup failed:', readError.message);
+    logger.error('admin_agencies.delete_lookup_failed', { error: readError });
     return failure('Impossible de vérifier cette agence.', 500);
   }
   if (!agency || agency.archived_at) return failure('Agence introuvable ou déjà archivée.', 404);
@@ -277,7 +279,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
       .eq('id', id);
 
     if (archiveError) {
-      console.error('[AdminAgencies] Archive failed:', archiveError.message);
+      logger.error('admin_agencies.archive_failed', { error: archiveError });
       return failure('Impossible d’archiver cette agence.', 500);
     }
 
@@ -324,14 +326,14 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
   // 3. Supprimer l'agence (cascade supprime agency_members)
   const { error: deleteError } = await db.from('agencies').delete().eq('id', id);
   if (deleteError) {
-    console.error('[AdminAgencies] Delete failed:', deleteError.message);
+    logger.error('admin_agencies.delete_failed', { error: deleteError });
     return failure('Impossible de supprimer cette agence.', 500);
   }
 
   // 4. Supprimer le compte Auth et son profil si adminClient disponible
   if (ownerMember?.user_id && adminClient) {
     await adminClient.auth.admin.deleteUser(ownerMember.user_id).catch((err) => {
-      console.warn('[AdminAgencies] Could not delete auth user:', err);
+      logger.warn('admin_agencies.could_not_delete_auth_user', { error: err });
     });
     await db.from('profiles').delete().eq('id', ownerMember.user_id);
   }
@@ -355,3 +357,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     message: `L'agence "${agency.name}" et son compte d'accès ont été supprimés définitivement.`,
   });
 }
+
+export const GET = withObservability('/api/admin/agencies/[id]', handleGet);
+export const PATCH = withObservability('/api/admin/agencies/[id]', handlePatch);
+export const DELETE = withObservability('/api/admin/agencies/[id]', handleDelete);

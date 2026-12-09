@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 import { contractsService } from './contracts.service';
 import { customerInfoService } from './customer-info.service';
 import { generationService } from './generation.service';
@@ -23,7 +24,7 @@ export async function prepareContractAfterApproval(input: { bookingId: string; a
     // Attendu quand l'agence n'utilise pas encore les contrats : aucun modèle actif, droit manquant…
     const code = error instanceof ContractServiceError ? error.code : 'unexpected';
     if (!['no_template', 'ambiguous_template', 'forbidden', 'booking_not_eligible'].includes(code)) {
-      console.error('[Contracts] Préparation du contrat après acceptation impossible :', code);
+      logger.error('contracts.preparation_du_contrat_apres_acceptation', { error: code });
     }
   }
 }

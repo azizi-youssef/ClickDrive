@@ -1,3 +1,4 @@
+import { withObservability } from '@/lib/observability/api';
 import { NextResponse, type NextRequest } from 'next/server';
 import { requireAgencyPermissionApi } from '@/lib/auth/access-api';
 import { serverError } from '@/lib/api/server-error';
@@ -11,7 +12,7 @@ type RouteContext = { params: Promise<{ id: string }> };
  * comparées à la période précédente de même durée. Agrégats calculés par agency_analytics_report(),
  * qui revérifie reports.read sur l'agence.
  */
-export async function GET(request: NextRequest, context: RouteContext) {
+async function handleGet(request: NextRequest, context: RouteContext) {
   const { id } = await context.params;
   const gate = await requireAgencyPermissionApi(id, 'reports.read');
   if (gate.denied) return gate.denied;
@@ -31,3 +32,5 @@ export async function GET(request: NextRequest, context: RouteContext) {
     return serverError(error, '/api/stats/agency/[id]/analytics', "Impossible de charger les statistiques de l'agence.");
   }
 }
+
+export const GET = withObservability('/api/stats/agency/[id]/analytics', handleGet);

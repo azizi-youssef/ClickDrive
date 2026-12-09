@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { isSafeRedirect, loginUrl } from '@/lib/auth/login-portals';
@@ -44,17 +45,17 @@ export async function GET(request: NextRequest) {
   try {
     const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
     if (exchangeError) {
-      console.error('[AuthCallback] OAuth session exchange failed:', exchangeError.message);
+      logger.error('auth_callback.oauth_session_exchange_failed', { error: exchangeError });
       return fail();
     }
 
     const { data: { user }, error: sessionError } = await supabase.auth.getUser();
     if (sessionError || !user) {
-      console.error('[AuthCallback] Session verification failed after code exchange.');
+      logger.error('auth_callback.session_verification_failed_after_code');
       return fail();
     }
   } catch {
-    console.error('[AuthCallback] OAuth callback request failed.');
+    logger.error('auth_callback.oauth_callback_request_failed');
     return fail();
   }
 

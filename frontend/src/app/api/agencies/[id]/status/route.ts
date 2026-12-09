@@ -1,3 +1,4 @@
+import { withObservability } from '@/lib/observability/api';
 import { invalidatePublicCatalog } from '@/lib/cache/public-catalog';
 import { NextRequest, NextResponse } from 'next/server';
 import { serverError } from '@/lib/api/server-error';
@@ -5,7 +6,7 @@ import { requirePlatformAdminApi } from '@/lib/auth/admin-api';
 import { agenciesService } from '@/lib/services/agencies.service';
 import type { AgencyStatus } from '@/types';
 
-export async function PATCH(
+async function handlePatch(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
@@ -34,3 +35,5 @@ export async function PATCH(
     return serverError(error, '/api/agencies/[id]/status');
   }
 }
+
+export const PATCH = withObservability('/api/agencies/[id]/status', handlePatch);

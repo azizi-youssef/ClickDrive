@@ -1,3 +1,4 @@
+import { withObservability } from '@/lib/observability/api';
 import { NextResponse } from 'next/server';
 import { serverError } from '@/lib/api/server-error';
 import { isPlatformAdminRole } from '@clickdrive/shared/booking-state-machine';
@@ -5,7 +6,7 @@ import { requireAgencyPortalApi } from '@/lib/auth/agency-api';
 import { agenciesService } from '@/lib/services/agencies.service';
 import { vehiclesService } from '@/lib/services/vehicles.service';
 
-export async function GET() {
+async function handleGet() {
   const { auth, denied } = await requireAgencyPortalApi();
   if (denied) return denied;
 
@@ -36,3 +37,5 @@ export async function GET() {
     return serverError(error, '/api/agencies/mine');
   }
 }
+
+export const GET = withObservability('/api/agencies/mine', handleGet);

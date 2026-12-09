@@ -1,3 +1,4 @@
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest } from 'next/server';
 import {
   authorizeContractRequest,
@@ -15,7 +16,7 @@ type RouteContext = { params: Promise<{ id: string }> };
 export const dynamic = 'force-dynamic';
 
 /** Modèles de contrat de l'agence et leurs versions (contracts.read ; lecture sous RLS) */
-export async function GET(request: NextRequest, context: RouteContext) {
+async function handleGet(request: NextRequest, context: RouteContext) {
   const { id } = await context.params;
   const guard = await authorizeContractRequest(request, id, 'contracts.read', {
     mutating: false,
@@ -37,7 +38,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
  * (signature réelle, structure, contenu actif), déposé dans le stockage privé, et la version 1 reste un brouillon
  * jusqu'à sa finalisation.
  */
-export async function POST(request: NextRequest, context: RouteContext) {
+async function handlePost(request: NextRequest, context: RouteContext) {
   const { id } = await context.params;
   const guard = await authorizeContractRequest(request, id, 'contracts.manage', {
     mutating: true,
@@ -63,3 +64,6 @@ export async function POST(request: NextRequest, context: RouteContext) {
     return contractErrorResponse(error, '/api/agencies/[id]/contracts/templates POST');
   }
 }
+
+export const GET = withObservability('/api/agencies/[id]/contracts/templates', handleGet);
+export const POST = withObservability('/api/agencies/[id]/contracts/templates', handlePost);

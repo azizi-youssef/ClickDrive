@@ -525,7 +525,9 @@ export function AdminShell({
     try {
       await fetch('/api/auth/logout', { method: 'POST' });
     } finally {
-      window.location.href = '/login?portal=admin';
+      // Navigation complète voulue : purge l'état client de la session admin
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.assign('/login?portal=admin');
     }
   }, []);
 

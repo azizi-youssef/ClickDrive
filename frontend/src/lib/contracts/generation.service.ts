@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 import { createHash } from 'node:crypto';
 import { requireServiceRoleClient } from '@/lib/supabase/privileged';
 import { RenderError } from './adapters/errors';
@@ -190,7 +191,7 @@ async function removeGenerated(path: string): Promise<void> {
     const supabase = await requireServiceRoleClient('contracts.generation.cleanup');
     await supabase.storage.from(CONTRACTS_BUCKET).remove([path]);
   } catch (error) {
-    console.error('[Contracts] Nettoyage du fichier généré impossible :', error instanceof Error ? error.message : error);
+    logger.error('contracts.nettoyage_du_fichier_genere_impossible', { error });
   }
 }
 
@@ -305,7 +306,7 @@ export const generationService = {
         await abortGeneration(contractId, generation, code);
       } catch (resetError) {
         // Le contrat reste en GENERATING : la reprise automatique le libérera après le délai
-        console.error('[Contracts] Retour à l’état prêt impossible :', resetError instanceof ContractServiceError ? resetError.code : 'erreur');
+        logger.error('contracts.retour_a_l_etat_pret', { detail: resetError instanceof ContractServiceError ? resetError.code : 'erreur' });
       }
     };
     const fail = async (code: string, message: string, details?: unknown): Promise<never> => {
@@ -341,7 +342,7 @@ export const generationService = {
         upsert: false,
       });
       if (uploadError) {
-        console.error('[Contracts] Dépôt du contrat généré impossible :', uploadError.message);
+        logger.error('contracts.depot_du_contrat_genere_impossible', { error: uploadError });
         return await fail('STORAGE_UNAVAILABLE', 'Le contrat n’a pas pu être enregistré. Réessayez dans un instant.');
       }
       uploadedPath = path;
@@ -364,7 +365,7 @@ export const generationService = {
         await rollback(error.code.toUpperCase().replace(/[^A-Z0-9_]/g, '_').slice(0, 60).padEnd(3, '_'));
         throw error;
       }
-      console.error('[Contracts] Génération interrompue :', error instanceof Error ? error.name : 'erreur');
+      logger.error('contracts.generation_interrompue', { detail: error instanceof Error ? error.name : 'erreur' });
       return fail('GENERATION_FAILED', 'La génération du contrat a échoué. Réessayez dans un instant.');
     }
   },
@@ -385,7 +386,7 @@ export const generationService = {
     const download = disposition === 'attachment' || isDocx ? { download: fileName } : undefined;
     const { data, error } = await supabase.storage.from(CONTRACTS_BUCKET).createSignedUrl(contract.generated_file_path, SIGNED_URL_SECONDS, download);
     if (error || !data?.signedUrl) {
-      console.error('[Contracts] Lien temporaire impossible :', error?.message);
+      logger.error('contracts.lien_temporaire_impossible', { error });
       throw new ContractServiceError(503, 'STORAGE_UNAVAILABLE', 'Le document n’est pas disponible pour le moment.');
     }
     return { url: data.signedUrl, expiresInSeconds: SIGNED_URL_SECONDS, fileName, kind: isDocx ? ('DOCX' as const) : ('PDF' as const) };

@@ -9,7 +9,7 @@ export const REDACTED = '[REDACTED]';
 /** Mots courts (CIN, RIB, tel, dob) reconnus seulement entre séparateurs : « hotel » ou « decin » ne sont pas masqués */
 const SENSITIVE_KEY = new RegExp(
   '(pass(word|wd)?|secret|token|authorization|cookie|api[-_]?key|apikey|service[-_]?role|credential|session|signature|otp|iban|' +
-    'cvv|card|licen[cs]e|passport|birth|phone|whatsapp|e-?mail|address|adresse|' +
+    'details|hint|cvv|card|licen[cs]e|passport|birth|phone|whatsapp|e-?mail|address|adresse|' +
     '(full|first|last|customer|author)[-_]?name|customer[-_]?notes|national[-_]?id|bearer|dsn|private[-_]?key)' +
     '|(^|[-_.])(cin|rib|tel|telephone|dob|pwd)($|[-_.])',
   'i'

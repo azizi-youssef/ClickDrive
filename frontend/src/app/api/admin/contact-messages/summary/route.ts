@@ -1,3 +1,4 @@
+import { withObservability } from '@/lib/observability/api';
 import { NextResponse } from 'next/server';
 import { serverError } from '@/lib/api/server-error';
 import { CONTACT_ALERT_LATEST_LIMIT, type ContactAlertSummary } from '@/lib/admin/contact-alerts';
@@ -8,7 +9,7 @@ import { createAdminClient } from '@/lib/supabase/server';
  * Résumé léger des messages de contact non traités, interrogé régulièrement par le tableau de bord :
  * compteur du menu « Messages » et alerte à l'arrivée d'un nouveau message.
  */
-export async function GET() {
+async function handleGet() {
   const gate = await requirePlatformPermissionApi('customers.read');
   if (gate.denied) return gate.denied;
   try {
@@ -36,3 +37,5 @@ export async function GET() {
     return serverError(error, '/api/admin/contact-messages/summary');
   }
 }
+
+export const GET = withObservability('/api/admin/contact-messages/summary', handleGet);

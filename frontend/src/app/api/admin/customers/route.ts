@@ -1,3 +1,5 @@
+import { logger } from '@/lib/observability/logger';
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { requirePlatformPermissionApi } from '@/lib/auth/access-api';
 import { createAdminClient } from '@/lib/supabase/server';
@@ -29,7 +31,7 @@ export interface AdminCustomer {
 const DEFAULT_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 100;
 
-export async function GET(request: NextRequest) {
+async function handleGet(request: NextRequest) {
   const gate = await requirePlatformPermissionApi('customers.read');
   if (gate.denied) return gate.denied;
 
@@ -66,7 +68,9 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (err: unknown) {
-    console.error('[AdminCustomers] Directory failed:', err instanceof Error ? err.message : err);
+    logger.error('admin_customers.directory_failed', { error: err });
     return NextResponse.json({ success: false, error: 'Impossible de charger les clients.' }, { status: 500 });
   }
 }
+
+export const GET = withObservability('/api/admin/customers', handleGet);

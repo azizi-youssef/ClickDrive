@@ -1,3 +1,5 @@
+import { logger } from '@/lib/observability/logger';
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAgencyPermissionApi } from '@/lib/auth/access-api';
 import { serverError } from '@/lib/api/server-error';
@@ -25,7 +27,7 @@ type TransactionRow = {
   vehicle: { brand?: string | null; model?: string | null } | { brand?: string | null; model?: string | null }[] | null;
 };
 
-export async function GET(_request: NextRequest, context: RouteContext) {
+async function handleGet(_request: NextRequest, context: RouteContext) {
   const { id: agencyId } = await context.params;
   const gate = await requireAgencyPermissionApi(agencyId, 'reports.read');
   if (gate.denied) return gate.denied;
@@ -46,7 +48,7 @@ export async function GET(_request: NextRequest, context: RouteContext) {
         .limit(TRANSACTIONS_LIMIT),
     ]);
     if (listing.error) {
-      console.error('[AgencyFinances] Fetch error:', listing.error.message);
+      logger.error('agency_finances.fetch_error', { error: listing.error });
       return failure('Impossible de charger les données financières.', 500);
     }
 
@@ -82,3 +84,5 @@ export async function GET(_request: NextRequest, context: RouteContext) {
     return serverError(error, '/api/agencies/[id]/finances');
   }
 }
+
+export const GET = withObservability('/api/agencies/[id]/finances', handleGet);

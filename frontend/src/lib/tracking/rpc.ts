@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { ZodType } from 'zod';
 import { TrackingError, mapDbError } from './errors';
@@ -21,7 +22,10 @@ export async function callRpc<T = unknown>(
   if (!options.schema) return data as T;
   const parsed = options.schema.safeParse(data);
   if (!parsed.success) {
-    console.error(`[Tracking ${tag}] Réponse inattendue de la base :`, parsed.error.issues.slice(0, 3).map((issue) => issue.path.join('.') + ' ' + issue.message));
+    logger.error('tracking.unexpected_database_response', {
+      tag,
+      issues: parsed.error.issues.slice(0, 3).map((issue) => `${issue.path.join('.')} ${issue.message}`),
+    });
     throw new TrackingError(500, 'INTERNAL', 'Une erreur est survenue. Réessayez dans un instant.');
   }
   return parsed.data as T;

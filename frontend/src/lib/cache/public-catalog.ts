@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 import { revalidateTag } from 'next/cache';
 
 /** Étiquette commune des données publiques mises en cache (catalogue, fiches agence) : voir public-catalog.service et agencies/[slug]/data */
@@ -17,6 +18,6 @@ export function invalidatePublicCatalog(): void {
   try {
     revalidateTag(PUBLIC_CATALOG_TAG, { expire: 0 });
   } catch (error) {
-    console.warn('[Cache] Invalidation du catalogue public impossible :', error instanceof Error ? error.message : error);
+    logger.warn('cache.invalidation_du_catalogue_public_impossible', { error });
   }
 }

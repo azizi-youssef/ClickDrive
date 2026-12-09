@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 import { PUBLIC_CATALOG_TAG } from '@/lib/cache/public-catalog';
 import { cache } from 'react';
 import { unstable_cache } from 'next/cache';
@@ -54,7 +55,7 @@ export const getPublicCatalog = cache(async (): Promise<PublicCatalog | null> =>
     return process.env.SUPABASE_SERVICE_ROLE_KEY ? await cachedPublicCatalog() : await loadPublicCatalog(false);
   } catch (error) {
     unstable_rethrow(error); // signaux internes de Next (rendu dynamique) : jamais avalés
-    console.error('[PublicCatalog] Préchargement impossible :', error instanceof Error ? error.message : error);
+    logger.error('public_catalog.prechargement_impossible', { error });
     return null;
   }
 });

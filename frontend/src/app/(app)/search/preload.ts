@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 import type { SearchPreload } from './SearchClient';
 import { agenciesService } from '@/lib/services/agencies.service';
 import { vehiclesService } from '@/lib/services/vehicles.service';
@@ -35,7 +36,7 @@ export async function loadCatalogPreload(params: CatalogSearchParams, logLabel: 
       JSON.stringify({ vehicles: toPublicVehicles(vehicles), agencies: toPublicAgencies(agencies), period: hasPeriod ? period : { startDate: '', endDate: '' } })
     );
   } catch (error) {
-    console.error(`[${logLabel}] Préchargement impossible :`, error instanceof Error ? error.message : error);
+    logger.error('search.preload_failed', { label: logLabel, error });
     return null;
   }
 }

@@ -1,10 +1,12 @@
+import { logger } from '@/lib/observability/logger';
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAgencyPermissionApi } from '@/lib/auth/access-api';
 import { createClient } from '@/lib/supabase/server';
 
 type RouteContext = { params: Promise<{ id: string }> };
 
-export async function GET(request: NextRequest, context: RouteContext) {
+async function handleGet(request: NextRequest, context: RouteContext) {
   const { id: agencyId } = await context.params;
   const gate = await requireAgencyPermissionApi(agencyId, 'members.read');
   if (gate.denied) return gate.denied;
@@ -24,7 +26,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
     .order('created_at', { ascending: false })
     .range(start, start + pageSize - 1);
   if (error) {
-    console.error('[AgencyAccessAudit] Listing failed:', error.message);
+    logger.error('agency_access_audit.listing_failed', { error });
     return NextResponse.json({ success: false, error: 'Impossible de charger l’historique des accès.' }, { status: 500 });
   }
   return NextResponse.json({
@@ -33,3 +35,5 @@ export async function GET(request: NextRequest, context: RouteContext) {
     meta: { page, pageSize, total: count ?? 0, totalPages: Math.ceil((count ?? 0) / pageSize) },
   });
 }
+
+export const GET = withObservability('/api/agencies/[id]/members/audit', handleGet);

@@ -1,3 +1,5 @@
+import { logger } from '@/lib/observability/logger';
+import { withObservability } from '@/lib/observability/api';
 import { NextResponse } from 'next/server';
 import { requirePlatformPermissionApi } from '@/lib/auth/access-api';
 import { hasAccessPermission } from '@/lib/auth/server';
@@ -17,7 +19,7 @@ const DAY_MS = 86_400_000;
  * demandes des 30 derniers jours et des 30 précédents, 8 dernières réservations (colonnes affichées
  * seulement) et agences à vérifier. Aucune liste complète n'est envoyée au navigateur.
  */
-export async function GET() {
+async function handleGet() {
   const gate = await requirePlatformPermissionApi('bookings.read');
   if (gate.denied) return gate.denied;
 
@@ -87,7 +89,7 @@ export async function GET() {
     const toCount = (label: string, result: { count: number | null; error: { message: string } | null } | null): AdminOverviewCount => {
       if (!result) return { count: 0, restricted: true };
       if (result.error) {
-        console.error(`[AdminOverview] Lecture « ${label} » impossible :`, result.error.message);
+        logger.error('admin_overview.read_failed', { label, error: result.error });
         return { count: 0, unavailable: true };
       }
       return { count: result.count ?? 0 };
@@ -117,7 +119,9 @@ export async function GET() {
       { headers: { 'Cache-Control': 'no-store' } }
     );
   } catch (error) {
-    console.error('[AdminOverview] Lecture impossible :', error instanceof Error ? error.message : error);
+    logger.error('admin_overview.lecture_impossible', { error });
     return NextResponse.json({ success: false, error: 'Vue d’ensemble indisponible.' }, { status: 500 });
   }
 }
+
+export const GET = withObservability('/api/admin/overview', handleGet);

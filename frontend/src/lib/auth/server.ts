@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 import { isAgencyRole, isPlatformAdminRole } from '@clickdrive/shared/booking-state-machine';
 import { AGENCY_MEMBER_ROLES, USER_ROLES, type AgencyMemberRole, type AccessPermission, type UserRole } from '@clickdrive/shared/roles';
 import { createClient } from '@/lib/supabase/server';
@@ -28,7 +29,7 @@ export async function getServerAuth(): Promise<ServerAuthContext | null> {
   const { data: userData, error: userError } = await supabase.auth.getUser();
   if (userError) {
     if (userError.name !== 'AuthSessionMissingError') {
-      console.debug('[Auth] Guest visitor or session expired:', userError.message ?? userError.code);
+      logger.debug('auth.guest_visitor_or_session_expired', { detail: userError.message ?? userError.code });
     }
     return null;
   }
@@ -43,23 +44,23 @@ export async function getServerAuth(): Promise<ServerAuthContext | null> {
   const { data: profile, error: profileError } = profileResult;
 
   if (profileError) {
-    console.error('[Auth] Profile lookup failed:', profileError.message);
+    logger.error('auth.profile_lookup_failed', { error: profileError });
     return null;
   }
   if (!profile) {
-    console.error('[Auth] Authenticated account has no profile row.');
+    logger.error('auth.authenticated_account_has_no_profile');
     return null;
   }
   const role = USER_ROLES.find((candidate) => candidate === profile.role);
   if (!role) {
-    console.error('[Auth] Profile contains an invalid role.');
+    logger.error('auth.profile_contains_an_invalid_role');
     return null;
   }
 
   const { data: memberships, error: membershipsError } = membershipsResult;
 
   if (membershipsError) {
-    console.error('[Auth] Agency membership lookup failed:', membershipsError.message);
+    logger.error('auth.agency_membership_lookup_failed', { error: membershipsError });
     return null;
   }
 
@@ -86,7 +87,7 @@ export async function getServerAuth(): Promise<ServerAuthContext | null> {
       .eq('status', 'ACTIVE')
       .is('archived_at', null);
     if (error) {
-      console.error('[Auth] Agency status lookup failed:', error.message);
+      logger.error('auth.agency_status_lookup_failed', { error });
       return null;
     }
     activeAgencies = data ?? [];
@@ -165,7 +166,7 @@ export async function hasAccessPermission(
       });
 
   if (result.error) {
-    console.error('[AccessControl] Permission check failed:', result.error.message);
+    logger.error('access_control.permission_check_failed', { error: result.error });
     return false;
   }
   return result.data === true;

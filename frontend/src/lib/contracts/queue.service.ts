@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 import { requireServiceRoleClient } from '@/lib/supabase/privileged';
 import { generationService } from './generation.service';
 import { ContractServiceError, dbFailure, failFromCode } from './service-shared';
@@ -113,7 +114,7 @@ export const queueService = {
       });
       if (finishError) {
         // Le bail finira par expirer et la demande repartira en file : on le signale sans interrompre le lot
-        console.error('[Contracts] clôture de la demande impossible :', finishError.code);
+        logger.error('contracts.cloture_de_la_demande_impossible', { detail: finishError.code });
         return null;
       }
       return (finished ?? {}) as { ok?: boolean; status?: string };

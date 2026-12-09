@@ -1,3 +1,4 @@
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { serverError } from '@/lib/api/server-error';
 import { requirePlatformPermissionApi } from '@/lib/auth/access-api';
@@ -6,7 +7,7 @@ import { subscriptionService } from '@/lib/services/subscription.service';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Registre des paiements d'abonnement : derniers règlements validés (une agence ou toutes) */
-export async function GET(req: NextRequest) {
+async function handleGet(req: NextRequest) {
   const gate = await requirePlatformPermissionApi('agencies.read');
   if (gate.denied) return gate.denied;
   try {
@@ -21,3 +22,5 @@ export async function GET(req: NextRequest) {
     return serverError(error, '/api/admin/subscription-payments');
   }
 }
+
+export const GET = withObservability('/api/admin/subscription-payments', handleGet);

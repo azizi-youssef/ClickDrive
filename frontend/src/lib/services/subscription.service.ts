@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 import { moroccoToday } from '@/lib/date/morocco';
 import { createAdminClient, createClient, createPublicClient } from '@/lib/supabase/server';
 import { requireServiceRoleClient } from '@/lib/supabase/privileged';
@@ -290,11 +291,11 @@ class SubscriptionService {
         }
       }
     } catch (error) {
-      console.error('[SubscriptionService] Formules illisibles en base :', error instanceof Error ? error.message : error);
+      logger.error('subscription_service.formules_illisibles_en_base', { error });
     }
 
     // Affichage seulement : identifiants non-UUID, refusés par toute écriture (manageAgencySubscription, requestPlanChange)
-    console.warn('[SubscriptionService] Grille par défaut affichée : formules indisponibles en base.');
+    logger.warn('subscription_service.grille_par_defaut_affichee_formules');
     return DEFAULT_SUBSCRIPTION_PLANS;
   }
 
@@ -428,10 +429,7 @@ class SubscriptionService {
       ]);
 
       if (subscriptionRes.error || countRes.error || plansRes.error || typeof countRes.count !== 'number') {
-        console.error(
-          '[SubscriptionService] Capacity check failed:',
-          subscriptionRes.error?.message ?? countRes.error?.message ?? plansRes.error?.message ?? 'nombre de véhicules absent'
-        );
+        logger.error('subscription_service.capacity_check_failed', { detail: subscriptionRes.error?.message ?? countRes.error?.message ?? plansRes.error?.message ?? 'nombre de véhicules absent' });
         return unavailable();
       }
 
@@ -452,7 +450,7 @@ class SubscriptionService {
         (plansRes.data ?? []) as CapacityPlan[]
       );
       if (!effective) {
-        console.error('[SubscriptionService] Capacity check failed: no matching plan in database for agency', agencyId);
+        logger.error('subscription_service.capacity_check_failed_no_matching', { error: agencyId });
         return unavailable();
       }
 
@@ -468,7 +466,7 @@ class SubscriptionService {
       }
       return { allowed: true, currentCount, maxVehicles, planName: plan.name };
     } catch (error) {
-      console.error('[SubscriptionService] Capacity check threw:', error instanceof Error ? error.message : error);
+      logger.error('subscription_service.capacity_check_threw', { error });
       return unavailable();
     }
   }
@@ -500,7 +498,7 @@ class SubscriptionService {
       p_auto_renew: input.autoRenew ?? null,
     });
     if (error) {
-      console.error('[SubscriptionService] Action d’abonnement non enregistrée :', error.code, error.message);
+      logger.error('subscription_service.action_d_abonnement_non_enregistree', { error });
       return { success: false, error: 'L’action n’a pas pu être enregistrée.' };
     }
 
@@ -542,7 +540,7 @@ class SubscriptionService {
       p_reason: input.reason,
     });
     if (error) {
-      console.error('[SubscriptionService] Capacité de formule non enregistrée :', error.code, error.message);
+      logger.error('subscription_service.capacite_de_formule_non_enregistree', { error });
       return { success: false, error: 'La capacité n’a pas pu être enregistrée.' };
     }
 
@@ -672,7 +670,7 @@ class SubscriptionService {
       .eq('status', 'PENDING_PAYMENT')
       .maybeSingle();
     if (error) {
-      console.error('[SubscriptionService] Lecture de la demande en attente impossible :', error.message);
+      logger.error('subscription_service.lecture_de_la_demande_en', { error });
       return null;
     }
     return data ? this.toPlanChangeRequest(data as unknown as PlanChangeRow) : null;
@@ -716,7 +714,7 @@ class SubscriptionService {
       if (error.code === '23505') {
         return { success: false, conflict: true, error: 'Une demande de changement est déjà en attente de paiement.' };
       }
-      console.error('[SubscriptionService] Demande de changement non enregistrée :', error.message);
+      logger.error('subscription_service.demande_de_changement_non_enregistree', { error });
       return { success: false, error: 'La demande n’a pas pu être enregistrée.' };
     }
     return { success: true, request: this.toPlanChangeRequest(data as unknown as PlanChangeRow) };
@@ -778,7 +776,7 @@ class SubscriptionService {
       p_note: details.note ?? null,
     });
     if (error) {
-      console.error('[SubscriptionService] Décision non enregistrée :', error.code, error.message);
+      logger.error('subscription_service.decision_non_enregistree', { error });
       return { success: false, error: 'La décision n’a pas pu être enregistrée.' };
     }
 

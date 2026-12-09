@@ -1,3 +1,4 @@
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest } from 'next/server';
 import { encodeCursor, historyQuerySchema } from '@/lib/tracking/schemas';
 import { parseQuery, requireUuid, trackingSuccess, withTracking } from '@/lib/tracking/access';
@@ -12,7 +13,7 @@ type RouteContext = { params: Promise<{ id: string }> };
  * GET /api/agency/tracking/vehicles/[id]/history?from&to&limit&cursor — positions historisées.
  * Période bornée à 31 jours, 1 000 points par page (curseur), consultation journalisée dans l'audit.
  */
-export async function GET(request: NextRequest, context: RouteContext) {
+async function handleGet(request: NextRequest, context: RouteContext) {
   return withTracking(request, 'tracking.read', 'vehicles.history', async ({ db, agencyId }) => {
     const { id } = await context.params;
     const vehicleId = requireUuid(id);
@@ -31,3 +32,5 @@ export async function GET(request: NextRequest, context: RouteContext) {
     );
   });
 }
+
+export const GET = withObservability('/api/agency/tracking/vehicles/[id]/history', handleGet);

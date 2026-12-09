@@ -1,3 +1,4 @@
+import { withObservability } from '@/lib/observability/api';
 import { NextResponse, type NextRequest } from 'next/server';
 import { requirePlatformPermissionApi } from '@/lib/auth/access-api';
 import { serverError } from '@/lib/api/server-error';
@@ -10,7 +11,7 @@ import { AnalyticsRangeError, statsService } from '@/lib/services/stats.service'
  * et revenu récurrent. Tout est agrégé par admin_analytics_report() en base : aucune table n'est
  * ramenée au serveur. La base revérifie le droit (reports.read plateforme, donc SUPER_ADMIN seul).
  */
-export async function GET(request: NextRequest) {
+async function handleGet(request: NextRequest) {
   const gate = await requirePlatformPermissionApi('reports.read');
   if (gate.denied) return gate.denied;
 
@@ -29,3 +30,5 @@ export async function GET(request: NextRequest) {
     return serverError(error, '/api/admin/analytics', 'Impossible de charger les statistiques de la plateforme.');
   }
 }
+
+export const GET = withObservability('/api/admin/analytics', handleGet);

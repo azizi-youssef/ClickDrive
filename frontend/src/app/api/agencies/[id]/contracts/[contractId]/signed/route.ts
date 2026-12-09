@@ -1,3 +1,4 @@
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { authorizeContractRequest, contractErrorResponse, isGuardResponse, jsonFailure, jsonOk, readUpload } from '@/lib/contracts/route-helpers';
@@ -15,7 +16,7 @@ const fieldsSchema = z.object({ confirmed: z.literal('true') }).strict();
  * Dépôt du contrat signé physiquement (contracts.sign). Corps multipart : `file` (PDF) + `confirmed=true`, la confirmation explicite
  * que le document déposé est bien le contrat signé. Un contrat signé n'est jamais remplacé (409).
  */
-export async function POST(request: NextRequest, context: RouteContext) {
+async function handlePost(request: NextRequest, context: RouteContext) {
   const { id, contractId } = await context.params;
   const guard = await authorizeContractRequest(request, id, 'contracts.sign', { mutating: true, rateKey: 'contracts-sign', limit: 10, windowMs: 60_000 });
   if (isGuardResponse(guard)) return guard;
@@ -37,3 +38,5 @@ export async function POST(request: NextRequest, context: RouteContext) {
     return contractErrorResponse(error, '/api/agencies/[id]/contracts/[contractId]/signed POST');
   }
 }
+
+export const POST = withObservability('/api/agencies/[id]/contracts/[contractId]/signed', handlePost);

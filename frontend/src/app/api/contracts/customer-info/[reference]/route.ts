@@ -1,3 +1,4 @@
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { verifyBookingLink } from '@/lib/auth/booking-access-link';
@@ -42,7 +43,7 @@ function normalize(raw: string): string {
  * Informations demandées au client pour son contrat (sans compte : l'accès est le lien signé « contract » reçu par e-mail).
  * Ne renvoie que des LIBELLÉS de champs à compléter, jamais une valeur déjà enregistrée.
  */
-export async function GET(request: NextRequest, context: { params: Promise<{ reference: string }> }) {
+async function handleGet(request: NextRequest, context: { params: Promise<{ reference: string }> }) {
   try {
     const tooMany = await limited(request, 'read', 30, 60_000);
     if (tooMany) return tooMany;
@@ -64,7 +65,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ ref
 }
 
 /** Saisie des informations demandées : { exp, sig, values: { "customer.passport_number": "…" } } ; seuls les champs demandés sont acceptés */
-export async function POST(request: NextRequest, context: { params: Promise<{ reference: string }> }) {
+async function handlePost(request: NextRequest, context: { params: Promise<{ reference: string }> }) {
   try {
     if (request.headers.get('origin') !== request.nextUrl.origin) return failure('Origine de la requête non autorisée.', 403);
     const tooMany = await limited(request, 'write', 10, 10 * 60_000);
@@ -92,3 +93,6 @@ export async function POST(request: NextRequest, context: { params: Promise<{ re
     return serverError(error, '/api/contracts/customer-info POST');
   }
 }
+
+export const GET = withObservability('/api/contracts/customer-info/[reference]', handleGet);
+export const POST = withObservability('/api/contracts/customer-info/[reference]', handlePost);

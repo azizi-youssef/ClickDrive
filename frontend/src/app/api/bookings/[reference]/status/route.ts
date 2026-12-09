@@ -1,3 +1,4 @@
+import { withObservability } from '@/lib/observability/api';
 import { agencyBookingActionSchema } from '@clickdrive/shared/booking-schema';
 import { serverError } from '@/lib/api/server-error';
 import { after, NextRequest, NextResponse } from 'next/server';
@@ -17,7 +18,7 @@ function decisionStatus(result: AgencyDecisionResult): number {
   return 400;
 }
 
-export async function POST(
+async function handlePost(
   req: NextRequest,
   context: { params: Promise<{ reference: string }> }
 ) {
@@ -90,3 +91,5 @@ export async function POST(
     return serverError(error, '/api/bookings/[reference]/status');
   }
 }
+
+export const POST = withObservability('/api/bookings/[reference]/status', handlePost);

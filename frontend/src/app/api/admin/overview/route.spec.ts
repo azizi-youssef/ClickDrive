@@ -54,6 +54,7 @@ vi.mock('@/lib/supabase/server', () => ({
   }),
 }));
 
+import { logger } from '@/lib/observability/logger';
 import { GET } from './route';
 
 const callsTo = (table: string) => mocks.calls.filter((call) => call.table === table);
@@ -107,7 +108,7 @@ describe('GET /api/admin/overview — messages de contact et demandes de formule
   });
 
   it('échec de lecture des messages : « indisponible » (jamais 0), et les réservations restent servies', async () => {
-    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const log = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
     mocks.failing = new Set(['contact_messages']);
     const res = await GET();
     expect(res.status).toBe(200);
@@ -115,11 +116,11 @@ describe('GET /api/admin/overview — messages de contact et demandes de formule
     expect(data.contactMessages).toEqual({ count: 0, unavailable: true });
     expect(data.planRequests).toEqual({ count: 2 });
     expect(data.bookings.total).toBe(12);
-    expect(log).toHaveBeenCalledWith(expect.stringContaining('messages de contact'), 'échec contact_messages');
+    expect(log).toHaveBeenCalledWith('admin_overview.read_failed', expect.objectContaining({ label: expect.stringContaining('messages de contact') }));
   });
 
   it('échec de lecture des demandes de formule : « indisponible », sans faire tomber la vue', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.spyOn(logger, 'error').mockImplementation(() => undefined);
     mocks.failing = new Set(['subscription_change_requests']);
     const res = await GET();
     expect(res.status).toBe(200);
@@ -127,7 +128,7 @@ describe('GET /api/admin/overview — messages de contact et demandes de formule
   });
 
   it('un échec sur les réservations reste une erreur d’ensemble (500) : les chiffres principaux ne peuvent pas être faux', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.spyOn(logger, 'error').mockImplementation(() => undefined);
     mocks.failing = new Set(['bookings']);
     expect((await GET()).status).toBe(500);
   });

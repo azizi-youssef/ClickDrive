@@ -1,3 +1,4 @@
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest } from 'next/server';
 import { routeQuerySchema } from '@/lib/tracking/schemas';
 import { parseQuery, requireUuid, trackingSuccess, withTracking } from '@/lib/tracking/access';
@@ -9,7 +10,7 @@ export const dynamic = 'force-dynamic';
 type RouteContext = { params: Promise<{ id: string }> };
 
 /** GET /api/agency/tracking/trips/[id]/route — tracé d'un trajet (rééchantillonné, 1 500 points au plus), consultation journalisée. */
-export async function GET(request: NextRequest, context: RouteContext) {
+async function handleGet(request: NextRequest, context: RouteContext) {
   return withTracking(request, 'tracking.read', 'trips.route', async ({ db, agencyId }) => {
     const { id } = await context.params;
     const tripId = requireUuid(id);
@@ -19,3 +20,5 @@ export async function GET(request: NextRequest, context: RouteContext) {
     return trackingSuccess(route);
   });
 }
+
+export const GET = withObservability('/api/agency/tracking/trips/[id]/route', handleGet);

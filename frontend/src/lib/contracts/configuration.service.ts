@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 import { createHash } from 'node:crypto';
 import { requireServiceRoleClient } from '@/lib/supabase/privileged';
 import { createClient } from '@/lib/supabase/server';
@@ -124,7 +125,7 @@ export const configurationService = {
       supabase.from('agency_contract_templates').select('vehicle_type, language').eq('id', templateId).eq('agency_id', agencyId).maybeSingle(),
     ]);
     if (version.error || mappings.error || clauses.error || templateRow.error) {
-      console.error('[Contracts] Lecture de la configuration impossible :', (version.error ?? mappings.error ?? clauses.error ?? templateRow.error)?.message);
+      logger.error('contracts.lecture_de_la_configuration_impossible', { detail: (version.error ?? mappings.error ?? clauses.error ?? templateRow.error)?.message });
       throw new ContractServiceError(500, 'READ_FAILED', 'La configuration n’a pas pu être chargée.');
     }
     if (!version.data) throw new ContractServiceError(404, 'not_found', 'Version introuvable.');
@@ -425,13 +426,13 @@ async function detectInDocument(
 
   const { data, error } = await supabase.storage.from(CONTRACTS_BUCKET).download(path);
   if (error || !data) {
-    console.error('[Contracts] Document d’origine illisible :', error?.message);
+    logger.error('contracts.document_d_origine_illisible', { error });
     throw new ContractServiceError(503, 'STORAGE_UNAVAILABLE', 'Le document d’origine n’est pas disponible pour le moment.');
   }
   const bytes = new Uint8Array(await data.arrayBuffer());
   const expected = String(version.original_file_sha256 ?? '');
   if (expected && createHash('sha256').update(bytes).digest('hex') !== expected) {
-    console.error('[Contracts] Empreinte du document d’origine différente de celle enregistrée :', version.id);
+    logger.error('contracts.empreinte_du_document_d_origine', { detail: version.id });
     throw new ContractServiceError(500, 'ORIGINAL_ALTERED', 'Le document d’origine ne correspond plus à celui importé : contactez le support.');
   }
   const validated = await validateContractFile({

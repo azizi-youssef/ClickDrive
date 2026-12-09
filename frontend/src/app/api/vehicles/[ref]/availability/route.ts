@@ -1,3 +1,5 @@
+import { logger } from '@/lib/observability/logger';
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { vehiclesService } from '@/lib/services/vehicles.service';
 import { findPublicVehicle } from '@/lib/services/public-catalog.service';
@@ -26,7 +28,7 @@ function respond(status: AvailabilityStatus) {
  * Disponibilité d'un véhicule (slug ou identifiant) sur une période.
  * États : AVAILABLE, UNAVAILABLE, UNKNOWN (fail-closed : une vérification impossible n'est jamais un succès).
  */
-export async function GET(req: NextRequest, context: Ctx) {
+async function handleGet(req: NextRequest, context: Ctx) {
   const { ref } = await context.params;
   const startDate = req.nextUrl.searchParams.get('startDate');
   const endDate = req.nextUrl.searchParams.get('endDate');
@@ -64,7 +66,9 @@ export async function GET(req: NextRequest, context: Ctx) {
     if (error instanceof AvailabilityValidationError) {
       return NextResponse.json({ success: false, error: error.message }, { status: 400, headers: NO_STORE });
     }
-    console.error('[API /api/vehicles/[ref]/availability] Availability check failed:', error instanceof Error ? error.message : error);
+    logger.error('api_api_vehicles_ref.availability_availability_check_failed', { error });
     return respond('UNKNOWN');
   }
 }
+
+export const GET = withObservability('/api/vehicles/[ref]/availability', handleGet);

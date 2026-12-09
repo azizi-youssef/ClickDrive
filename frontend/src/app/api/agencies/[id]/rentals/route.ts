@@ -1,3 +1,5 @@
+import { logger } from '@/lib/observability/logger';
+import { withObservability } from '@/lib/observability/api';
 import { primaryImageUrl, type VehicleImageRow } from '@/lib/api/vehicle-media';
 import { moroccoToday } from '@/lib/date/morocco';
 import { NextRequest, NextResponse } from 'next/server';
@@ -18,7 +20,7 @@ function failure(message: string, status: number) {
   return NextResponse.json({ success: false, error: message }, { status });
 }
 
-export async function GET(request: NextRequest, context: RouteContext) {
+async function handleGet(request: NextRequest, context: RouteContext) {
   const { id: agencyId } = await context.params;
   const gate = await requireAgencyPermissionApi(agencyId, 'bookings.read');
   if (gate.denied) return gate.denied;
@@ -45,7 +47,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
 
   const { data, error } = await query.limit(100);
   if (error) {
-    console.error('[AgencyRentals] Fetch error:', error.message);
+    logger.error('agency_rentals.fetch_error', { error });
     return failure('Impossible de charger les départs et retours.', 500);
   }
 
@@ -79,3 +81,5 @@ export async function GET(request: NextRequest, context: RouteContext) {
     data: rentals,
   });
 }
+
+export const GET = withObservability('/api/agencies/[id]/rentals', handleGet);

@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 import { invalidatePublicCatalog } from '@/lib/cache/public-catalog';
 import { NextRequest, NextResponse } from 'next/server';
 import { serverError } from '@/lib/api/server-error';
@@ -85,7 +86,7 @@ async function handlePost(req: NextRequest) {
       .maybeSingle();
 
     if (bookingError) {
-      console.error('[Reviews] Booking eligibility lookup failed:', bookingError.message);
+      logger.error('reviews.booking_eligibility_lookup_failed', { error: bookingError });
       return NextResponse.json(
         { success: false, error: 'Impossible de vérifier cette location.' },
         { status: 500 }

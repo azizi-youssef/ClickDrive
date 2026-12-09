@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 import { createHash } from 'node:crypto';
 import { createAdminClient } from '@/lib/supabase/server';
 
@@ -85,7 +86,7 @@ export async function checkUpstashRateLimit(key: string, limit: number, windowMs
     const result = body && typeof body === 'object' && 'result' in body ? (body as { result: unknown }).result : null;
     if (!response.ok || !Array.isArray(result) || typeof result[0] !== 'number') {
       upstashBlockedUntil = Date.now() + UPSTASH_COOLDOWN_MS;
-      console.warn('[RateLimit] Upstash a répondu de façon inattendue (HTTP ' + response.status + ') : limiteur SQL utilisé.');
+      logger.warn('rate_limit.upstash_unexpected_response', { status: response.status });
       return null;
     }
     const count = result[0];
@@ -93,7 +94,7 @@ export async function checkUpstashRateLimit(key: string, limit: number, windowMs
     return count <= limit ? { ok: true } : { ok: false, retryAfterSec: Math.max(1, Math.ceil(ttlMs / 1000)) };
   } catch (error) {
     upstashBlockedUntil = Date.now() + UPSTASH_COOLDOWN_MS;
-    console.warn('[RateLimit] Upstash indisponible, limiteur SQL utilisé :', error instanceof Error ? error.message : error);
+    logger.warn('rate_limit.upstash_indisponible_limiteur_sql_utilise', { error });
     return null;
   }
 }
@@ -116,9 +117,9 @@ export async function checkDistributedRateLimit(
     p_window_seconds: Math.ceil(windowMs / 1000),
   });
   if (error) {
-    console.error('[RateLimit] Shared limiter failed:', error.message);
+    logger.error('rate_limit.shared_limiter_failed', { error });
     if (process.env.NODE_ENV !== 'production') {
-      console.warn('[RateLimit] Falling back to local memory rate limiter in development.');
+      logger.warn('rate_limit.falling_back_to_local_memory');
       return null;
     }
     if (error.code === 'PGRST202' || error.code === '42883') {
@@ -133,7 +134,7 @@ export async function checkDistributedRateLimit(
   const result = data?.[0];
   if (!result || typeof result.allowed !== 'boolean') {
     if (process.env.NODE_ENV !== 'production') {
-      console.warn('[RateLimit] Invalid result from DB rate limiter, falling back to local memory.');
+      logger.warn('rate_limit.invalid_result_from_db_rate');
       return null;
     }
     throw new RateLimitUnavailableError(

@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 import { Agency, AgencyStatus } from '@/types';
 import { createClient, createPublicClient } from '@/lib/supabase/server';
 
@@ -23,7 +24,7 @@ export class AgenciesService {
     }
     const { data, error } = await query.order('rating', { ascending: false });
     if (error) {
-      console.error('[AgenciesService] getAgencies error:', error.message);
+      logger.error('agencies_service.get_agencies_error', { error });
       throw new Error('Impossible de charger les agences.');
     }
     return (data ?? []) as Agency[];
@@ -44,7 +45,7 @@ export class AgenciesService {
       .eq('status', 'ACTIVE')
       .order('rating', { ascending: false });
     if (error) {
-      console.error('[AgenciesService] getActiveAgenciesWithoutSession error:', error.message);
+      logger.error('agencies_service.get_active_agencies_without_session', { error });
       throw new Error('Impossible de charger les agences.');
     }
     return (data ?? []) as Agency[];
@@ -66,7 +67,7 @@ export class AgenciesService {
       .is('archived_at', null)
       .maybeSingle();
     if (error) {
-      console.error('[AgenciesService] getActiveAgencyBySlugWithoutSession error:', error.message);
+      logger.error('agencies_service.get_active_agency_by_slug', { error });
       throw new Error('Impossible de charger l\'agence.');
     }
     return (data as Agency) ?? null;
@@ -84,7 +85,7 @@ export class AgenciesService {
       .maybeSingle();
 
     if (error) {
-      console.error('[AgenciesService] getAgencyBySlug error:', error.message);
+      logger.error('agencies_service.get_agency_by_slug_error', { error });
       throw new Error('Impossible de charger l\'agence.');
     }
     return (data as Agency) ?? null;
@@ -102,7 +103,7 @@ export class AgenciesService {
       .maybeSingle();
 
     if (error) {
-      console.error('[AgenciesService] getAgencyById error:', error.message);
+      logger.error('agencies_service.get_agency_by_id_error', { error });
       throw new Error('Impossible de charger l\'agence.');
     }
     return (data as Agency) ?? null;
@@ -125,7 +126,7 @@ export class AgenciesService {
       .single();
 
     if (error) {
-      console.error('[AgenciesService] updateAgencyStatus error:', error.message);
+      logger.error('agencies_service.update_agency_status_error', { error });
       throw new Error('Impossible de mettre à jour le statut de l\'agence.');
     }
     return data as Agency;

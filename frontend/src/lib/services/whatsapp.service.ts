@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { Booking } from '@/types';
 import { createAdminClient } from '@/lib/supabase/server';
@@ -87,6 +88,37 @@ export interface InboundStatusEvent {
   recipientId: string;
   timestamp: string;
   errors?: Array<{ code?: number | string; title?: string; message?: string }>;
+}
+
+/** Charge utile du webhook Meta, vue défensive : tout champ peut manquer (entrée non fiable). */
+interface MetaWebhookPayload {
+  entry?: Array<{
+    changes?: Array<{
+      value?: {
+        messaging_product?: string;
+        statuses?: Array<{
+          id: string;
+          status: InboundStatusEvent['status'];
+          recipient_id: string;
+          timestamp: string;
+          errors?: InboundStatusEvent['errors'];
+        }>;
+        contacts?: Array<{ profile?: { name?: string } }>;
+        messages?: Array<{
+          id?: string;
+          from: string;
+          timestamp?: string;
+          type: InboundMessageEvent['type'];
+          text?: { body?: string };
+          button?: { text?: string; payload?: string };
+          interactive?: {
+            button_reply?: { id?: string; title?: string };
+            list_reply?: { id?: string; title?: string };
+          };
+        }>;
+      };
+    }>;
+  }>;
 }
 
 /**
@@ -594,9 +626,9 @@ export class WhatsAppService {
       );
     }
 
-    console.warn(
-      `[WhatsAppService] Message non envoyé à ${maskPhone(this.normalizePhoneNumber(phone))} : hors de la fenêtre de 24 h et aucun modèle configuré.`
-    );
+    logger.warn('whatsapp_service.message_skipped_outside_window_no_template', {
+      recipient: maskPhone(this.normalizePhoneNumber(phone)),
+    });
     return {
       success: false,
       status: 'SKIPPED',
@@ -625,7 +657,7 @@ export class WhatsAppService {
         .gte('created_at', since)
         .limit(1);
       if (error) {
-        console.warn('[WhatsAppService] Fenêtre de 24 h invérifiable :', error.message);
+        logger.warn('whats_app_service.fenetre_de_24_h_inverifiable', { error });
         return false;
       }
       return Array.isArray(data) && data.length > 0;
@@ -733,12 +765,12 @@ export class WhatsAppService {
         .order('created_at', { ascending: false })
         .limit(Math.min(Math.max(1, limit), 200));
       if (error) {
-        console.warn('[WhatsAppService] Journal des messages illisible :', error.message);
+        logger.warn('whats_app_service.journal_des_messages_illisible', { error });
         return [];
       }
       return (data ?? []) as WhatsAppMessageRecord[];
     } catch (error) {
-      console.warn('[WhatsAppService] Journal des messages illisible :', error instanceof Error ? error.message : error);
+      logger.warn('whats_app_service.journal_des_messages_illisible', { error });
       return [];
     }
   }
@@ -753,7 +785,7 @@ export class WhatsAppService {
     const simulatedId = `wamid.sim_${Date.now()}_${Math.random().toString(36).substring(7)}`;
     const timestamp = new Date().toISOString();
 
-    console.log(`[WhatsAppService] [SIMULATED] Outbound to ${maskPhone(recipient)} (${content.length} caractères)`);
+    logger.info('whatsapp_service.simulated_outbound', { recipient: maskPhone(recipient), length: content.length });
 
     await this.persistMessage(
       {
@@ -823,8 +855,8 @@ export class WhatsAppService {
     rawErrorPayload?: unknown
   ): Promise<WhatsAppMessageResult> {
     const timestamp = new Date().toISOString();
-    console.error(`[WhatsAppService] Failed to send to ${maskPhone(recipient)}: ${errorMessage}`);
-    if (rawErrorPayload !== undefined) console.error('[WhatsAppService] Meta error detail:', rawErrorPayload);
+    logger.error('whatsapp_service.send_failed', { recipient: maskPhone(recipient), error: errorMessage });
+    if (rawErrorPayload !== undefined) logger.error('whats_app_service.meta_error_detail', { error: rawErrorPayload });
 
     await this.persistMessage(
       {
@@ -891,8 +923,8 @@ export class WhatsAppService {
           },
         }),
       ]);
-      if (messageRes.error) console.warn('[WhatsAppService] Message non journalisé :', messageRes.error.message);
-      if (auditRes.error) console.warn('[WhatsAppService] Audit non enregistré :', auditRes.error.message);
+      if (messageRes.error) logger.warn('whats_app_service.message_non_journalise', { error: messageRes.error });
+      if (auditRes.error) logger.warn('whats_app_service.audit_non_enregistre', { error: auditRes.error });
 
       if (bookingId) {
         const { error } = await supabase.from('booking_events').insert({
@@ -905,11 +937,11 @@ export class WhatsAppService {
             template: log.templateName ?? null,
           },
         });
-        if (error) console.warn('[WhatsAppService] Historique de réservation non enregistré :', error.message);
+        if (error) logger.warn('whats_app_service.historique_de_reservation_non_enregistre', { error });
       }
     } catch (err) {
       // Ne jamais bloquer l'envoi si la journalisation échoue
-      console.warn('[WhatsAppService] Could not persist message log:', err instanceof Error ? err.message : err);
+      logger.warn('whats_app_service.could_not_persist_message_log', { error: err });
     }
   }
 
@@ -943,7 +975,7 @@ export class WhatsAppService {
         )
         .select('id');
       if (error) {
-        console.warn('[WhatsAppService] Message entrant non journalisé (dédoublonnage impossible) :', error.message);
+        logger.warn('whats_app_service.message_entrant_non_journalise_dedoublonnage', { error });
         return 'unrecorded';
       }
       return Array.isArray(data) && data.length > 0 ? 'new' : 'duplicate';
@@ -978,10 +1010,10 @@ export class WhatsAppService {
 
     if (!envToken) {
       if (isProduction) {
-        console.error('[WhatsAppService] ERREUR CRITIQUE DE SÉCURITÉ : WHATSAPP_WEBHOOK_VERIFY_TOKEN absent en production. Requête Meta rejetée.');
+        logger.error('whats_app_service.erreur_critique_de_securite_whatsapp');
         return null;
       }
-      console.warn('[WhatsAppService] Avertissement : WHATSAPP_WEBHOOK_VERIFY_TOKEN non configuré dans .env.local, utilisation du fallback dev.');
+      logger.warn('whats_app_service.avertissement_whatsapp_webhook_verify_token');
     }
 
     const expectedToken = envToken || 'klickdrive_whatsapp_secure_webhook_token_2026';
@@ -1002,10 +1034,10 @@ export class WhatsAppService {
 
     if (!appSecret) {
       if (process.env.NODE_ENV === 'production') {
-        console.error('[WhatsAppService] ERREUR CRITIQUE DE SÉCURITÉ : WHATSAPP_APP_SECRET absent en production. Webhook rejeté.');
+        logger.error('whats_app_service.erreur_critique_de_securite_whatsapp');
         return false;
       }
-      console.warn('[WhatsAppService] Avertissement : WHATSAPP_APP_SECRET non configuré, signature du webhook non vérifiée (dev).');
+      logger.warn('whats_app_service.avertissement_whatsapp_app_secret_non');
       return true;
     }
 
@@ -1027,12 +1059,13 @@ export class WhatsAppService {
   /**
    * Traite la charge utile d'un webhook entrant de Meta WhatsApp Business
    */
-  public async processWebhookPayload(payload: any): Promise<WebhookProcessResult> {
+  public async processWebhookPayload(rawPayload: unknown): Promise<WebhookProcessResult> {
     const results: InboundActionResult[] = [];
     let processedMessages = 0;
     let processedStatuses = 0;
     let duplicateMessages = 0;
 
+    const payload = rawPayload as MetaWebhookPayload | null | undefined;
     const entries = Array.isArray(payload?.entry) ? payload.entry : [];
 
     for (const entry of entries) {
@@ -1083,7 +1116,7 @@ export class WhatsAppService {
             const inboundEvent: InboundMessageEvent = {
               from: msg.from,
               name: contactName,
-              messageId: msg.id,
+              messageId: msg.id ?? '',
               timestamp: msg.timestamp || new Date().toISOString(),
               type: msg.type,
               body,
@@ -1146,10 +1179,10 @@ export class WhatsAppService {
             bookingRef: bookingRef ?? null,
           },
         });
-        if (error) console.warn('[WhatsAppService] Inbound audit log not recorded:', error.message);
+        if (error) logger.warn('whats_app_service.inbound_audit_log_not_recorded', { error });
       }
     } catch (auditError) {
-      console.warn('[WhatsAppService] Inbound audit log not recorded:', auditError instanceof Error ? auditError.message : auditError);
+      logger.warn('whats_app_service.inbound_audit_log_not_recorded', { error: auditError });
     }
 
     return {
@@ -1188,7 +1221,7 @@ export class WhatsAppService {
           .limit(1)
           .maybeSingle();
         if (error) {
-          console.warn('[WhatsAppService] Inbound booking lookup failed:', error.message);
+          logger.warn('whats_app_service.inbound_booking_lookup_failed', { error });
           return null;
         }
         // Une référence citée ne suffit pas : seul le titulaire du dossier obtient ses informations.
@@ -1204,13 +1237,13 @@ export class WhatsAppService {
         .limit(1)
         .maybeSingle();
       if (error) {
-        console.warn('[WhatsAppService] Inbound booking lookup failed:', error.message);
+        logger.warn('whats_app_service.inbound_booking_lookup_failed', { error });
         return null;
       }
       const row = data as unknown as InboundBooking | null;
       return ownedBySender(row) ? row : null;
     } catch (lookupError) {
-      console.warn('[WhatsAppService] Inbound booking lookup threw:', lookupError instanceof Error ? lookupError.message : lookupError);
+      logger.warn('whats_app_service.inbound_booking_lookup_threw', { error: lookupError });
       return null;
     }
   }
@@ -1247,7 +1280,7 @@ export class WhatsAppService {
         p_status_at: Number.isFinite(seconds) && seconds > 0 ? new Date(seconds * 1000).toISOString() : null,
       });
       if (error) {
-        console.warn('[WhatsAppService] Statut de livraison non enregistré :', error.message);
+        logger.warn('whats_app_service.statut_de_livraison_non_enregistre', { error });
         return null;
       }
       return typeof data === 'string' ? data : null;

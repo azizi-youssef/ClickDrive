@@ -1,3 +1,4 @@
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { serverError } from '@/lib/api/server-error';
 import { forwardJsonRequest, markDeprecated } from '@/lib/api/forward-request';
@@ -19,7 +20,7 @@ function failure(message: string, status: number) {
   return NextResponse.json({ success: false, error: message }, { status });
 }
 
-export async function GET(_req: NextRequest, context: Ctx) {
+async function handleGet(_req: NextRequest, context: Ctx) {
   try {
     const { ref } = await context.params;
     // Catalogue public en cache d'abord (aucune lecture en base) ; un véhicule absent du cache (nouveau,
@@ -69,7 +70,7 @@ async function resolveVehicleOwner(ref: string): Promise<{ id: string; agency_id
  * Route historique. Délègue à PATCH /api/agencies/[id]/vehicles/[vehicleId] (validation Zod partagée,
  * permission vehicles.manage) après un filtrage strict : tout champ hors du schéma (agency_id, featured…) est refusé.
  */
-export async function PATCH(req: NextRequest, context: Ctx) {
+async function handlePatch(req: NextRequest, context: Ctx) {
   try {
     const { ref } = await context.params;
     if (!(await getServerAuth())) return failure('Authentification requise', 401);
@@ -97,7 +98,7 @@ export async function PATCH(req: NextRequest, context: Ctx) {
 }
 
 /** Route historique. Délègue à DELETE /api/agencies/[id]/vehicles/[vehicleId] (vehicles.manage). */
-export async function DELETE(req: NextRequest, context: Ctx) {
+async function handleDelete(req: NextRequest, context: Ctx) {
   try {
     const { ref } = await context.params;
     if (!(await getServerAuth())) return failure('Authentification requise', 401);
@@ -113,3 +114,7 @@ export async function DELETE(req: NextRequest, context: Ctx) {
     return serverError(error, '/api/vehicles/[ref]');
   }
 }
+
+export const GET = withObservability('/api/vehicles/[ref]', handleGet);
+export const PATCH = withObservability('/api/vehicles/[ref]', handlePatch);
+export const DELETE = withObservability('/api/vehicles/[ref]', handleDelete);

@@ -1,3 +1,5 @@
+import { logger } from '@/lib/observability/logger';
+import { withObservability } from '@/lib/observability/api';
 import { after, NextRequest, NextResponse } from 'next/server';
 import { serverError } from '@/lib/api/server-error';
 import { verifyBookingLink } from '@/lib/auth/booking-access-link';
@@ -16,12 +18,12 @@ function single(value: unknown): string | null {
  * (exp + sig) prouve qu'il a reçu ce lien. Possible tant que l'agence n'a pas accepté la demande.
  * Corps : { exp, sig, reason? } — motif facultatif, pris dans une liste fermée.
  */
-export async function POST(req: NextRequest, context: { params: Promise<{ reference: string }> }) {
+async function handlePost(req: NextRequest, context: { params: Promise<{ reference: string }> }) {
   try {
     // Limiteur partagé en base (un compteur par instance serverless serait inefficace) ; mémoire locale en repli
     const ip = clientIpFromRequest(req);
     const distributed = await checkDistributedRateLimit(`booking-cancel:${ip}`, 10, 60_000).catch((err) => {
-      console.warn('[RateLimit] Limiteur partagé indisponible pour l’annulation :', err?.message);
+      logger.warn('rate_limit.limiteur_partage_indisponible_pour_l', { error: err });
       return null;
     });
     const limited = distributed ?? checkRateLimit(`booking-cancel:${ip}`, 10, 60_000);
@@ -64,3 +66,5 @@ export async function POST(req: NextRequest, context: { params: Promise<{ refere
     return serverError(error, '/api/bookings/[reference]/cancel', 'L’annulation n’a pas pu être enregistrée.');
   }
 }
+
+export const POST = withObservability('/api/bookings/[reference]/cancel', handlePost);

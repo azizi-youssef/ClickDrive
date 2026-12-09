@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 import { requireServiceRoleClient } from '@/lib/supabase/privileged';
 import { CONTRACTS_BUCKET, dbFailure } from './service-shared';
 
@@ -57,7 +58,7 @@ export async function runContractReconciliation(options: { apply: boolean; minAg
       const batch = deletable.slice(index, index + DELETE_BATCH);
       const { error: removeError } = await supabase.storage.from(CONTRACTS_BUCKET).remove(batch);
       if (removeError) {
-        console.error('[Contracts] Suppression de fichiers orphelins impossible :', removeError.message);
+        logger.error('contracts.suppression_de_fichiers_orphelins_impossible', { error: removeError });
         break;
       }
       deleted += batch.length;
@@ -66,7 +67,7 @@ export async function runContractReconciliation(options: { apply: boolean; minAg
 
   const missingObjects = report.missingObjects ?? [];
   if (missingObjects.length > 0) {
-    console.error(`[Contracts] ${missingObjects.length} contrat(s) ou modèle(s) référencent un fichier absent du stockage.`);
+    logger.error('contracts.missing_storage_objects', { count: missingObjects.length });
   }
 
   return {

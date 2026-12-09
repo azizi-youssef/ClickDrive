@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 import { createAdminClient } from '@/lib/supabase/server';
 import { bookingsService } from '@/lib/services/bookings.service';
 import { vehiclesService } from '@/lib/services/vehicles.service';
@@ -66,7 +67,10 @@ async function pendingCandidates(supabase: AdminClient, now: Date): Promise<Foll
   if (!error) return loadCandidates(supabase, data);
   if (!isMissingFunction(error)) throw new Error(error.message);
 
-  console.warn('[FollowUp] pending_follow_up_candidates() absente (migration 20261121000100) : ancienne lecture, des demandes récentes peuvent ne pas être relancées.');
+  logger.warn('follow_up.pending_candidates_function_missing', {
+    migration: '20261121000100',
+    consequence: 'ancienne lecture : des demandes récentes peuvent ne pas être relancées',
+  });
   const pendingSince = new Date(now.getTime() - 7 * 24 * 60 * 60_000).toISOString();
   const pendingUntil = new Date(now.getTime() - REMINDER_AFTER_MINUTES * 60_000).toISOString();
   const { data: pending, error: pendingError } = await supabase
@@ -92,7 +96,10 @@ async function reviewCandidates(supabase: AdminClient, now: Date): Promise<Follo
   if (!error) return loadCandidates(supabase, data);
   if (!isMissingFunction(error)) throw new Error(error.message);
 
-  console.warn('[FollowUp] review_request_candidates() absente (migration 20261121000100) : ancienne lecture, des avis peuvent ne pas être demandés.');
+  logger.warn('follow_up.review_candidates_function_missing', {
+    migration: '20261121000100',
+    consequence: 'ancienne lecture : des avis peuvent ne pas être demandés',
+  });
   const completedSince = new Date(now.getTime() - 30 * 24 * 60 * 60_000).toISOString();
   const { data: completed, error: completedError } = await supabase
     .from('bookings')
@@ -116,7 +123,7 @@ export async function runBookingFollowUp(appUrl: string, now = new Date()): Prom
 
   // Locations terminées, demandes périmées (EXPIRED) et statuts des véhicules
   const { error: expireError } = await supabase.rpc('expire_completed_bookings');
-  if (expireError) console.warn('[FollowUp] Expiration des locations terminées impossible :', expireError.message);
+  if (expireError) logger.warn('follow_up.expiration_des_locations_terminees_impossible', { error: expireError });
 
   const pending = await pendingCandidates(supabase, now);
   for (const { booking, action, waitingMinutes } of planPendingFollowUps(pending, now)) {
@@ -150,7 +157,7 @@ export async function runBookingFollowUp(appUrl: string, now = new Date()): Prom
       }
     } catch (error) {
       report.failures += 1;
-      console.error(`[FollowUp] ${action} ${booking.reference} :`, error instanceof Error ? error.message : error);
+      logger.error('follow_up.action_failed', { action, reference: booking.reference, error });
     }
   }
 
@@ -175,7 +182,7 @@ export async function runBookingFollowUp(appUrl: string, now = new Date()): Prom
       report.reviewRequests += 1;
     } catch (error) {
       report.failures += 1;
-      console.error(`[FollowUp] avis ${booking.reference} :`, error instanceof Error ? error.message : error);
+      logger.error('follow_up.review_request_failed', { reference: booking.reference, error });
     }
   }
 

@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 import { randomBytes } from 'node:crypto';
 import { createAdminClient } from '@/lib/supabase/server';
 import { contactInbox, sendEmail, type EmailResult } from '@/lib/email/send';
@@ -73,7 +74,7 @@ export async function submitContactMessage(input: ContactMessageInput): Promise<
   };
   if (Object.keys(delivered).length > 0) {
     const { error } = await supabase.from('contact_messages').update(delivered).eq('id', inserted.id);
-    if (error) console.warn('[Contact] Suivi des envois non enregistré :', error.message);
+    if (error) logger.warn('contact.suivi_des_envois_non_enregistre', { error });
   }
 
   return { reference, teamNotified: team.status, acknowledged: acknowledgement.status };

@@ -1,3 +1,5 @@
+import { logger } from '@/lib/observability/logger';
+import { withObservability } from '@/lib/observability/api';
 import { invalidatePublicCatalog } from '@/lib/cache/public-catalog';
 import { NextRequest, NextResponse } from 'next/server';
 import {
@@ -45,7 +47,7 @@ function getAgencyBrandingPath(url: string | null, agencyId: string): string | n
   }
 }
 
-export async function POST(request: NextRequest, context: RouteContext) {
+async function handlePost(request: NextRequest, context: RouteContext) {
   if (request.headers.get('origin') !== request.nextUrl.origin) {
     return failure('Origine de la requête non autorisée.', 403);
   }
@@ -93,7 +95,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     .eq('id', agencyId)
     .maybeSingle();
   if (lookupError) {
-    console.error('[AgencyBranding] Agency branding lookup failed:', lookupError.message);
+    logger.error('agency_branding.agency_branding_lookup_failed', { error: lookupError });
     return failure('Impossible de charger les informations de l’agence.', 500);
   }
   if (!agency) return failure('Agence introuvable.', 404);
@@ -107,7 +109,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
       upsert: false,
     });
   if (uploadError) {
-    console.error('[AgencyBranding] Image upload failed:', uploadError.message);
+    logger.error('agency_branding.image_upload_failed', { error: uploadError });
     return failure('Impossible de téléverser l’image.', 500);
   }
 
@@ -123,10 +125,10 @@ export async function POST(request: NextRequest, context: RouteContext) {
   if (updateError || !updated) {
     const { error: cleanupError } = await supabase.storage.from(BUCKET).remove([objectPath]);
     if (cleanupError) {
-      console.error('[AgencyBranding] Failed to clean up uploaded image:', cleanupError.message);
+      logger.error('agency_branding.failed_to_clean_up_uploaded', { error: cleanupError });
     }
     if (updateError) {
-      console.error('[AgencyBranding] Branding update failed:', updateError.message);
+      logger.error('agency_branding.branding_update_failed', { error: updateError });
       return failure('Impossible d’enregistrer l’image de l’agence.', 500);
     }
     return failure('Agence introuvable.', 404);
@@ -136,7 +138,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
   if (previousPath && previousPath !== objectPath) {
     const { error: removeError } = await supabase.storage.from(BUCKET).remove([previousPath]);
     if (removeError) {
-      console.error('[AgencyBranding] Failed to remove previous image:', removeError.message);
+      logger.error('agency_branding.failed_to_remove_previous_image', { error: removeError });
     }
   }
 
@@ -146,3 +148,5 @@ export async function POST(request: NextRequest, context: RouteContext) {
     { headers: { 'Cache-Control': 'no-store' } }
   );
 }
+
+export const POST = withObservability('/api/agencies/[id]/branding', handlePost);

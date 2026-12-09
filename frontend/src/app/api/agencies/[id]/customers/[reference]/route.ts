@@ -1,3 +1,5 @@
+import { logger } from '@/lib/observability/logger';
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAgencyPermissionApi } from '@/lib/auth/access-api';
 import { createAdminClient } from '@/lib/supabase/server';
@@ -11,7 +13,7 @@ function failure(message: string, status: number) {
   return NextResponse.json({ success: false, error: message }, { status });
 }
 
-export async function GET(request: NextRequest, context: RouteContext) {
+async function handleGet(request: NextRequest, context: RouteContext) {
   const { id: agencyId, reference } = await context.params;
   const gate = await requireAgencyPermissionApi(agencyId, 'customers.read');
   if (gate.denied) return gate.denied;
@@ -33,7 +35,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
     .eq('booking_ref', reference)
     .maybeSingle();
   if (legacyError) {
-    console.error('[AgencyCustomers] Customer dossier lookup failed:', legacyError.message);
+    logger.error('agency_customers.customer_dossier_lookup_failed', { error: legacyError });
     return failure('Impossible de charger ce dossier client.', 500);
   }
   let booking = byLegacyReference;
@@ -45,7 +47,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
       .eq('reference', reference)
       .maybeSingle();
     if (error) {
-      console.error('[AgencyCustomers] Customer reference lookup failed:', error.message);
+      logger.error('agency_customers.customer_reference_lookup_failed', { error });
       return failure('Impossible de charger ce dossier client.', 500);
     }
     booking = data;
@@ -66,7 +68,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
     start + parsed.data.pageSize - 1
   );
   if (historyError) {
-    console.error('[AgencyCustomers] Customer history lookup failed:', historyError.message);
+    logger.error('agency_customers.customer_history_lookup_failed', { error: historyError });
     return failure('Impossible de charger l’historique des locations.', 500);
   }
 
@@ -84,3 +86,5 @@ export async function GET(request: NextRequest, context: RouteContext) {
     },
   });
 }
+
+export const GET = withObservability('/api/agencies/[id]/customers/[reference]', handleGet);

@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 import { NextRequest, NextResponse } from 'next/server';
 import { vehiclesService } from '@/lib/services/vehicles.service';
 import { isValidDateOnly } from '@/lib/utils/date-only';
@@ -59,7 +60,7 @@ async function handleGet(req: NextRequest) {
     if (error instanceof AvailabilityValidationError) {
       return NextResponse.json({ success: false, error: error.message }, { status: 400, headers: NO_STORE });
     }
-    console.error('[API /api/vehicles/availability] Lookup failed:', error instanceof Error ? error.message : error);
+    logger.error('api_api_vehicles_availability.lookup_failed', { error });
     return NextResponse.json(
       { success: false, error: 'La disponibilité ne peut pas être vérifiée pour le moment.', data: { status: 'UNKNOWN' } },
       { status: 503, headers: { ...NO_STORE, 'Retry-After': '30' } }

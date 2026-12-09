@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 import type { Booking } from '@/types';
 import { contactInbox, sendEmail, type EmailResult } from '@/lib/email/send';
 import type { CustomerCancelReason } from './customer-cancel';
@@ -117,9 +118,9 @@ function emailInput(
 }
 
 function logOutcome(label: string, reference: string, result: EmailResult) {
-  if (result.status === 'failed') console.error(`[BookingEmail] ${label} ${reference} : échec (${result.error})`);
+  if (result.status === 'failed') logger.error('booking_email.failed', { label, reference, error: result.error });
   else if (result.status === 'skipped' && result.reason === 'invalid_recipient') {
-    console.warn(`[BookingEmail] ${label} ${reference} : aucune adresse valide`);
+    logger.warn('booking_email.no_valid_address', { label, reference });
   }
 }
 
@@ -195,7 +196,7 @@ export async function notifyBookingStatusByReference(
 ): Promise<void> {
   const booking = await bookingsService.getBookingByReference(reference, true);
   if (!booking) {
-    console.warn(`[BookingNotify] Réservation ${reference} introuvable : client non prévenu (${status}).`);
+    logger.warn('booking_notify.booking_not_found_customer_not_notified', { reference, status });
     return;
   }
   await notifyBookingStatus(booking, status, appUrl, reason);
@@ -212,7 +213,7 @@ const CUSTOMER_CANCEL_REASON_LABELS: Record<CustomerCancelReason, string> = {
 export async function notifyCustomerCancelled(reference: string, appUrl: string, reason: CustomerCancelReason | null): Promise<void> {
   const booking = await bookingsService.getBookingByReference(reference, true);
   if (!booking) {
-    console.warn(`[BookingNotify] Réservation ${reference} introuvable : agence non prévenue de l’annulation.`);
+    logger.warn('booking_notify.booking_not_found_agency_not_notified', { reference });
     return;
   }
   const input = emailInput(booking, 'CANCELLED', appUrl, null, 'fr');

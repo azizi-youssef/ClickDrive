@@ -1,3 +1,4 @@
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { requirePlatformPermissionApi } from '@/lib/auth/access-api';
 import { createAdminClient } from '@/lib/supabase/server';
@@ -9,7 +10,7 @@ const updateRoleSchema = z.object({
   newRole: z.enum(USER_ROLES),
 });
 
-export async function GET() {
+async function handleGet() {
   const gate = await requirePlatformPermissionApi('members.read');
   if (gate.denied) return gate.denied;
 
@@ -123,7 +124,7 @@ export async function GET() {
   }
 }
 
-export async function PATCH(request: NextRequest) {
+async function handlePatch(request: NextRequest) {
   const gate = await requirePlatformPermissionApi('members.update_role');
   if (gate.denied) return gate.denied;
 
@@ -182,3 +183,6 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ success: false, error: message }, { status: 500 });
   }
 }
+
+export const GET = withObservability('/api/admin/permissions', handleGet);
+export const PATCH = withObservability('/api/admin/permissions', handlePatch);

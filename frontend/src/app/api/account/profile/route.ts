@@ -1,3 +1,5 @@
+import { logger } from '@/lib/observability/logger';
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
@@ -75,7 +77,7 @@ function getOwnedAvatarInfo(avatarUrl: string | null, userId: string): { bucket:
   }
 }
 
-export async function GET() {
+async function handleGet() {
   const auth = await getAuthenticatedUser();
   if (!auth) return failure('Session expirée ou non authentifiée.', 401);
 
@@ -86,7 +88,7 @@ export async function GET() {
     .maybeSingle();
 
   if (error) {
-    console.error('[AccountProfile] Profile lookup failed:', error.message);
+    logger.error('account_profile.profile_lookup_failed', { error });
     return failure('Impossible de charger le profil.', 500);
   }
   if (!profile) return failure('Profil introuvable.', 404);
@@ -97,7 +99,7 @@ export async function GET() {
   );
 }
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   const origin = request.headers.get('origin');
   if (origin && origin !== request.nextUrl.origin) {
     return failure('Origine de la requête non autorisée.', 403);
@@ -147,7 +149,7 @@ export async function POST(request: NextRequest) {
     .eq('id', auth.user.id)
     .maybeSingle();
   if (lookupError) {
-    console.error('[AccountProfile] Profile lookup before update failed:', lookupError.message);
+    logger.error('account_profile.profile_lookup_before_update_failed', { error: lookupError });
     return failure('Impossible de vérifier le profil.', 500);
   }
   if (!existing) return failure('Profil introuvable.', 404);
@@ -172,7 +174,7 @@ export async function POST(request: NextRequest) {
       });
 
     if (uploadError) {
-      console.error('[AccountProfile] Avatar upload failed:', uploadError.message);
+      logger.error('account_profile.avatar_upload_failed', { error: uploadError });
       return failure('Impossible de téléverser la photo de profil.', 500);
     }
     avatarUrl = admin.storage.from(PROFILE_AVATAR_BUCKET).getPublicUrl(uploadedPath).data.publicUrl;
@@ -193,11 +195,11 @@ export async function POST(request: NextRequest) {
         .from(PROFILE_AVATAR_BUCKET)
         .remove([uploadedPath]);
       if (cleanupError) {
-        console.error('[AccountProfile] Failed to clean up uploaded avatar:', cleanupError.message);
+        logger.error('account_profile.failed_to_clean_up_uploaded', { error: cleanupError });
       }
     }
     if (updateError) {
-      console.error('[AccountProfile] Profile update failed:', updateError.message);
+      logger.error('account_profile.profile_update_failed', { error: updateError });
       return failure('Impossible d’enregistrer le profil.', 500);
     }
     return failure('Profil introuvable.', 404);
@@ -211,7 +213,7 @@ export async function POST(request: NextRequest) {
         .from(previous.bucket)
         .remove([previous.path]);
       if (removeError) {
-        console.error('[AccountProfile] Failed to remove previous avatar:', removeError.message);
+        logger.error('account_profile.failed_to_remove_previous_avatar', { error: removeError });
       }
     }
   }
@@ -221,3 +223,6 @@ export async function POST(request: NextRequest) {
     { headers: { 'Cache-Control': 'no-store' } }
   );
 }
+
+export const GET = withObservability('/api/account/profile', handleGet);
+export const POST = withObservability('/api/account/profile', handlePost);

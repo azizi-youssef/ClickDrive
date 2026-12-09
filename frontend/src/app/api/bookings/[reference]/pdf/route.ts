@@ -1,3 +1,5 @@
+import { logger } from '@/lib/observability/logger';
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { bookingsService } from '@/lib/services/bookings.service';
 import { pdfService } from '@/lib/services/pdf.service';
@@ -5,7 +7,7 @@ import { authorizeBookingRead } from '@/lib/auth/booking-access';
 import { getServerAuth } from '@/lib/auth/server';
 import { verifyBookingPdfSignature } from '@/lib/auth/booking-pdf-link';
 
-export async function GET(
+async function handleGet(
   req: NextRequest,
   context: { params: Promise<{ reference: string }> }
 ) {
@@ -64,7 +66,9 @@ export async function GET(
       },
     });
   } catch (error: unknown) {
-    console.error('[API /api/bookings/[reference]/pdf] Error:', error);
+    logger.error('api_api_bookings_reference.pdf_error', { error });
     return new NextResponse('Erreur lors de la génération du PDF.', { status: 500 });
   }
 }
+
+export const GET = withObservability('/api/bookings/[reference]/pdf', handleGet);

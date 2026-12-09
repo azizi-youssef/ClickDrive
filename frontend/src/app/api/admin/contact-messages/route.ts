@@ -1,3 +1,4 @@
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { serverError } from '@/lib/api/server-error';
@@ -12,7 +13,7 @@ const updateSchema = z.object({
 });
 
 /** Messages du formulaire de contact, du plus récent au plus ancien (filtre de statut facultatif) */
-export async function GET(req: NextRequest) {
+async function handleGet(req: NextRequest) {
   const gate = await requirePlatformPermissionApi('customers.read');
   if (gate.denied) return gate.denied;
   try {
@@ -36,7 +37,7 @@ export async function GET(req: NextRequest) {
 }
 
 /** Suivi du traitement : nouveau → en cours → clos */
-export async function PATCH(req: NextRequest) {
+async function handlePatch(req: NextRequest) {
   const gate = await requirePlatformPermissionApi('customers.read');
   if (gate.denied) return gate.denied;
   try {
@@ -61,3 +62,6 @@ export async function PATCH(req: NextRequest) {
     return serverError(error, '/api/admin/contact-messages');
   }
 }
+
+export const GET = withObservability('/api/admin/contact-messages', handleGet);
+export const PATCH = withObservability('/api/admin/contact-messages', handlePatch);

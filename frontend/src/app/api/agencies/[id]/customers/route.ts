@@ -1,3 +1,5 @@
+import { logger } from '@/lib/observability/logger';
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAgencyPermissionApi } from '@/lib/auth/access-api';
 import { createAdminClient } from '@/lib/supabase/server';
@@ -9,7 +11,7 @@ function failure(message: string, status: number) {
   return NextResponse.json({ success: false, error: message }, { status });
 }
 
-export async function GET(request: NextRequest, context: RouteContext) {
+async function handleGet(request: NextRequest, context: RouteContext) {
   const { id: agencyId } = await context.params;
   const gate = await requireAgencyPermissionApi(agencyId, 'customers.read');
   if (gate.denied) return gate.denied;
@@ -53,7 +55,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
   const start = (parsed.data.page - 1) * parsed.data.pageSize;
   const { data, error, count } = await query.range(start, start + parsed.data.pageSize - 1);
   if (error) {
-    console.error('[AgencyCustomers] Listing failed:', error.message);
+    logger.error('agency_customers.listing_failed', { error });
     return failure('Impossible de charger les dossiers clients.', 500);
   }
 
@@ -68,3 +70,5 @@ export async function GET(request: NextRequest, context: RouteContext) {
     },
   });
 }
+
+export const GET = withObservability('/api/agencies/[id]/customers', handleGet);

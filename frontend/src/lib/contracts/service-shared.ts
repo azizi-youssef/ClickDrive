@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 import { requireServiceRoleClient } from '@/lib/supabase/privileged';
 
 /** Éléments communs aux services de contrats : bucket privé, erreurs métier, contrôles d'appartenance à l'agence */
@@ -58,7 +59,7 @@ export function failFromCode(code: unknown): never {
 }
 
 export function dbFailure(action: string, error: { code?: string; message: string }): ContractServiceError {
-  console.error(`[Contracts] ${action} impossible :`, error.code, error.message);
+  logger.error('contracts.action_failed', { action, error });
   // Seul le code technique court (SQLSTATE ou PGRST…) est affiché : il aide au diagnostic sans exposer le message interne
   const reference = typeof error.code === 'string' && /^[0-9A-Z]{5,8}$/.test(error.code) ? ` (réf. ${error.code})` : '';
   return new ContractServiceError(500, 'DB_FAILED', `L’opération n’a pas pu être enregistrée${reference}.`);

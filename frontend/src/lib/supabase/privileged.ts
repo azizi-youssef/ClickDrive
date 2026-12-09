@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 import { createAdminClient } from './server';
 
 /**
@@ -27,11 +28,11 @@ export async function requireServiceRoleClient(operation: string): Promise<Servi
   try {
     client = await createAdminClient();
   } catch (error) {
-    console.error(`[PrivilegedAccess] ${operation} : client service-role indisponible.`, error instanceof Error ? error.message : error);
+    logger.error('privileged_access.service_role_client_unavailable', { operation, error });
     throw new PrivilegedAccessUnavailableError(operation);
   }
   if (!client) {
-    console.error(`[PrivilegedAccess] ${operation} : SUPABASE_SERVICE_ROLE_KEY non configurée.`);
+    logger.error('privileged_access.service_role_key_missing', { operation });
     throw new PrivilegedAccessUnavailableError(operation);
   }
   return client;

@@ -1,3 +1,4 @@
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest } from 'next/server';
 import {
   authorizeContractRequest,
@@ -18,7 +19,7 @@ export const dynamic = 'force-dynamic';
  * Nouvelle version (brouillon) d'un modèle existant : formulaire multipart (file, changeSummary?).
  * Les versions finalisées et les contrats déjà générés ne sont jamais modifiés.
  */
-export async function POST(request: NextRequest, context: RouteContext) {
+async function handlePost(request: NextRequest, context: RouteContext) {
   const { id, templateId: rawTemplateId } = await context.params;
   const guard = await authorizeContractRequest(request, id, 'contracts.manage', {
     mutating: true,
@@ -48,3 +49,5 @@ export async function POST(request: NextRequest, context: RouteContext) {
     return contractErrorResponse(error, '/api/agencies/[id]/contracts/templates/[templateId]/versions POST');
   }
 }
+
+export const POST = withObservability('/api/agencies/[id]/contracts/templates/[templateId]/versions', handlePost);

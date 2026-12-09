@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 import { Vehicle, SearchFilters } from '@/types';
 import { createAdminClient, createPublicClient } from '@/lib/supabase/server';
 import { requireServiceRoleClient } from '@/lib/supabase/privileged';
@@ -51,7 +52,7 @@ async function optionalServiceRoleClient() {
   try {
     return await createAdminClient();
   } catch (error) {
-    console.error('[VehiclesService] Client service-role indisponible :', error instanceof Error ? error.message : error);
+    logger.error('vehicles_service.client_service_role_indisponible', { error });
     return null;
   }
 }
@@ -123,7 +124,7 @@ export class VehiclesService {
 
     const { data, error } = await query;
     if (error) {
-      console.error('[VehiclesService] getVehicles error:', error.message);
+      logger.error('vehicles_service.get_vehicles_error', { error });
       throw new Error('Impossible de charger les véhicules.');
     }
 
@@ -138,7 +139,7 @@ export class VehiclesService {
       if (shouldExpireCompletedBookings()) {
         const { error: expireError } = await supabase.rpc('expire_completed_bookings');
         if (expireError) {
-          console.warn('[VehiclesService] Booking expiry skipped:', expireError.message);
+          logger.warn('vehicles_service.booking_expiry_skipped', { error: expireError });
         }
       }
 
@@ -153,7 +154,7 @@ export class VehiclesService {
           }
         );
         if (availabilityError) {
-          console.error('[VehiclesService] Availability lookup failed:', availabilityError.message);
+          logger.error('vehicles_service.availability_lookup_failed', { error: availabilityError });
           throw new Error('Impossible de vérifier la disponibilité des véhicules.');
         }
         availability.push(...(data ?? []));
@@ -179,7 +180,7 @@ export class VehiclesService {
       .maybeSingle();
 
     if (error) {
-      console.error('[VehiclesService] getVehicleBySlug error:', error.message);
+      logger.error('vehicles_service.get_vehicle_by_slug_error', { error });
       throw new Error('Impossible de charger le véhicule.');
     }
     return data ? normalizeVehicle(data) : null;
@@ -199,7 +200,7 @@ export class VehiclesService {
       .maybeSingle();
 
     if (error) {
-      console.error('[VehiclesService] getVehicleById error:', error.message);
+      logger.error('vehicles_service.get_vehicle_by_id_error', { error });
       throw new Error('Impossible de charger le véhicule.');
     }
     return data ? normalizeVehicle(data) : null;
@@ -246,12 +247,12 @@ export class VehiclesService {
         const row = (data as { vehicle_id: string; available: boolean }[]).find((item) => item.vehicle_id === vehicleId);
         // La fonction renvoie une ligne par véhicule demandé ; absence de ligne = réponse inattendue
         if (row) return row.available ? 'AVAILABLE' : 'UNAVAILABLE';
-        console.warn('[VehiclesService] vehicle_availability: no row returned for the requested vehicle');
+        logger.warn('vehicles_service.vehicle_availability_no_row_returned');
       } else if (error) {
-        console.warn('[VehiclesService] vehicle_availability RPC failed, using equivalent table checks:', error.message);
+        logger.warn('vehicles_service.vehicle_availability_rpc_failed_using', { error });
       }
     } catch (rpcError) {
-      console.warn('[VehiclesService] vehicle_availability RPC threw, using equivalent table checks:', rpcError);
+      logger.warn('vehicles_service.vehicle_availability_rpc_threw_using', { error: rpcError });
     }
 
     // 2. Vérification équivalente sur les tables : lit des réservations et blocages privés, donc service-role
@@ -280,7 +281,7 @@ export class VehiclesService {
           .gte('end_date', startDate),
       ]);
       if (vehicleRes.error || bookingsRes.error || blocksRes.error) {
-        console.error('[VehiclesService] Availability table checks failed:', vehicleRes.error?.message ?? bookingsRes.error?.message ?? blocksRes.error?.message);
+        logger.error('vehicles_service.availability_table_checks_failed', { detail: vehicleRes.error?.message ?? bookingsRes.error?.message ?? blocksRes.error?.message });
         return 'UNKNOWN';
       }
       const vehicleRow = vehicleRes.data as
@@ -298,7 +299,7 @@ export class VehiclesService {
         formatLocalDate(new Date())
       );
     } catch (fallbackError) {
-      console.error('[VehiclesService] Availability table checks threw:', fallbackError);
+      logger.error('vehicles_service.availability_table_checks_threw', { error: fallbackError });
       return 'UNKNOWN';
     }
   }
@@ -327,14 +328,14 @@ export class VehiclesService {
           p_end_date: endDate,
         });
         if (error || !Array.isArray(data)) {
-          console.warn('[VehiclesService] Batch availability failed:', error?.message ?? 'unexpected response');
+          logger.warn('vehicles_service.batch_availability_failed', { detail: error?.message ?? 'unexpected response' });
           return null;
         }
         for (const row of data as { vehicle_id: string; available: boolean }[]) result[row.vehicle_id] = Boolean(row.available);
       }
       return result;
     } catch (error) {
-      console.warn('[VehiclesService] Batch availability threw:', error);
+      logger.warn('vehicles_service.batch_availability_threw', { error });
       return null;
     }
   }
@@ -376,7 +377,7 @@ export class VehiclesService {
           .gte('end_date', window.from),
       ]);
       if (vehicleRes.error || bookingsRes.error || blocksRes.error) {
-        console.error('[VehiclesService] Unavailable ranges lookup failed:', vehicleRes.error?.message ?? bookingsRes.error?.message ?? blocksRes.error?.message);
+        logger.error('vehicles_service.unavailable_ranges_lookup_failed', { detail: vehicleRes.error?.message ?? bookingsRes.error?.message ?? blocksRes.error?.message });
         return { status: 'UNKNOWN' };
       }
       const vehicleRow = vehicleRes.data as
@@ -395,7 +396,7 @@ export class VehiclesService {
       );
       return { status: 'OK', closed, ranges };
     } catch (error) {
-      console.error('[VehiclesService] Unavailable ranges lookup threw:', error);
+      logger.error('vehicles_service.unavailable_ranges_lookup_threw', { error });
       return { status: 'UNKNOWN' };
     }
   }

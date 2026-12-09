@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 import { jsPDF } from 'jspdf';
 import type { Booking } from '@/types';
 import { bookingStatusLabel, bookingStatusTone, bookingNextStepHint } from '@/lib/bookings/status';
@@ -432,7 +433,7 @@ function renderBookingPdf(booking: Booking, d: Density, logo: LogoData | null, g
       doc.addImage(logo.dataUrl, format, tile.x + (tile.w - drawW) / 2, tile.y + (tile.h - drawH) / 2, drawW, drawH, 'clickdrive-logo', 'FAST');
       logoDrawn = true;
     } catch (error) {
-      console.warn('[PdfService] Logo non affiché, en-tête textuel utilisé :', error);
+      logger.warn('pdf_service.logo_non_affiche_en_tete', { error });
     }
   }
 

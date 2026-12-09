@@ -1,3 +1,4 @@
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { serverError } from '@/lib/api/server-error';
@@ -14,7 +15,7 @@ const capacitySchema = z.object({
  * Capacité (nombre de véhicules) d'une formule d'abonnement. Une transaction SQL contrôle l'ordre des formules,
  * refuse toute modification qui mettrait une agence abonnée en infraction, et alimente le journal d'audit.
  */
-export async function PATCH(request: NextRequest) {
+async function handlePatch(request: NextRequest) {
   const gate = await requirePlatformPermissionApi('agencies.update');
   if (gate.denied) return gate.denied;
 
@@ -37,3 +38,5 @@ export async function PATCH(request: NextRequest) {
     return serverError(error, '/api/admin/subscription-plans', 'Erreur lors de la mise à jour de la capacité.');
   }
 }
+
+export const PATCH = withObservability('/api/admin/subscription-plans', handlePatch);

@@ -89,8 +89,8 @@ describe('Cache HTTP partagé (CDN) : uniquement les routes publiques sans donn�
 
   /** Texte du gestionnaire GET d'une route (jusqu'au gestionnaire exporté suivant) */
   const getHandlerOf = (text: string): string => {
-    const start = text.indexOf('export async function GET');
-    const next = text.indexOf('export async function', start + 10);
+    const start = text.indexOf('async function handleGet');
+    const next = text.indexOf('async function handle', start + 10);
     return text.slice(start, next === -1 ? undefined : next);
   };
 

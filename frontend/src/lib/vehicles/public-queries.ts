@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 import { cache } from 'react';
 import { vehiclesService } from '@/lib/services/vehicles.service';
 import { findPublicVehicle, getPublicCatalog } from '@/lib/services/public-catalog.service';
@@ -36,7 +37,7 @@ export async function getPublicAlternatives(vehicle: Vehicle, limit = 6): Promis
       findSameModelAlternatives({ currentVehicle: vehicle, allVehicles: catalog, allBookings: [] }).slice(0, limit)
     );
   } catch (error) {
-    console.error('[PublicQueries] Alternatives indisponibles :', error instanceof Error ? error.message : error);
+    logger.error('public_queries.alternatives_indisponibles', { error });
     return [];
   }
 }

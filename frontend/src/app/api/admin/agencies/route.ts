@@ -1,3 +1,5 @@
+import { logger } from '@/lib/observability/logger';
+import { withObservability } from '@/lib/observability/api';
 import { invalidatePublicCatalog } from '@/lib/cache/public-catalog';
 import { NextRequest, NextResponse } from 'next/server';
 import type { AccessPermission } from '@clickdrive/shared/roles';
@@ -20,7 +22,7 @@ function failure(message: string, status: number) {
   return NextResponse.json({ success: false, error: message }, { status });
 }
 
-export async function GET(request: NextRequest) {
+async function handleGet(request: NextRequest) {
   const gate = await requirePlatformPermissionApi('agencies.read');
   if (gate.denied) return gate.denied;
 
@@ -76,7 +78,7 @@ export async function GET(request: NextRequest) {
     .range(from, from + pageSize - 1);
 
   if (error) {
-    console.error('[AdminAgencies] Listing failed:', error.message);
+    logger.error('admin_agencies.listing_failed', { error });
     return failure('Impossible de charger les agences.', 500);
   }
 
@@ -103,7 +105,7 @@ export async function GET(request: NextRequest) {
   });
 }
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   const permission: AccessPermission = 'agencies.create';
   const gate = await requirePlatformPermissionApi(permission);
   if (gate.denied) return gate.denied;
@@ -169,7 +171,7 @@ export async function POST(request: NextRequest) {
     if (authError.message?.includes('already registered') || authError.message?.includes('already been registered')) {
       return failure('Cette adresse e-mail est déjà enregistrée dans le système d’authentification.', 409);
     }
-    console.error('[AdminAgencies] Auth user creation failed:', authError.message);
+    logger.error('admin_agencies.auth_user_creation_failed', { error: authError });
     return failure(`Échec de création du compte d'accès : ${authError.message}`, 500);
   }
 
@@ -267,9 +269,12 @@ export async function POST(request: NextRequest) {
     );
   } catch (rollbackError) {
     // Nettoyage en cas d'échec pour éviter tout compte auth orphelin
-    console.error('[AdminAgencies] Rollback during agency creation:', rollbackError);
+    logger.error('admin_agencies.rollback_during_agency_creation', { error: rollbackError });
     await adminClient.auth.admin.deleteUser(authUserId).catch(() => null);
     const msg = rollbackError instanceof Error ? rollbackError.message : 'Erreur interne de création.';
     return failure(msg, 500);
   }
 }
+
+export const GET = withObservability('/api/admin/agencies', handleGet);
+export const POST = withObservability('/api/admin/agencies', handlePost);

@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 import { whatsappService } from '@/lib/services/whatsapp.service';
 import type { Locale } from '@/lib/i18n/config';
 
@@ -82,7 +83,7 @@ export async function sendBookingTemplate(
     );
     return result.success ? 'sent' : 'failed';
   } catch (error) {
-    console.error(`[WhatsApp] Modèle ${key} non envoyé pour ${context.bookingRef} :`, error instanceof Error ? error.message : error);
+    logger.error('whatsapp_template.not_sent', { template: key, reference: context.bookingRef, error });
     return 'failed';
   }
 }

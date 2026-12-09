@@ -44,17 +44,17 @@ const EXPECTED: Record<string, string> = {
   'app/api/agencies/[id]/contracts/templates/[templateId]/versions/[versionId]/render-preview/route.ts POST': 'contracts.generate',
 };
 
-type Handler = { key: string; method: string; body: string };
+type Handler = { key: string; method: string; body: string; wrapped: boolean };
 
 function handlers(): Handler[] {
   return walk(CONTRACT_API, (file) => file.endsWith('route.ts')).flatMap((file) => {
     const source = read(file);
     return source
-      .split(/(?=export async function (?:GET|POST|PUT|PATCH|DELETE)\b)/)
-      .filter((part) => part.startsWith('export async function'))
+      .split(/(?=^async function handle(?:Get|Post|Put|Patch|Delete)(?![A-Za-z]))/m)
+      .filter((part) => part.startsWith('async function handle'))
       .map((part) => {
-        const method = /export async function (\w+)/.exec(part)![1];
-        return { key: `${rel(file)} ${method}`, method, body: part };
+        const method = /async function handle(\w+)/.exec(part)![1].toUpperCase();
+        return { key: `${rel(file)} ${method}`, method, body: part, wrapped: source.includes(`export const ${method} = withObservability(`) };
       });
   });
 }
@@ -75,6 +75,8 @@ describe('routes de contrats : contrôle d’accès', () => {
     expect(handler.body).not.toMatch(/body\.agencyId|parsed\.data\.agencyId|fields\.agencyId/);
     // Une erreur inattendue ne fuit pas : réponse neutre via le gestionnaire commun
     expect(handler.body).toContain('contractErrorResponse(');
+    // Observabilité : la méthode exportée est enveloppée (journal, identifiant de requête)
+    expect(handler.wrapped).toBe(true);
   });
 
   it('le Super Admin n’a aucun droit de contrat implicite, et les droits sensibles sont séparés par rôle', () => {

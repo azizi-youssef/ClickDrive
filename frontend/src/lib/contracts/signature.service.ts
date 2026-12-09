@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 import { requireServiceRoleClient } from '@/lib/supabase/privileged';
 import { ContractFileError, validateContractFile } from './file-validation';
 import { CONTRACTS_BUCKET, ContractServiceError, dbFailure, failFromCode } from './service-shared';
@@ -59,7 +60,7 @@ async function removeObject(path: string): Promise<void> {
     const supabase = await requireServiceRoleClient('contracts.signature.cleanup');
     await supabase.storage.from(CONTRACTS_BUCKET).remove([path]);
   } catch (error) {
-    console.error('[Contracts] Nettoyage du document signé impossible :', error instanceof Error ? error.message : error);
+    logger.error('contracts.nettoyage_du_document_signe_impossible', { error });
   }
 }
 
@@ -108,7 +109,7 @@ export const signatureService = {
       ({ error: uploadError } = await upload());
     }
     if (uploadError) {
-      console.error('[Contracts] Dépôt du document signé impossible :', uploadError.message);
+      logger.error('contracts.depot_du_document_signe_impossible', { error: uploadError });
       throw new ContractServiceError(503, 'STORAGE_UNAVAILABLE', 'Le document signé n’a pas pu être enregistré. Réessayez dans un instant.');
     }
 
@@ -146,7 +147,7 @@ export const signatureService = {
     const supabase = await requireServiceRoleClient('contracts.document.read');
     const { data, error } = await supabase.storage.from(CONTRACTS_BUCKET).download(path);
     if (error || !data) {
-      console.error('[Contracts] Lecture du document impossible :', error?.message);
+      logger.error('contracts.lecture_du_document_impossible', { error });
       throw new ContractServiceError(503, 'STORAGE_UNAVAILABLE', 'Le document n’est pas disponible pour le moment.');
     }
     if (data.size > MAX_DOCUMENT_BYTES) throw new ContractServiceError(413, 'document_too_large', 'Le document est trop volumineux pour être affiché.');

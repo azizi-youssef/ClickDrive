@@ -1,3 +1,5 @@
+import { logger } from '@/lib/observability/logger';
+import { withObservability } from '@/lib/observability/api';
 import { after, NextRequest, NextResponse } from 'next/server';
 import { whatsappService } from '@/lib/services';
 
@@ -15,7 +17,7 @@ export const dynamic = 'force-dynamic';
  * ========================================================================
  */
 
-export async function GET(request: NextRequest) {
+async function handleGet(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const mode = searchParams.get('hub.mode');
@@ -25,14 +27,14 @@ export async function GET(request: NextRequest) {
     const verifiedChallenge = whatsappService.verifyWebhook(mode, token, challenge);
 
     if (verifiedChallenge) {
-      console.log('[WhatsAppWebhook] Vérification du webhook Meta réussie.');
+      logger.info('whats_app_webhook.verification_du_webhook_meta_reussie');
       return new Response(verifiedChallenge, {
         status: 200,
         headers: { 'Content-Type': 'text/plain' },
       });
     }
 
-    console.warn('[WhatsAppWebhook] Échec de vérification du webhook Meta (token invalide ou mode incorrect).');
+    logger.warn('whats_app_webhook.echec_de_verification_du_webhook');
     return new Response('Vérification du webhook échouée.', { status: 403 });
   } catch (err: unknown) {
     const errorMsg = err instanceof Error ? err.message : 'Erreur de vérification';
@@ -40,10 +42,10 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   const rawBody = await request.text();
   if (!whatsappService.verifyWebhookSignature(rawBody, request.headers.get('x-hub-signature-256'))) {
-    console.warn('[WhatsAppWebhook] Signature X-Hub-Signature-256 invalide ou absente. Requête rejetée.');
+    logger.warn('whats_app_webhook.signature_x_hub_signature_256');
     return NextResponse.json({ success: false, error: 'Signature invalide' }, { status: 401 });
   }
 
@@ -52,7 +54,7 @@ export async function POST(request: NextRequest) {
     body = JSON.parse(rawBody);
   } catch {
     // Corps illisible : rien à rejouer, Meta ne doit pas renvoyer
-    console.error('[WhatsAppWebhook] Corps JSON invalide.');
+    logger.error('whats_app_webhook.corps_json_invalide');
     return NextResponse.json({ success: false, error: 'Corps JSON invalide' }, { status: 200 });
   }
 
@@ -61,12 +63,15 @@ export async function POST(request: NextRequest) {
     try {
       const summary = await whatsappService.processWebhookPayload(body);
       if (summary.duplicateMessages) {
-        console.log(`[WhatsAppWebhook] ${summary.duplicateMessages} message(s) déjà traité(s), ignoré(s).`);
+        logger.info('whatsapp_webhook.duplicate_messages_ignored', { count: summary.duplicateMessages });
       }
     } catch (err: unknown) {
-      console.error('[WhatsAppWebhook] Erreur lors du traitement:', err instanceof Error ? err.message : err);
+      logger.error('whats_app_webhook.erreur_lors_du_traitement', { error: err });
     }
   });
 
   return NextResponse.json({ success: true, received: true });
 }
+
+export const GET = withObservability('/api/webhooks/whatsapp', handleGet);
+export const POST = withObservability('/api/webhooks/whatsapp', handlePost);

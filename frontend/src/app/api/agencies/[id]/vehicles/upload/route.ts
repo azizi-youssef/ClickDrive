@@ -1,3 +1,5 @@
+import { logger } from '@/lib/observability/logger';
+import { withObservability } from '@/lib/observability/api';
 import { invalidatePublicCatalog } from '@/lib/cache/public-catalog';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAgencyPermissionApi } from '@/lib/auth/access-api';
@@ -15,7 +17,7 @@ function failure(message: string, status: number) {
   return NextResponse.json({ success: false, error: message }, { status });
 }
 
-export async function POST(request: NextRequest, context: RouteContext) {
+async function handlePost(request: NextRequest, context: RouteContext) {
   const { id: agencyId } = await context.params;
   const gate = await requireAgencyPermissionApi(agencyId, 'vehicles.manage');
   if (gate.denied) return gate.denied;
@@ -73,7 +75,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
       });
 
     if (uploadError) {
-      console.error('[AgencyVehicleUpload] Upload error:', uploadError.message);
+      logger.error('agency_vehicle_upload.upload_error', { error: uploadError });
       return failure('Le téléversement de la photo a échoué. Réessayez.', 500);
     }
 
@@ -114,7 +116,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
       const { error: insertErr } = await supabase.from('vehicle_images').insert(imagesToInsert);
       if (insertErr) {
-        console.error('[AgencyVehicleUpload] Auto-insert into vehicle_images error:', insertErr.message);
+        logger.error('agency_vehicle_upload.auto_insert_into_vehicle_images', { error: insertErr });
       } else {
         insertedCount = imagesToInsert.length;
       }
@@ -131,3 +133,5 @@ export async function POST(request: NextRequest, context: RouteContext) {
     },
   });
 }
+
+export const POST = withObservability('/api/agencies/[id]/vehicles/upload', handlePost);

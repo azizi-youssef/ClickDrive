@@ -1,3 +1,5 @@
+import { logger } from '@/lib/observability/logger';
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { requirePlatformPermissionApi } from '@/lib/auth/access-api';
 import { createClient, createAdminClient } from '@/lib/supabase/server';
@@ -10,7 +12,7 @@ function failure(message: string, status: number) {
   return NextResponse.json({ success: false, error: message }, { status });
 }
 
-export async function POST(request: NextRequest, context: RouteContext) {
+async function handlePost(request: NextRequest, context: RouteContext) {
   const { id } = await context.params;
   const gate = await requirePlatformPermissionApi('agencies.update');
   if (gate.denied) return gate.denied;
@@ -78,7 +80,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
   });
 
   if (authError) {
-    console.error('[AdminAgencies] Password reset failed:', authError.message);
+    logger.error('admin_agencies.password_reset_failed', { error: authError });
     return failure(`Échec de réinitialisation : ${authError.message}`, 500);
   }
 
@@ -104,3 +106,5 @@ export async function POST(request: NextRequest, context: RouteContext) {
     },
   });
 }
+
+export const POST = withObservability('/api/admin/agencies/[id]/reset-password', handlePost);

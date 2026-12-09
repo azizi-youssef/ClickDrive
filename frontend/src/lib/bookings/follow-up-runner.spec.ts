@@ -30,6 +30,7 @@ vi.mock('./notifications', () => ({
 vi.mock('@/lib/services/bookings.service', () => ({ bookingsService: { logEvent: mocks.logEvent } }));
 vi.mock('@/lib/services/vehicles.service', () => ({ vehiclesService: { getVehicles: mocks.getVehicles } }));
 
+import { logger } from '@/lib/observability/logger';
 import { runBookingFollowUp } from './follow-up-runner';
 
 /** Requête PostgREST simulée : chaque méthode est chaînable, l'attente renvoie `result` */
@@ -166,11 +167,11 @@ describe('Relances : sélection en base', () => {
   });
 
   it('migration absente : ancienne lecture, avec un avertissement', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
     const missing = { data: null, error: { code: 'PGRST202', message: 'Could not find the function' } };
     database({ pending: missing, reviews: missing, bookings: [booking('b5')] });
     const report = await runBookingFollowUp('https://clickdrive.ma', NOW);
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('migration 20261121000100'));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('function_missing'), expect.objectContaining({ migration: '20261121000100' }));
     expect(mocks.remindAgency).toHaveBeenCalledWith(expect.objectContaining({ id: 'b5' }), 'https://clickdrive.ma', 45);
     expect(report.reminders).toBe(1);
   });

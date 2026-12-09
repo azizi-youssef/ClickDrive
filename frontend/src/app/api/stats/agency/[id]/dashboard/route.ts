@@ -1,3 +1,4 @@
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { serverError } from '@/lib/api/server-error';
 import { requireAgencyPermissionApi } from '@/lib/auth/access-api';
@@ -7,7 +8,7 @@ type RouteContext = { params: Promise<{ id: string }> };
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
-export async function GET(_request: NextRequest, context: RouteContext) {
+async function handleGet(_request: NextRequest, context: RouteContext) {
   const { id } = await context.params;
   const gate = await requireAgencyPermissionApi(id, 'reports.read');
   if (gate.denied) return gate.denied;
@@ -38,3 +39,5 @@ export async function GET(_request: NextRequest, context: RouteContext) {
     return serverError(error, '/api/stats/agency/[id]/dashboard');
   }
 }
+
+export const GET = withObservability('/api/stats/agency/[id]/dashboard', handleGet);

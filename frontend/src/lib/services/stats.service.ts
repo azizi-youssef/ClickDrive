@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
 import { MOTORCYCLE_CATEGORIES } from '@/lib/vehicles/kind';
 import type { AdminStats, AgencyStats } from '@/lib/api/stats.api';
@@ -101,7 +102,7 @@ export class StatsService {
 
     const { data, error } = await supabase.rpc('admin_platform_statistics');
     if (error) {
-      console.error('[StatsService] Platform statistics failed:', error.message);
+      logger.error('stats_service.platform_statistics_failed', { error });
       throw new Error('Impossible de charger les statistiques de la plateforme.');
     }
     const result = asRecord(data);
@@ -137,7 +138,7 @@ export class StatsService {
       p_agency_id: agencyId,
     });
     if (error) {
-      console.error('[StatsService] Agency statistics failed:', error.message);
+      logger.error('stats_service.agency_statistics_failed', { error });
       throw new Error('Impossible de charger les indicateurs de cette agence.');
     }
     const result = asRecord(data);
@@ -163,7 +164,7 @@ export class StatsService {
 
     const { data, error } = await supabase.rpc('agency_finance_summary', { p_agency_id: agencyId, p_from: null, p_to: null });
     if (error) {
-      console.error('[StatsService] Agency finance summary failed:', error.message);
+      logger.error('stats_service.agency_finance_summary_failed', { error });
       throw new Error('Impossible de charger les données financières.');
     }
     const result = asRecord(data);
@@ -193,7 +194,7 @@ export class StatsService {
       p_to: range?.to ?? null,
     });
     if (error) {
-      console.error('[StatsService] Agency dashboard statistics failed:', error.message);
+      logger.error('stats_service.agency_dashboard_statistics_failed', { error });
       throw new Error("Impossible de charger les indicateurs de l'agence.");
     }
     const result = asRecord(data);
@@ -228,7 +229,7 @@ export class StatsService {
     });
     if (error) {
       if (error.code === '22023') throw new AnalyticsRangeError();
-      console.error('[StatsService] Agency analytics failed:', error.message);
+      logger.error('stats_service.agency_analytics_failed', { error });
       throw new Error("Impossible de charger les statistiques de l'agence.");
     }
     return parseAgencyAnalyticsReport(data);
@@ -249,7 +250,7 @@ export class StatsService {
     });
     if (error) {
       if (error.code === '22023') throw new AnalyticsRangeError();
-      console.error('[StatsService] Platform analytics failed:', error.message);
+      logger.error('stats_service.platform_analytics_failed', { error });
       throw new Error('Impossible de charger les statistiques de la plateforme.');
     }
     return parseAdminAnalyticsReport(data);
@@ -265,7 +266,7 @@ export class StatsService {
       p_agency_id: agencyId,
     });
     if (error) {
-      console.error('[StatsService] Agency agenda failed:', error.message);
+      logger.error('stats_service.agency_agenda_failed', { error });
       throw new Error("Impossible de charger l'agenda de l'agence.");
     }
     const result = asRecord(data);

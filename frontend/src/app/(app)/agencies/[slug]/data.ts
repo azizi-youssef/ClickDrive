@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 import { PUBLIC_CATALOG_TAG } from '@/lib/cache/public-catalog';
 import { cache } from 'react';
 import { unstable_cache } from 'next/cache';
@@ -102,7 +103,7 @@ export async function loadAgencyVehicles(agencyId: string): Promise<Vehicle[] | 
     // Sérialisation explicite : seules des données JSON passent au composant client
     return JSON.parse(JSON.stringify(toPublicVehicles(vehicles))) as Vehicle[];
   } catch (error) {
-    console.error('[AgencyPage] Flotte indisponible :', error instanceof Error ? error.message : error);
+    logger.error('agency_page.flotte_indisponible', { error });
     return null;
   }
 }

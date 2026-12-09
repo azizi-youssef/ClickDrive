@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 import { after, NextRequest, NextResponse } from 'next/server';
 import { serverError } from '@/lib/api/server-error';
 import { notifyBookingCreated } from '@/lib/bookings/notifications';
@@ -34,7 +35,7 @@ async function handlePost(req: NextRequest) {
     const ip = clientIpFromRequest(req);
     const distributedLimit = await checkDistributedRateLimit(`booking-post:${ip}`, 8, 60_000).catch(
       (err) => {
-        console.warn('[RateLimit] Distributed rate limit check failed, using memory fallback:', err?.message);
+        logger.warn('rate_limit.distributed_rate_limit_check_failed', { error: err });
         return null;
       }
     );

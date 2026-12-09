@@ -1,9 +1,10 @@
+import { withObservability } from '@/lib/observability/api';
 import { NextResponse } from 'next/server';
 import { serverError } from '@/lib/api/server-error';
 import { requirePlatformPermissionApi } from '@/lib/auth/access-api';
 import { statsService } from '@/lib/services/stats.service';
 
-export async function GET() {
+async function handleGet() {
   const gate = await requirePlatformPermissionApi('agencies.read');
   if (gate.denied) return gate.denied;
 
@@ -14,3 +15,5 @@ export async function GET() {
     return serverError(error, '/api/stats/admin');
   }
 }
+
+export const GET = withObservability('/api/stats/admin', handleGet);

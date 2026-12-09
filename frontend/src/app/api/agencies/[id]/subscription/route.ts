@@ -1,3 +1,4 @@
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { serverError } from '@/lib/api/server-error';
 import { requireAgencyPermissionApi } from '@/lib/auth/access-api';
@@ -6,7 +7,7 @@ import { subscriptionService } from '@/lib/services/subscription.service';
 type RouteContext = { params: Promise<{ id: string }> };
 
 /** Formule en cours, demande de changement en attente de paiement (le cas échéant) et derniers règlements */
-export async function GET(_request: NextRequest, context: RouteContext) {
+async function handleGet(_request: NextRequest, context: RouteContext) {
   const { id: agencyId } = await context.params;
   const gate = await requireAgencyPermissionApi(agencyId, 'reports.read');
   if (gate.denied) return gate.denied;
@@ -28,7 +29,7 @@ export async function GET(_request: NextRequest, context: RouteContext) {
  * Demande de changement de formule. La formule actuelle reste active : la nouvelle ne s'applique
  * qu'une fois le paiement reçu et la demande validée par l'administration ClickDrive.
  */
-export async function POST(request: NextRequest, context: RouteContext) {
+async function handlePost(request: NextRequest, context: RouteContext) {
   const { id: agencyId } = await context.params;
   const gate = await requireAgencyPermissionApi(agencyId, 'agencies.update');
   if (gate.denied) return gate.denied;
@@ -54,7 +55,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
 }
 
 /** L'agence retire sa demande en attente */
-export async function DELETE(request: NextRequest, context: RouteContext) {
+async function handleDelete(request: NextRequest, context: RouteContext) {
   const { id: agencyId } = await context.params;
   const gate = await requireAgencyPermissionApi(agencyId, 'agencies.update');
   if (gate.denied) return gate.denied;
@@ -70,3 +71,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     return serverError(error, '/api/agencies/[id]/subscription', "Erreur lors de l'annulation de la demande.");
   }
 }
+
+export const GET = withObservability('/api/agencies/[id]/subscription', handleGet);
+export const POST = withObservability('/api/agencies/[id]/subscription', handlePost);
+export const DELETE = withObservability('/api/agencies/[id]/subscription', handleDelete);

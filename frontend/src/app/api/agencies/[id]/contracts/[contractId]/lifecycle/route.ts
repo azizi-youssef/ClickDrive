@@ -1,3 +1,4 @@
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { authorizeContractRequest, contractErrorResponse, isGuardResponse, jsonFailure, jsonOk } from '@/lib/contracts/route-helpers';
@@ -14,7 +15,7 @@ const bodySchema = z.discriminatedUnion('action', [
 ]);
 
 /** Annulation motivée ou archivage (contracts.archive) : l'historique et les fichiers sont conservés, rien n'est supprimé */
-export async function POST(request: NextRequest, context: RouteContext) {
+async function handlePost(request: NextRequest, context: RouteContext) {
   const { id, contractId } = await context.params;
   const guard = await authorizeContractRequest(request, id, 'contracts.archive', { mutating: true, rateKey: 'contracts-lifecycle', limit: 20, windowMs: 60_000 });
   if (isGuardResponse(guard)) return guard;
@@ -36,3 +37,5 @@ export async function POST(request: NextRequest, context: RouteContext) {
     return contractErrorResponse(error, '/api/agencies/[id]/contracts/[contractId]/lifecycle POST');
   }
 }
+
+export const POST = withObservability('/api/agencies/[id]/contracts/[contractId]/lifecycle', handlePost);

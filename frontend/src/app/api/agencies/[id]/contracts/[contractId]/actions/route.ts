@@ -1,3 +1,4 @@
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { customerInfoService } from '@/lib/contracts/customer-info.service';
@@ -34,7 +35,7 @@ const actionSchema = z.discriminatedUnion('action', [
  * généré n'est pas regénéré), regénérer avant signature (`regenerate`), passer en relecture puis prêt pour la signature.
  * La signature, l'annulation et l'archivage relèvent de droits distincts (phase 7).
  */
-export async function POST(request: NextRequest, context: RouteContext) {
+async function handlePost(request: NextRequest, context: RouteContext) {
   const { id, contractId } = await context.params;
   const guard = await authorizeContractRequest(request, id, 'contracts.generate', { mutating: true, rateKey: 'contracts-generate', limit: 20, windowMs: 60_000 });
   if (isGuardResponse(guard)) return guard;
@@ -73,3 +74,5 @@ export async function POST(request: NextRequest, context: RouteContext) {
     return contractErrorResponse(error, '/api/agencies/[id]/contracts/[contractId]/actions POST');
   }
 }
+
+export const POST = withObservability('/api/agencies/[id]/contracts/[contractId]/actions', handlePost);

@@ -19,6 +19,12 @@ describe('redact — champs sensibles par nom', () => {
     }
   );
 
+  it('masque « details » et « hint » d’une erreur Postgres (ils reprennent les valeurs de la ligne en cause)', () => {
+    const out = redact({ error: { code: '23505', message: 'duplicate key', details: 'Key (cin)=(AB123456) already exists.', hint: 'valeur 0612345678' } });
+    expect(JSON.stringify(out)).toContain('23505');
+    expect(JSON.stringify(out)).not.toMatch(/AB123456|0612345678/);
+  });
+
   it('masque en profondeur, dans les tableaux et les objets imbriqués', () => {
     const out = redact({ booking: { customer: { email: 'a@b.ma', phone: '0612345678' }, list: [{ token: 'x' }, { ok: 1 }] } });
     expect(JSON.stringify(out)).not.toMatch(/a@b\.ma|0612345678|"x"/);

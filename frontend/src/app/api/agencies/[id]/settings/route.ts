@@ -1,3 +1,5 @@
+import { logger } from '@/lib/observability/logger';
+import { withObservability } from '@/lib/observability/api';
 import { invalidatePublicCatalog } from '@/lib/cache/public-catalog';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAgencyPermissionApi } from '@/lib/auth/access-api';
@@ -42,7 +44,7 @@ const settingsUpdateSchema = z.object({
   motorcycle_duration_discounts: durationDiscountsSchema.optional(),
 });
 
-export async function GET(request: NextRequest, context: RouteContext) {
+async function handleGet(request: NextRequest, context: RouteContext) {
   const { id: agencyId } = await context.params;
   const gate = await requireAgencyPermissionApi(agencyId, 'agencies.read');
   if (gate.denied) return gate.denied;
@@ -66,7 +68,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
   });
 }
 
-export async function PATCH(request: NextRequest, context: RouteContext) {
+async function handlePatch(request: NextRequest, context: RouteContext) {
   const { id: agencyId } = await context.params;
   const gate = await requireAgencyPermissionApi(agencyId, 'agencies.update');
   if (gate.denied) return gate.denied;
@@ -94,7 +96,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     .single();
 
   if (error) {
-    console.error('[AgencySettings] Update error:', error.message);
+    logger.error('agency_settings.update_error', { error });
     return failure('Les paramètres n’ont pas pu être enregistrés. Réessayez.', 500);
   }
 
@@ -104,3 +106,6 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     data: updated,
   });
 }
+
+export const GET = withObservability('/api/agencies/[id]/settings', handleGet);
+export const PATCH = withObservability('/api/agencies/[id]/settings', handlePatch);

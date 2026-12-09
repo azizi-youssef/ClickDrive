@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 import { moroccoToday } from '@/lib/date/morocco';
 import { signedBookingLink } from '@/lib/auth/booking-access-link';
 import { deliverableCustomerEmail } from '@/lib/bookings/customer-email';
@@ -184,7 +185,7 @@ async function applySubmission(ctx: Context, values: unknown, by: 'CUSTOMER' | '
   try {
     status = (await generationService.evaluate(ctx.booking.agencyId, null, ctx.contract.id)).status;
   } catch (evaluationError) {
-    console.error('[Contracts] Réévaluation après saisie impossible :', evaluationError instanceof ContractServiceError ? evaluationError.code : 'erreur');
+    logger.error('contracts.reevaluation_apres_saisie_impossible', { detail: evaluationError instanceof ContractServiceError ? evaluationError.code : 'erreur' });
   }
   const refreshed = { ...ctx, contract: { ...ctx.contract, status } };
   const remaining = COLLECTING.has(status) ? await requestedFields(refreshed).catch(() => null) : null;
@@ -258,7 +259,7 @@ export const customerInfoService = {
       p_event_type: 'CUSTOMER_INFO_REQUESTED',
       p_metadata: { channel: 'email', fields: fields.length },
     });
-    if (logError) console.error('[Contracts] Journalisation de la demande impossible :', logError.message);
+    if (logError) logger.error('contracts.journalisation_de_la_demande_impossible', { error: logError });
     return { sent: true as const };
   },
 };

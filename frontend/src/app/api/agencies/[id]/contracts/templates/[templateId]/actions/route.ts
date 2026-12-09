@@ -1,3 +1,4 @@
+import { withObservability } from '@/lib/observability/api';
 import { NextRequest } from 'next/server';
 import {
   authorizeContractRequest,
@@ -17,7 +18,7 @@ export const dynamic = 'force-dynamic';
  * Actions sur un modèle : finaliser une version (irréversible), activer, désactiver, archiver, abandonner un brouillon.
  * Corps JSON { action, versionId? } ; contracts.manage. Chaque action revérifie l'agence et le droit côté base.
  */
-export async function POST(request: NextRequest, context: RouteContext) {
+async function handlePost(request: NextRequest, context: RouteContext) {
   const { id, templateId: rawTemplateId } = await context.params;
   const guard = await authorizeContractRequest(request, id, 'contracts.manage', {
     mutating: true,
@@ -59,3 +60,5 @@ export async function POST(request: NextRequest, context: RouteContext) {
     return contractErrorResponse(error, '/api/agencies/[id]/contracts/templates/[templateId]/actions POST');
   }
 }
+
+export const POST = withObservability('/api/agencies/[id]/contracts/templates/[templateId]/actions', handlePost);

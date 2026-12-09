@@ -1,3 +1,4 @@
+import { logger } from '@/lib/observability/logger';
 import { Review } from '@/types';
 import { createClient, createPublicClient } from '@/lib/supabase/server';
 import { isUuid } from '@/lib/availability/status';
@@ -33,7 +34,7 @@ export class ReviewsService {
       .order('created_at', { ascending: false });
 
     if (error) {
-      console.error('[ReviewsService] getReviewsForVehicle error:', error.message);
+      logger.error('reviews_service.get_reviews_for_vehicle_error', { error });
       throw new Error('Impossible de charger les avis.');
     }
     return (data ?? []) as Review[];
@@ -56,7 +57,7 @@ export class ReviewsService {
       .single();
 
     if (error) {
-      console.error('[ReviewsService] addReview error:', error.message);
+      logger.error('reviews_service.add_review_error', { error });
       throw new Error('Impossible d\'ajouter l\'avis.');
     }
     return data as Review;

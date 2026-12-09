@@ -1,8 +1,10 @@
 /**
- * Journalisation structurée du suivi GPS (une ligne JSON par événement).
+ * Journalisation du suivi GPS : filtre les champs interdits puis délègue au journal structuré commun (logger).
  * Jamais de coordonnées, de signature, de secret, de charge utile ni de donnée de locataire : seuls des
  * compteurs, des codes de raison et des identifiants techniques sont journalisés.
  */
+
+import { logger } from '@/lib/observability/logger';
 
 type Level = 'info' | 'warn' | 'error';
 
@@ -18,8 +20,5 @@ function sanitize(fields: Record<string, unknown>): Record<string, unknown> {
 }
 
 export function trackingLog(level: Level, event: string, fields: Record<string, unknown> = {}): void {
-  const line = JSON.stringify({ ts: new Date().toISOString(), scope: 'tracking', level, event, ...sanitize(fields) });
-  if (level === 'error') console.error(line);
-  else if (level === 'warn') console.warn(line);
-  else console.log(line);
+  logger[level](`tracking.${event}`, { scope: 'tracking', ...sanitize(fields) });
 }
