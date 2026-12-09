@@ -43,9 +43,22 @@ function chain(result: unknown) {
   return new Proxy({}, handler);
 }
 
-function trap(label: string) {
+/**
+ * Enregistre l'accès puis le fait échouer comme le ferait un vrai client : par une promesse rejetée, jamais par une
+ * exception synchrone. (Une levée synchrone au milieu d'un `Promise.all([...])` laisserait les promesses déjà créées
+ * rejeter sans écouteur : « unhandled rejection », qui fait échouer Vitest en CI.)
+ */
+function trap(label: string): never {
   state.dataAccess.push(label);
-  throw new Error(`ACCÈS AUX DONNÉES AVANT REFUS : ${label}`);
+  const failure = () => Promise.reject(new Error(`ACCÈS AUX DONNÉES AVANT REFUS : ${label}`));
+  const handler: ProxyHandler<object> = {
+    get(_t, prop) {
+      if (prop === 'then') return (_resolve: unknown, reject: (e: unknown) => void) => failure().catch(reject);
+      if (prop === 'maybeSingle' || prop === 'single') return failure;
+      return () => new Proxy({}, handler);
+    },
+  };
+  return new Proxy({}, handler) as never;
 }
 
 vi.mock('@/lib/supabase/server', () => {
