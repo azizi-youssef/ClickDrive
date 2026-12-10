@@ -22,11 +22,11 @@ import { calculateRentalDays } from '@/lib/utils/pricing';
 import { cn } from '@/lib/utils';
 
 /**
- * L'accueil présente une sélection, pas le catalogue : 6 voitures (2 rangées) sur tablette et ordinateur,
- * 4 sur téléphone (une carte mesure ~500 px de haut). Le reste est à un clic, filtre conservé.
+ * L'accueil présente au moins 18 voitures (6 rangées de 3) sur tablette et ordinateur,
+ * 18 aussi sur téléphone, en carrousel horizontal. Le reste est à un clic, filtre conservé.
  */
-const FEATURED_LIMIT = 6;
-const MOBILE_FEATURED_LIMIT = 4;
+const FEATURED_LIMIT = 18;
+const MOBILE_FEATURED_LIMIT = 18;
 
 import {
   AlertCircle,
@@ -460,8 +460,8 @@ export function HomeClient({
               </Link>
             </div>
           ) : (
-            /* Sélection plafonnée (voir FEATURED_LIMIT) ; en mobile : carrousel horizontal aimanté (4 cartes max) */
-            <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 scrollbar-none sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3 max-sm:*:w-[82vw] max-sm:*:max-w-sm max-sm:*:shrink-0 max-sm:*:snap-start max-sm:[&>*:nth-child(n+5)]:hidden">
+            /* Sélection plafonnée (voir FEATURED_LIMIT) ; en mobile : carrousel horizontal aimanté (18 cartes max) */
+            <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 scrollbar-none sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3 max-sm:*:w-[82vw] max-sm:*:max-w-sm max-sm:*:shrink-0 max-sm:*:snap-start">
               {visibleVehicles.map((vehicle, index) => (
                 <VehicleCard
                   key={vehicle.id}

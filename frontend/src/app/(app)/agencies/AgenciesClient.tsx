@@ -209,8 +209,8 @@ export function AgenciesClient() {
 
         <div className="page-container hero-pt relative grid gap-10 pb-12 sm:pb-14 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-end lg:pb-16">
           <div>
-            <nav aria-label={l.breadcrumbAria} className="mb-6 flex items-center gap-1.5 text-xs font-medium text-slate-400">
-              <Link href="/" className="rounded transition-colors hover:text-white">
+            <nav aria-label={l.breadcrumbAria} className="mb-4 flex min-h-11 items-center gap-1.5 text-xs font-medium text-slate-400 sm:mb-6 sm:min-h-0">
+              <Link href="/" className="inline-flex min-h-11 items-center rounded transition-colors hover:text-white sm:min-h-0">
                 {l.home}
               </Link>
               <ChevronRight className="h-3.5 w-3.5 text-slate-600 rtl:rotate-180" aria-hidden="true" />
@@ -352,8 +352,8 @@ export function AgenciesClient() {
                       <span
                         className={
                           active
-                            ? 'rounded-md bg-white/15 px-1.5 text-[11px] tabular-nums'
-                            : 'rounded-md bg-canvas px-1.5 text-[11px] tabular-nums text-ink-tertiary'
+                            ? 'rounded-md bg-white/15 px-1.5 text-xs tabular-nums'
+                            : 'rounded-md bg-canvas px-1.5 text-xs tabular-nums text-ink-tertiary'
                         }
                       >
                         {city.count}
@@ -564,7 +564,7 @@ export function AgenciesClient() {
         <div className="mt-8 flex justify-center">
           <Link
             href="/search"
-            className="group inline-flex min-h-10 items-center gap-2 text-sm font-bold text-ink-tertiary transition-colors hover:text-accent-text"
+            className="group inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 text-sm font-bold text-ink transition-colors hover:border-ink hover:bg-ink hover:text-white"
           >
             {l.allVehicles}
             <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-1 motion-reduce:transition-none rtl:rotate-180 rtl:group-hover:-translate-x-1" aria-hidden="true" />
