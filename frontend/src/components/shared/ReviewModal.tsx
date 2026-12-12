@@ -97,7 +97,7 @@ export function ReviewModal({
       const res = await fetch('/api/reviews', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ bookingId, rating, comment: comment.trim() }),
+        body: JSON.stringify({ booking_id: bookingId, rating, comment: comment.trim() }),
       });
 
       if (!res.ok) {
@@ -195,13 +195,13 @@ export function ReviewModal({
                 <textarea
                   id="review-comment"
                   rows={4}
-                  maxLength={500}
+                  maxLength={1000}
                   placeholder={c.placeholder}
                   value={comment}
                   onChange={(e) => { setComment(e.target.value); setError(null); }}
                   className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 transition focus:border-brand focus:bg-white focus:outline-none focus:ring-1 focus:ring-brand"
                 />
-                <p className="mt-1 text-end text-xs text-slate-400">{comment.length} / 500</p>
+                <p className="mt-1 text-end text-xs text-slate-400">{comment.length} / 1000</p>
               </div>
 
               {/* Error */}

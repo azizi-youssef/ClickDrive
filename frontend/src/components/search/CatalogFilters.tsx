@@ -137,8 +137,9 @@ function OptionChip({
   );
 }
 
+// Même hauteur que les boutons-options (OptionChip) : 44 px au toucher, 40 px sur ordinateur
 const selectClass =
-  'h-11 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 text-[13px] font-semibold text-slate-800 transition focus:border-ink focus:outline-none focus:ring-2 focus:ring-ink/10';
+  'h-11 lg:h-10 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 text-[13px] font-semibold text-slate-800 transition focus:border-ink focus:outline-none focus:ring-2 focus:ring-ink/10';
 
 interface CatalogFiltersProps {
   filters: CatalogFilterState;
@@ -290,7 +291,7 @@ export function CatalogFilters({
         title={f.brandTitle}
         summary={filters.brand !== 'ALL' ? filters.brand : filters.brandQuery.trim() || undefined}
       >
-        <div className="relative mb-2.5">
+        <div className="relative mb-2">
           <Search
             className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
             aria-hidden="true"
@@ -304,13 +305,13 @@ export function CatalogFilters({
             value={filters.brandQuery}
             onChange={(e) => onChange({ brandQuery: e.target.value })}
             placeholder={f.brandPlaceholder}
-            className="h-11 w-full rounded-xl border border-slate-200 bg-white pe-11 ps-9 text-[13px] font-medium text-slate-800 placeholder:text-slate-400 focus:border-ink focus:outline-none focus:ring-2 focus:ring-ink/10"
+            className="h-11 lg:h-10 w-full rounded-xl border border-slate-200 bg-white pe-11 ps-9 text-[13px] font-medium text-slate-800 placeholder:text-slate-400 focus:border-ink focus:outline-none focus:ring-2 focus:ring-ink/10"
           />
           {filters.brandQuery && (
             <button
               type="button"
               onClick={() => onChange({ brandQuery: '' })}
-              className="absolute end-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              className="absolute end-1 top-1/2 flex h-9 w-9 -translate-y-1/2 lg:h-8 lg:w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
               aria-label={f.clearBrandSearch}
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />

@@ -76,10 +76,65 @@ describe('VehicleFormModal — formulaire véhicule de l’agence', () => {
     await user.click(screen.getByRole('button', { name: /Photos & Publication/ }));
     const dropzone = screen.getByRole('button', { name: 'Photos du véhicule' });
     expect(dropzone).toHaveAttribute('tabindex', '0');
+    // Sans photo, l'annonce ne peut pas être publiée : interrupteur désactivé et expliqué
     const publish = screen.getByRole('switch', { name: 'Publier immédiatement sur la marketplace' });
-    expect(publish).toBeChecked();
-    await user.click(publish);
+    expect(publish).toBeDisabled();
     expect(publish).not.toBeChecked();
+    expect(screen.getByText(/Ajoutez au moins une photo pour pouvoir publier/)).toBeInTheDocument();
+  });
+
+  it('fermer une saisie en cours demande confirmation ; une fiche intacte se ferme directement', async () => {
+    const user = userEvent.setup();
+    const { onClose } = renderForm();
+    await user.type(screen.getByLabelText(/Marque/), 'Dacia');
+    await user.click(screen.getByRole('button', { name: 'Annuler' }));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole('group', { name: 'Confirmer l’abandon' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Continuer la saisie' }));
+    expect(screen.queryByRole('group', { name: 'Confirmer l’abandon' })).not.toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Annuler' }));
+    await user.click(screen.getByRole('button', { name: 'Abandonner' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('erreur de validation : le champ en cause est signalé (aria-invalid), reçoit le focus, puis se rétablit', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await user.type(screen.getByLabelText(/Marque/), 'Dacia');
+    await user.type(screen.getByLabelText(/Modèle/), 'Duster');
+    await user.click(screen.getByRole('button', { name: 'Suivant' }));
+    const category = screen.getByLabelText(/Catégorie/);
+    expect(category).toHaveAttribute('aria-invalid', 'true');
+    await waitFor(() => expect(category).toHaveFocus());
+
+    await user.selectOptions(category, 'SUV');
+    expect(category).not.toHaveAttribute('aria-invalid');
+  });
+
+  it('étapes : une étape visitée et complète reçoit une coche, une étape à corriger est signalée', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await user.click(screen.getByRole('button', { name: /Tarifs & Conditions/ }));
+    await user.click(screen.getByRole('button', { name: /Photos & Publication/ }));
+    // Étape 2 visitée sans prix : à corriger ; étape 1 visitée sans marque : à corriger
+    expect(screen.getByRole('button', { name: /Tarifs & Conditions\s*\(à corriger\)/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Caractéristiques\s*\(à corriger\)/ })).toBeInTheDocument();
+  });
+
+  it('année hors limites : refusée dès l’étape 1, sans attendre le serveur', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await user.type(screen.getByLabelText(/Marque/), 'Dacia');
+    await user.type(screen.getByLabelText(/Modèle/), 'Duster');
+    await user.selectOptions(screen.getByLabelText(/Catégorie/), 'SUV');
+    await user.clear(screen.getByLabelText(/Année/));
+    await user.type(screen.getByLabelText(/Année/), '1990');
+    await user.click(screen.getByRole('button', { name: 'Suivant' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('L’année doit être comprise entre 2000 et');
+    expect(screen.getByLabelText(/Année/)).toHaveAttribute('aria-invalid', 'true');
   });
 
   it('nouvelle voiture : aucune valeur inventée (catégorie, kilométrage, équipements)', () => {
@@ -187,6 +242,11 @@ describe('VehicleFormModal — formulaire véhicule de l’agence', () => {
 
       await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(1));
       expect(await screen.findByRole('button', { name: 'Supprimer la photo' })).toBeInTheDocument();
+      // Avec une photo, la publication devient possible (et activée par défaut)
+      const publish = screen.getByRole('switch', { name: 'Publier immédiatement sur la marketplace' });
+      expect(publish).toBeEnabled();
+      expect(publish).toBeChecked();
+      expect(screen.getByAltText('Photo 1 sur 1')).toBeInTheDocument();
     } finally {
       fetchSpy.mockRestore();
     }

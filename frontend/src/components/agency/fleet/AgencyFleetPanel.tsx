@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { ConfirmDialog } from '@/components/agency/shell/Dialog';
 import Image from 'next/image';
 import {
@@ -307,8 +307,16 @@ export function AgencyFleetPanel({
     }
   };
 
+  // La pagination est en bas de la liste : à chaque changement de page, retour en haut de la liste
+  const panelRef = useRef<HTMLDivElement>(null);
+  const goToPage = (change: (p: number) => number) => {
+    setPage(change);
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    panelRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  };
+
   return (
-    <div className="space-y-6">
+    <div ref={panelRef} className="scroll-mt-20 space-y-6">
       {/* Top Banner & Action */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -698,7 +706,7 @@ export function AgencyFleetPanel({
             <button
               type="button"
               disabled={page <= 1}
-              onClick={() => setPage((p) => p - 1)}
+              onClick={() => goToPage((p) => p - 1)}
               className="rounded-xl border border-slate-200 px-3 py-1.5 font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-40"
             >
               Précédent
@@ -706,7 +714,7 @@ export function AgencyFleetPanel({
             <button
               type="button"
               disabled={page >= totalPages}
-              onClick={() => setPage((p) => p + 1)}
+              onClick={() => goToPage((p) => p + 1)}
               className="rounded-xl border border-slate-200 px-3 py-1.5 font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-40"
             >
               Suivant
@@ -723,6 +731,7 @@ export function AgencyFleetPanel({
           initialType={vehicleType}
           onClose={() => setEditingVehicle(null)}
           onSuccess={() => {
+            onNotify?.('success', editingVehicle === 'new' ? `${isMotoList ? 'Moto' : 'Voiture'} ajoutée à votre flotte.` : 'Modifications enregistrées.');
             setEditingVehicle(null);
             void loadVehicles();
             void loadSubscription();

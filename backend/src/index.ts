@@ -6,7 +6,6 @@ import helmet from 'helmet';
 import { vehiclesRouter } from './routes/vehicles.routes';
 import { agenciesRouter } from './routes/agencies.routes';
 import { bookingsRouter } from './routes/bookings.routes';
-import { reviewsRouter } from './routes/reviews.routes';
 import { statsRouter } from './routes/stats.routes';
 import { assertLegacyExpressApiEnabled } from './config/legacy-api';
 
@@ -50,7 +49,6 @@ app.get('/health', (_req, res) => {
 app.use('/api/vehicles', vehiclesRouter);
 app.use('/api/agencies', agenciesRouter);
 app.use('/api/bookings', bookingsRouter);
-app.use('/api/reviews', reviewsRouter);
 app.use('/api/stats', statsRouter);
 
 // ── 404 Handler ────────────────────────────────────────────────────────────

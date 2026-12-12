@@ -210,7 +210,7 @@ function SearchPageContent({ preload, vehicleType }: { preload: SearchPreload | 
   }, [typeScopedVehicles, filters, sortBy, searchPeriod, favoriteIds]);
 
   // ── Pagination ───────────────────────────────────────────────────────────
-  const PAGE_SIZE = 12; // 3 columns × 4 rows
+  const PAGE_SIZE = 18; // 3 colonnes × 6 rangées
 
   const { currentPage, totalPages, startIndex, endIndex, setPage, resetPage } = usePagination({
     pageSize: PAGE_SIZE,
@@ -271,6 +271,21 @@ function SearchPageContent({ preload, vehicleType }: { preload: SearchPreload | 
       }
     },
     [brands, updateFilters]
+  );
+
+  // Changement de page : le hook ne fait pas défiler (scroll: false). La pagination étant en bas de liste,
+  // on ramène en haut des résultats, sinon la nouvelle page s'ouvre sur ses dernières cartes.
+  const goToPage = useCallback(
+    (page: number) => {
+      setPage(page);
+      const heading = document.getElementById('results-heading');
+      if (heading) {
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        heading.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+        heading.focus({ preventScroll: true });
+      }
+    },
+    [setPage]
   );
 
   // Mobile : la barre « Filtres · Tri » flotte en bas d'écran dès que celle de la liste sort de la vue,
@@ -666,7 +681,7 @@ function SearchPageContent({ preload, vehicleType }: { preload: SearchPreload | 
                       <Pagination
                         currentPage={currentPage}
                         totalPages={totalPages}
-                        onPageChange={setPage}
+                        onPageChange={goToPage}
                         ariaLabel={catalog.pagination.navAria}
                         firstPageLabel={catalog.pagination.firstPage}
                         previousPageLabel={catalog.pagination.previousPage}

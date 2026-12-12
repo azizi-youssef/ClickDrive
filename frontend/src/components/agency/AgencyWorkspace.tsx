@@ -838,7 +838,10 @@ export function AgencyWorkspace({
               <VehicleFormModal
                 agencyId={agency.id}
                 onClose={() => setSection('fleet')}
-                onSuccess={() => setSection('fleet')}
+                onSuccess={() => {
+                  notify('success', 'Véhicule ajouté à votre flotte.');
+                  setSection('fleet');
+                }}
               />
             </div>
           )}

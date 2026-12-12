@@ -10,8 +10,17 @@ import { COMMON_FEATURES_BY_TYPE, MOTORCYCLE_LICENSES, MOTORCYCLE_LICENSE_LABELS
 import { cn } from '@/lib/utils';
 import { heading } from '@/lib/design/tokens';
 import { MOROCCAN_PLATE_REGEX, vehicleKindIssues, vehiclePricingIssues } from '@/lib/validations/vehicle';
-import { type EditableVehicle, RECOMMENDED_PHOTOS, TYPE_DEFAULTS, labelClass } from './vehicle-form-defaults';
+import { type EditableVehicle, RECOMMENDED_PHOTOS, TYPE_DEFAULTS, inputClass, labelClass, priceInputClass } from './vehicle-form-defaults';
 export type { EditableVehicle } from './vehicle-form-defaults';
+
+const STEPS = [
+  { n: 1 as const, label: 'Caractéristiques' },
+  { n: 2 as const, label: 'Tarifs & Conditions' },
+  { n: 3 as const, label: 'Photos & Publication' },
+];
+
+/** Problème d'une étape : message affiché et champ à mettre en évidence */
+type StepIssue = { message: string; field?: string };
 
 
 
@@ -35,6 +44,10 @@ export function VehicleFormModal({
   const [uploading, setUploading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Champ en cause (bordure rouge, focus) et étapes déjà ouvertes (coche ou repère « à corriger »)
+  const [errorField, setErrorField] = useState<string | null>(null);
+  const [visited, setVisited] = useState<ReadonlySet<number>>(() => new Set([1]));
+  const [confirmClose, setConfirmClose] = useState(false);
 
   const [form, setForm] = useState<EditableVehicle>(() => {
     if (initialVehicle) {
@@ -74,9 +87,23 @@ export function VehicleFormModal({
     }
   });
 
+  // Saisie en cours (champs modifiés ou photos ajoutées) : fermer demande une confirmation
+  const [initialSnapshot] = useState(() => JSON.stringify(form));
+  const dirty = JSON.stringify(form) !== initialSnapshot;
+  // Une annonce sans photo ne peut pas être publiée (sauf fiche déjà existante, qu'on ne dépublie pas en silence)
+  const canPublish = form.images.length > 0 || Boolean(form.id);
+  const requestClose = () => {
+    if (busy || uploading) return;
+    if (dirty) {
+      setConfirmClose(true);
+      return;
+    }
+    onClose();
+  };
+
   const fileInputRef = useRef<HTMLInputElement>(null);
   const titleId = useId();
-  const dialogRef = useModalDialog<HTMLDivElement>(true, { onClose, closeDisabled: busy || uploading });
+  const dialogRef = useModalDialog<HTMLDivElement>(true, { onClose: requestClose, closeDisabled: busy || uploading });
   const isMoto = form.vehicle_type === 'MOTORCYCLE';
   const typeLabel = VEHICLE_TYPE_LABELS[form.vehicle_type];
   const categories = categoriesForType(form.vehicle_type);
@@ -172,51 +199,108 @@ export function VehicleFormModal({
   };
 
   /** Valide les champs d'une étape avant d'avancer ou de soumettre (aligné sur le schéma Zod serveur). */
-  const validateStep = (targetStep: 1 | 2): string | null => {
+  const validateStep = (targetStep: 1 | 2): StepIssue | null => {
     if (targetStep === 1) {
       if (!form.brand.trim() || !form.model.trim()) {
-        return 'La marque et le modèle sont obligatoires.';
+        return {
+          message: 'La marque et le modèle sont obligatoires.',
+          field: form.brand.trim() ? 'vehicle-field-2' : 'vehicle-field-1',
+        };
       }
       if (form.brand.trim().length < 2) {
-        return 'La marque doit comporter au moins 2 caractères.';
+        return { message: 'La marque doit comporter au moins 2 caractères.', field: 'vehicle-field-1' };
+      }
+      const maxYear = new Date().getFullYear() + 1;
+      if (!Number.isInteger(form.year) || form.year < 2000 || form.year > maxYear) {
+        return { message: `L’année doit être comprise entre 2000 et ${maxYear}.`, field: 'vehicle-field-3' };
       }
       if (!form.category) {
-        return isMoto
-          ? 'Choisissez la catégorie de la moto (Scooter, Roadster, Trail, Sportive ou Custom).'
-          : 'Choisissez la catégorie du véhicule (Économique, SUV, Luxe…).';
+        return {
+          message: isMoto
+            ? 'Choisissez la catégorie de la moto (Scooter, Roadster, Trail, Sportive ou Custom).'
+            : 'Choisissez la catégorie du véhicule (Économique, SUV, Luxe…).',
+          field: 'vehicle-field-4',
+        };
+      }
+      const seatsMin = isMoto ? 1 : 2;
+      const seatsMax = isMoto ? 2 : 9;
+      if (!Number.isInteger(form.seats) || form.seats < seatsMin || form.seats > seatsMax) {
+        return {
+          message: isMoto ? 'Une moto compte 1 ou 2 places.' : 'Une voiture compte entre 2 et 9 places.',
+          field: 'vehicle-field-7',
+        };
+      }
+      if (!isMoto && (!Number.isInteger(form.doors) || form.doors < 2 || form.doors > 5)) {
+        return { message: 'Une voiture compte entre 2 et 5 portes.', field: 'vehicle-field-8' };
       }
       if (isMoto && form.fuel !== 'ELECTRIC' && !form.engine_cc) {
-        return 'Indiquez la cylindrée de la moto (en cm³).';
+        return { message: 'Indiquez la cylindrée de la moto (en cm³).', field: 'vehicle-engine-cc' };
+      }
+      if (isMoto && form.engine_cc != null && (form.engine_cc < 49 || form.engine_cc > 2500)) {
+        return { message: 'La cylindrée doit être comprise entre 49 et 2 500 cm³.', field: 'vehicle-engine-cc' };
       }
       const plate = form.license_plate?.trim();
       if (plate && !MOROCCAN_PLATE_REGEX.test(plate)) {
-        return 'Format d’immatriculation marocaine invalide (ex: 12345-A-50).';
+        return { message: 'Format d’immatriculation marocaine invalide (ex: 12345-A-50).', field: 'vehicle-field-10' };
       }
       const kindIssues = vehicleKindIssues(form);
-      if (kindIssues.length > 0) return kindIssues[0]!;
+      if (kindIssues.length > 0) return { message: kindIssues[0]! };
       return null;
     }
 
-    if (form.daily_price < 50) {
-      return 'Le tarif journalier doit être d’au moins 50 DH.';
+    if (!Number.isFinite(form.daily_price) || form.daily_price < 50) {
+      return { message: 'Le tarif journalier doit être d’au moins 50 DH.', field: 'vehicle-daily-price' };
     }
-    if (form.deposit < 0) {
-      return 'La caution ne peut pas être négative.';
+    if (!Number.isFinite(form.deposit) || form.deposit < 0) {
+      return { message: 'La caution ne peut pas être négative.', field: 'vehicle-deposit' };
+    }
+    if (!Number.isInteger(form.min_rental_days) || form.min_rental_days < 1 || form.min_rental_days > 30) {
+      return { message: 'La durée minimale doit être comprise entre 1 et 30 jours.', field: 'vehicle-field-11' };
     }
     const pricingIssues = vehiclePricingIssues(form);
-    if (pricingIssues.length > 0) return pricingIssues[0]!;
+    if (pricingIssues.length > 0) {
+      const message = pricingIssues[0]!;
+      return { message, field: message.includes('semaine') ? 'vehicle-field-12' : 'vehicle-field-13' };
+    }
     return null;
+  };
+
+  // Champ en erreur : en rouge tant que le problème signalé persiste, puis il se rétablit de lui-même
+  const liveIssue = errorField && step !== 3 ? validateStep(step) : null;
+  const invalid = (id: string): true | undefined => (errorField === id && liveIssue?.field === id ? true : undefined);
+
+  const goTo = (target: 1 | 2 | 3) => {
+    setStep(target);
+    setVisited((previous) => new Set(previous).add(target));
+  };
+
+  /** Étape déjà ouverte : complète (coche) ou à corriger (repère) ; l'étape en cours n'a pas de repère */
+  const stepState = (target: 1 | 2 | 3): 'idle' | 'done' | 'error' => {
+    if (target === step || !visited.has(target)) return 'idle';
+    if (target === 3) return 'done';
+    return validateStep(target) ? 'error' : 'done';
+  };
+
+  const showIssue = (issue: StepIssue, onStep: 1 | 2) => {
+    setError(issue.message);
+    setErrorField(issue.field ?? null);
+    goTo(onStep);
+    if (issue.field) {
+      const id = issue.field;
+      window.setTimeout(() => document.getElementById(id)?.focus(), 0);
+    }
   };
 
   const handleNextStep = () => {
     if (step !== 1 && step !== 2) return;
-    const stepError = validateStep(step);
-    if (stepError) {
-      setError(stepError);
+    const issue = validateStep(step);
+    if (issue) {
+      showIssue(issue, step);
       return;
     }
     setError(null);
-    setStep((s) => (s + 1) as 2 | 3);
+    setErrorField(null);
+    goTo((step + 1) as 2 | 3);
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -227,36 +311,37 @@ export function VehicleFormModal({
       return;
     }
 
-    const step1Error = validateStep(1);
-    if (step1Error) {
-      setError(step1Error);
-      setStep(1);
+    const step1Issue = validateStep(1);
+    if (step1Issue) {
+      showIssue(step1Issue, 1);
       return;
     }
 
     // Si l'utilisateur appuie sur Entrée à l'étape 1, avancer après validation de l'étape 1
     if (step === 1) {
       setError(null);
-      setStep(2);
+      setErrorField(null);
+      goTo(2);
       return;
     }
 
-    const step2Error = validateStep(2);
-    if (step2Error) {
-      setError(step2Error);
-      setStep(2);
+    const step2Issue = validateStep(2);
+    if (step2Issue) {
+      showIssue(step2Issue, 2);
       return;
     }
 
     // Si l'utilisateur appuie sur Entrée à l'étape 2, avancer après validation de l'étape 2
     if (step === 2) {
       setError(null);
-      setStep(3);
+      setErrorField(null);
+      goTo(3);
       return;
     }
 
     setBusy(true);
     setError(null);
+    setErrorField(null);
 
     try {
       const isEdit = Boolean(form.id);
@@ -267,7 +352,7 @@ export function VehicleFormModal({
       const res = await fetch(url, {
         method: isEdit ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, published: form.published && canPublish }),
       });
 
       const data = await res.json();
@@ -293,17 +378,17 @@ export function VehicleFormModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/60 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/60 backdrop-blur-sm sm:items-center sm:p-4">
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="relative w-full max-w-3xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl outline-none"
+        className="relative flex max-h-dvh w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white shadow-2xl outline-none sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-100 bg-ink px-6 py-4 text-white">
+        <div className="flex shrink-0 items-center justify-between border-b border-slate-100 bg-ink px-4 py-4 text-white sm:px-6">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-action text-white">
               {isMoto ? <Motorbike className="h-5 w-5" aria-hidden="true" /> : <Car className="h-5 w-5" aria-hidden="true" />}
@@ -317,97 +402,71 @@ export function VehicleFormModal({
                     : 'Ajouter un nouveau véhicule'}
               </h2>
               <p className="text-xs text-slate-300">
-                Flotte ClickDrive — Tarification certifiée & disponibilité
+                {form.id ? 'Mettez à jour la fiche, les tarifs et les photos.' : 'Fiche, tarifs et photos en trois étapes.'}
               </p>
             </div>
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={requestClose}
             aria-label="Fermer"
-            className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white"
+            className="-me-2 flex h-11 w-11 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-white"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
-        {/* Stepper Tabs */}
-        <div className="flex overflow-x-auto border-b border-slate-200 bg-slate-50 px-3 pt-3 text-xs font-medium sm:px-6 sm:text-sm">
-          <button
-            type="button"
-            onClick={() => setStep(1)}
-            aria-current={step === 1 ? 'step' : undefined}
-            className={cn(
-              'flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-2.5 pb-2.5 transition-colors sm:px-4 sm:pb-3',
-              step === 1
-                ? 'border-brand font-semibold text-ink'
-                : 'border-transparent text-slate-500 hover:text-slate-900'
-            )}
-          >
-            <span
-              className={cn(
-                'flex h-5 w-5 items-center justify-center rounded-full text-xs',
-                step === 1 ? 'bg-action text-white' : 'bg-slate-200 text-slate-700'
-              )}
-            >
-              1
-            </span>
-            Caractéristiques
-          </button>
-          <button
-            type="button"
-            onClick={() => setStep(2)}
-            aria-current={step === 2 ? 'step' : undefined}
-            className={cn(
-              'flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-2.5 pb-2.5 transition-colors sm:px-4 sm:pb-3',
-              step === 2
-                ? 'border-brand font-semibold text-ink'
-                : 'border-transparent text-slate-500 hover:text-slate-900'
-            )}
-          >
-            <span
-              className={cn(
-                'flex h-5 w-5 items-center justify-center rounded-full text-xs',
-                step === 2 ? 'bg-action text-white' : 'bg-slate-200 text-slate-700'
-              )}
-            >
-              2
-            </span>
-            Tarifs & Conditions
-          </button>
-          <button
-            type="button"
-            onClick={() => setStep(3)}
-            aria-current={step === 3 ? 'step' : undefined}
-            className={cn(
-              'flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-2.5 pb-2.5 transition-colors sm:px-4 sm:pb-3',
-              step === 3
-                ? 'border-brand font-semibold text-ink'
-                : 'border-transparent text-slate-500 hover:text-slate-900'
-            )}
-          >
-            <span
-              className={cn(
-                'flex h-5 w-5 items-center justify-center rounded-full text-xs',
-                step === 3 ? 'bg-action text-white' : 'bg-slate-200 text-slate-700'
-              )}
-            >
-              3
-            </span>
-            Photos & Publication
-          </button>
+        {/* Étapes : coche si l'étape est complète, repère ambre si elle est à corriger */}
+        <div className="flex shrink-0 overflow-x-auto border-b border-slate-200 bg-slate-50 px-3 pt-3 text-xs font-medium sm:px-6 sm:text-sm">
+          {STEPS.map(({ n, label }) => {
+            const state = stepState(n);
+            return (
+              <button
+                key={n}
+                type="button"
+                onClick={() => goTo(n)}
+                aria-current={step === n ? 'step' : undefined}
+                className={cn(
+                  'flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-2.5 pb-2.5 transition-colors sm:px-4 sm:pb-3',
+                  step === n
+                    ? 'border-brand font-semibold text-ink'
+                    : 'border-transparent text-slate-500 hover:text-slate-900'
+                )}
+              >
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'flex h-5 w-5 items-center justify-center rounded-full text-xs',
+                    step === n
+                      ? 'bg-action text-white'
+                      : state === 'done'
+                        ? 'bg-emerald-600 text-white'
+                        : state === 'error'
+                          ? 'bg-amber-500 text-white'
+                          : 'bg-slate-200 text-slate-700'
+                  )}
+                >
+                  {state === 'done' ? <Check className="h-3 w-3" /> : state === 'error' ? '!' : n}
+                </span>
+                {label}
+                {state === 'done' && <span className="sr-only">{' '}(complète)</span>}
+                {state === 'error' && <span className="sr-only">{' '}(à corriger)</span>}
+              </button>
+            );
+          })}
         </div>
 
         {/* Error Alert */}
         {error && (
-          <div role="alert" className="mx-6 mt-4 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          <div role="alert" id="vehicle-field-error" className="mx-4 mt-4 flex shrink-0 items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 sm:mx-6">
             <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{error}</span>
           </div>
         )}
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} onKeyDown={handleKeyDown} className="max-h-[65vh] overflow-y-auto p-6">
+        <form onSubmit={handleSubmit} onKeyDown={handleKeyDown} className="flex min-h-0 flex-1 flex-col">
+          <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
           {/* STEP 1: Specs */}
           {step === 1 && (
             <div className="space-y-4">
@@ -448,56 +507,56 @@ export function VehicleFormModal({
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="vehicle-field-1" className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-600">
+                  <label htmlFor="vehicle-field-1" className={labelClass}>
                     Marque *
                   </label>
                   <input
-                    id="vehicle-field-1"
+                    id="vehicle-field-1" aria-invalid={invalid('vehicle-field-1')} aria-describedby={invalid('vehicle-field-1') ? 'vehicle-field-error' : undefined}
                     type="text"
                     required
                     placeholder={isMoto ? 'Ex: Yamaha, Honda, SYM...' : 'Ex: Dacia, Renault, Peugeot...'}
                     value={form.brand}
                     onChange={(e) => setForm({ ...form, brand: e.target.value })}
-                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
+                    className={inputClass}
                   />
                 </div>
                 <div>
-                  <label htmlFor="vehicle-field-2" className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-600">
+                  <label htmlFor="vehicle-field-2" className={labelClass}>
                     Modèle *
                   </label>
                   <input
-                    id="vehicle-field-2"
+                    id="vehicle-field-2" aria-invalid={invalid('vehicle-field-2')} aria-describedby={invalid('vehicle-field-2') ? 'vehicle-field-error' : undefined}
                     type="text"
                     required
                     placeholder={isMoto ? 'Ex: NMAX 125, Forza 350, MT-07...' : 'Ex: Duster, Clio 5, 208...'}
                     value={form.model}
                     onChange={(e) => setForm({ ...form, model: e.target.value })}
-                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
+                    className={inputClass}
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
                 <div>
-                  <label htmlFor="vehicle-field-3" className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-600">
+                  <label htmlFor="vehicle-field-3" className={labelClass}>
                     Année *
                   </label>
                   <input
-                    id="vehicle-field-3"
+                    id="vehicle-field-3" aria-invalid={invalid('vehicle-field-3')} aria-describedby={invalid('vehicle-field-3') ? 'vehicle-field-error' : undefined}
                     type="number"
                     min="2000"
                     max={new Date().getFullYear() + 1}
                     value={form.year}
                     onChange={(e) => setForm({ ...form, year: Number(e.target.value) })}
-                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
+                    className={inputClass}
                   />
                 </div>
                 <div>
-                  <label htmlFor="vehicle-field-4" className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-600">
-                    Catégorie
+                  <label htmlFor="vehicle-field-4" className={labelClass}>
+                    Catégorie *
                   </label>
                   <select
-                    id="vehicle-field-4"
+                    id="vehicle-field-4" aria-invalid={invalid('vehicle-field-4')} aria-describedby={invalid('vehicle-field-4') ? 'vehicle-field-error' : undefined}
                     value={form.category}
                     onChange={(e) => {
                       const nextCategory = e.target.value;
@@ -509,7 +568,7 @@ export function VehicleFormModal({
                       });
                     }}
                     required
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-brand focus:outline-none"
+                    className={inputClass}
                   >
                     <option value="" disabled>
                       Choisir…
@@ -522,7 +581,7 @@ export function VehicleFormModal({
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="vehicle-field-5" className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-600">
+                  <label htmlFor="vehicle-field-5" className={labelClass}>
                     {isMoto ? 'Boîte' : 'Transmission'}
                   </label>
                   <select
@@ -531,14 +590,14 @@ export function VehicleFormModal({
                     onChange={(e) =>
                       setForm({ ...form, transmission: e.target.value as 'MANUAL' | 'AUTOMATIC' })
                     }
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-brand focus:outline-none"
+                    className={inputClass}
                   >
                     <option value="MANUAL">{isMoto ? 'Manuelle (embrayage)' : 'Manuelle'}</option>
                     <option value="AUTOMATIC">{isMoto ? 'Automatique (scooter)' : 'Automatique'}</option>
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="vehicle-field-6" className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-600">
+                  <label htmlFor="vehicle-field-6" className={labelClass}>
                     Carburant
                   </label>
                   <select
@@ -550,7 +609,7 @@ export function VehicleFormModal({
                         fuel: e.target.value as 'DIESEL' | 'GASOLINE' | 'HYBRID' | 'ELECTRIC',
                       })
                     }
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-brand focus:outline-none"
+                    className={inputClass}
                   >
                     {!isMoto && <option value="DIESEL">Diesel</option>}
                     <option value="GASOLINE">Essence</option>
@@ -562,17 +621,17 @@ export function VehicleFormModal({
 
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
                 <div>
-                  <label htmlFor="vehicle-field-7" className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-600">
+                  <label htmlFor="vehicle-field-7" className={labelClass}>
                     Places
                   </label>
                   <input
-                    id="vehicle-field-7"
+                    id="vehicle-field-7" aria-invalid={invalid('vehicle-field-7')} aria-describedby={invalid('vehicle-field-7') ? 'vehicle-field-error' : undefined}
                     type="number"
                     min={isMoto ? 1 : 2}
                     max={isMoto ? 2 : 9}
                     value={form.seats}
                     onChange={(e) => setForm({ ...form, seats: Number(e.target.value) })}
-                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+                    className={inputClass}
                   />
                 </div>
                 {isMoto ? (
@@ -581,34 +640,34 @@ export function VehicleFormModal({
                       Cylindrée (cm³) *
                     </label>
                     <input
-                      id="vehicle-engine-cc"
+                      id="vehicle-engine-cc" aria-invalid={invalid('vehicle-engine-cc')} aria-describedby={invalid('vehicle-engine-cc') ? 'vehicle-field-error' : undefined}
                       type="number"
                       min="49"
                       max="2500"
                       placeholder="Ex: 125"
                       value={form.engine_cc ?? ''}
                       onChange={(e) => setForm({ ...form, engine_cc: e.target.value ? Number(e.target.value) : null })}
-                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+                      className={inputClass}
                     />
                   </div>
                 ) : (
                   <div>
-                    <label htmlFor="vehicle-field-8" className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-600">
+                    <label htmlFor="vehicle-field-8" className={labelClass}>
                       Portes
                     </label>
                     <input
-                    id="vehicle-field-8"
+                    id="vehicle-field-8" aria-invalid={invalid('vehicle-field-8')} aria-describedby={invalid('vehicle-field-8') ? 'vehicle-field-error' : undefined}
                       type="number"
                       min="2"
                       max="5"
                       value={form.doors}
                       onChange={(e) => setForm({ ...form, doors: Number(e.target.value) })}
-                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+                      className={inputClass}
                     />
                   </div>
                 )}
                 <div>
-                  <label htmlFor="vehicle-field-9" className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-600">
+                  <label htmlFor="vehicle-field-9" className={labelClass}>
                     Kilométrage actuel
                   </label>
                   <input
@@ -618,20 +677,20 @@ export function VehicleFormModal({
                     placeholder="Ex: 42000"
                     value={form.mileage || ''}
                     onChange={(e) => setForm({ ...form, mileage: Number(e.target.value) })}
-                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+                    className={inputClass}
                   />
                 </div>
                 <div>
-                  <label htmlFor="vehicle-field-10" className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-600">
+                  <label htmlFor="vehicle-field-10" className={labelClass}>
                     Immatriculation
                   </label>
                   <input
-                    id="vehicle-field-10"
+                    id="vehicle-field-10" aria-invalid={invalid('vehicle-field-10')} aria-describedby={invalid('vehicle-field-10') ? 'vehicle-field-error' : undefined}
                     type="text"
                     placeholder="Ex: 54321-A-50"
                     value={form.license_plate ?? ''}
                     onChange={(e) => setForm({ ...form, license_plate: e.target.value })}
-                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+                    className={inputClass}
                   />
                 </div>
               </div>
@@ -655,7 +714,7 @@ export function VehicleFormModal({
                           features: airConditioning ? form.features : form.features.filter((f) => f !== 'Climatisation'),
                         });
                       }}
-                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-brand focus:outline-none"
+                      className={inputClass}
                     >
                       <option value="yes">Oui</option>
                       <option value="no">Non</option>
@@ -679,7 +738,7 @@ export function VehicleFormModal({
                       onChange={(e) =>
                         setForm({ ...form, license_required: (e.target.value || null) as MotorcycleLicense | null })
                       }
-                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-brand focus:outline-none"
+                      className={inputClass}
                     >
                       <option value="">À préciser au client</option>
                       {MOTORCYCLE_LICENSES.map((license) => (
@@ -696,7 +755,7 @@ export function VehicleFormModal({
               )}
 
               <div>
-                <p id="vehicle-features-label" className="mb-2 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-600">
+                <p id="vehicle-features-label" className="mb-2 block text-[13px] font-semibold text-slate-700">
                   Équipements & Options
                 </p>
                 <div className="flex flex-wrap gap-2" role="group" aria-labelledby="vehicle-features-label">
@@ -709,7 +768,7 @@ export function VehicleFormModal({
                         onClick={() => toggleFeature(feat)}
                         aria-pressed={active}
                         className={cn(
-                          'flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-all',
+                          'flex min-h-10 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[13px] font-medium transition-all',
                           active
                             ? 'border-brand bg-red-50 text-accent-text'
                             : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
@@ -730,19 +789,19 @@ export function VehicleFormModal({
             <div className="space-y-4">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-4">
-                  <label htmlFor="vehicle-daily-price" className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-700">
+                  <label htmlFor="vehicle-daily-price" className={labelClass}>
                     Prix par jour (DH) *
                   </label>
                   <div className="relative mt-1">
                     <input
-                      id="vehicle-daily-price"
+                      id="vehicle-daily-price" aria-invalid={invalid('vehicle-daily-price')} aria-describedby={invalid('vehicle-daily-price') ? 'vehicle-field-error' : undefined}
                       type="number"
                       required
                       min="50"
                       placeholder="Ex: 350"
                       value={form.daily_price || ''}
                       onChange={(e) => setForm({ ...form, daily_price: Number(e.target.value) })}
-                      className="w-full rounded-xl border border-slate-300 py-2.5 pl-3.5 pr-16 text-lg font-bold text-ink focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
+                      className={priceInputClass}
                     />
                     <span className="absolute right-3.5 top-2.5 text-sm font-semibold text-slate-400">
                       DH / jour
@@ -754,17 +813,17 @@ export function VehicleFormModal({
                 </div>
 
                 <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-4">
-                  <label htmlFor="vehicle-deposit" className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-700">
+                  <label htmlFor="vehicle-deposit" className={labelClass}>
                     Caution exigée (DH) *
                   </label>
                   <div className="relative mt-1">
                     <input
-                      id="vehicle-deposit"
+                      id="vehicle-deposit" aria-invalid={invalid('vehicle-deposit')} aria-describedby={invalid('vehicle-deposit') ? 'vehicle-field-error' : undefined}
                       type="number"
                       min="0"
                       value={form.deposit}
                       onChange={(e) => setForm({ ...form, deposit: Number(e.target.value) })}
-                      className="w-full rounded-xl border border-slate-300 py-2.5 pl-3.5 pr-16 text-lg font-bold text-ink focus:border-brand focus:outline-none"
+                      className={priceInputClass}
                     />
                     <span className="absolute right-3.5 top-2.5 text-sm font-semibold text-slate-400">
                       DH
@@ -793,7 +852,7 @@ export function VehicleFormModal({
                             ...(e.target.value ? {} : { insurance_excess: null }),
                           })
                         }
-                        className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-brand focus:outline-none"
+                        className={inputClass}
                       >
                         <option value="">Non renseignée</option>
                         <option value="THIRD_PARTY">Responsabilité civile (tiers)</option>
@@ -811,7 +870,7 @@ export function VehicleFormModal({
                         disabled={!form.insurance_coverage}
                         value={form.insurance_excess ?? ''}
                         onChange={(e) => setForm({ ...form, insurance_excess: e.target.value === '' ? null : Number(e.target.value) })}
-                        className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-brand focus:outline-none disabled:bg-slate-100"
+                        className={inputClass}
                       />
                     </div>
                   </div>
@@ -823,25 +882,25 @@ export function VehicleFormModal({
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div>
-                  <label htmlFor="vehicle-field-11" className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-600">
+                  <label htmlFor="vehicle-field-11" className={labelClass}>
                     Durée minimale (jours)
                   </label>
                   <input
-                    id="vehicle-field-11"
+                    id="vehicle-field-11" aria-invalid={invalid('vehicle-field-11')} aria-describedby={invalid('vehicle-field-11') ? 'vehicle-field-error' : undefined}
                     type="number"
                     min="1"
                     max="30"
                     value={form.min_rental_days}
                     onChange={(e) => setForm({ ...form, min_rental_days: Number(e.target.value) })}
-                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+                    className={inputClass}
                   />
                 </div>
                 <div>
-                  <label htmlFor="vehicle-field-12" className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-600">
+                  <label htmlFor="vehicle-field-12" className={labelClass}>
                     Prix semaine (Optionnel)
                   </label>
                   <input
-                    id="vehicle-field-12"
+                    id="vehicle-field-12" aria-invalid={invalid('vehicle-field-12')} aria-describedby={invalid('vehicle-field-12') ? 'vehicle-field-error' : undefined}
                     type="number"
                     min="0"
                     placeholder="Auto calculé si vide"
@@ -852,15 +911,15 @@ export function VehicleFormModal({
                         weekly_price: e.target.value ? Number(e.target.value) : null,
                       })
                     }
-                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+                    className={inputClass}
                   />
                 </div>
                 <div>
-                  <label htmlFor="vehicle-field-13" className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-600">
+                  <label htmlFor="vehicle-field-13" className={labelClass}>
                     Prix mensuel (Optionnel)
                   </label>
                   <input
-                    id="vehicle-field-13"
+                    id="vehicle-field-13" aria-invalid={invalid('vehicle-field-13')} aria-describedby={invalid('vehicle-field-13') ? 'vehicle-field-error' : undefined}
                     type="number"
                     min="0"
                     placeholder="Auto calculé si vide"
@@ -871,7 +930,7 @@ export function VehicleFormModal({
                         monthly_price: e.target.value ? Number(e.target.value) : null,
                       })
                     }
-                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+                    className={inputClass}
                   />
                 </div>
               </div>
@@ -881,10 +940,30 @@ export function VehicleFormModal({
           {/* STEP 3: Images & Publishing */}
           {step === 3 && (
             <div className="space-y-5">
+              {/* Récapitulatif : relecture avant la création */}
+              <div role="group" aria-label="Récapitulatif de la fiche" className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4 text-sm sm:grid-cols-4">
+                <div>
+                  <p className="text-xs font-semibold text-slate-500">{isMoto ? 'Moto' : 'Véhicule'}</p>
+                  <p className="font-semibold text-ink">{`${form.brand} ${form.model}`.trim() || '—'} {form.year}</p>
+                </div>
+                <div>
+                  <p className="text-xs font-semibold text-slate-500">Catégorie</p>
+                  <p className="font-semibold text-ink">{form.category || '—'}</p>
+                </div>
+                <div>
+                  <p className="text-xs font-semibold text-slate-500">Tarif</p>
+                  <p className="font-semibold text-ink">{form.daily_price > 0 ? `${form.daily_price.toLocaleString('fr-FR')} DH / jour` : '—'}</p>
+                </div>
+                <div>
+                  <p className="text-xs font-semibold text-slate-500">Caution</p>
+                  <p className="font-semibold text-ink">{`${form.deposit.toLocaleString('fr-FR')} DH`}</p>
+                </div>
+              </div>
+
               {/* Image Uploader */}
               <div>
                 <div className="mb-5">
-                  <label htmlFor="vehicle-description" className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-600">
+                  <label htmlFor="vehicle-description" className={labelClass}>
                     Présentation {isMoto ? 'de la moto' : 'du véhicule'}
                   </label>
                   <textarea
@@ -900,7 +979,7 @@ export function VehicleFormModal({
                     {(form.description ?? '').length}/1 500 caractères — affichée sur la fiche, elle aide le client à choisir.
                   </p>
                 </div>
-                <p id="vehicle-photos-label" className="mb-2 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-600">
+                <p id="vehicle-photos-label" className="mb-2 block text-[13px] font-semibold text-slate-700">
                   {isMoto ? 'Photos de la moto' : 'Photos du véhicule'}
                 </p>
                 <input
@@ -953,7 +1032,7 @@ export function VehicleFormModal({
                     <div className="flex flex-col items-center gap-2">
                       <Loader2 className="h-8 w-8 animate-spin text-accent-text" />
                       <p className="text-sm font-medium text-slate-600">
-                        Téléversement vers Supabase Storage...
+                        Envoi des photos en cours…
                       </p>
                     </div>
                   ) : (
@@ -1008,7 +1087,7 @@ export function VehicleFormModal({
                       >
                         <Image
                           src={imgUrl}
-                          alt="Véhicule"
+                          alt={`Photo ${idx + 1} sur ${form.images.length}`}
                           fill
                           className="object-cover"
                           unoptimized
@@ -1054,72 +1133,101 @@ export function VehicleFormModal({
                       Publier immédiatement sur la marketplace
                     </h3>
                     <p id="vehicle-publish-hint" className="text-xs text-slate-500">
-                      Rend le véhicule visible par les clients lors des recherches sur ClickDrive.
+                      {canPublish ? 'Rend le véhicule visible par les clients lors des recherches sur ClickDrive.' : 'Ajoutez au moins une photo pour pouvoir publier cette annonce.'}
                     </p>
                   </div>
-                  <label className="relative inline-flex cursor-pointer items-center">
+                  <label className="relative inline-flex cursor-pointer items-center has-[:disabled]:cursor-not-allowed">
                     <input
                       type="checkbox"
                       role="switch"
                       aria-labelledby="vehicle-publish-label"
                       aria-describedby="vehicle-publish-hint"
-                      checked={form.published}
+                      checked={form.published && canPublish}
+                      disabled={!canPublish}
                       onChange={(e) => setForm({ ...form, published: e.target.checked })}
                       className="peer sr-only"
                     />
-                    <div className="peer h-6 w-11 rounded-full bg-slate-300 peer-checked:bg-brand after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full"></div>
+                    <div className="peer h-6 w-11 rounded-full bg-slate-300 peer-disabled:opacity-50 peer-checked:bg-brand after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full"></div>
                   </label>
                 </div>
               </div>
             </div>
           )}
 
-          {/* Footer Actions */}
-          <div className="mt-6 flex items-center justify-between border-t border-slate-200 pt-4">
-            <div>
-              {step > 1 && (
-                <button
-                  type="button"
-                  onClick={() => setStep((s) => (s - 1) as 1 | 2)}
-                  className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-                >
-                  Précédent
-                </button>
-              )}
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={onClose}
-                className="rounded-xl px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100"
-              >
-                Annuler
-              </button>
-              {step < 3 ? (
-                <button
-                  type="button"
-                  onClick={handleNextStep}
-                  className="rounded-xl bg-ink px-5 py-2 text-sm font-semibold text-white hover:bg-slate-800"
-                >
-                  Suivant
-                </button>
-              ) : (
-                <button
-                  type="submit"
-                  disabled={busy || uploading}
-                  className="flex items-center gap-2 rounded-xl bg-action px-6 py-2 text-sm font-semibold text-white shadow hover:bg-red-700 disabled:opacity-50"
-                >
-                  {busy || uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                  {uploading
-                    ? 'Téléversement en cours...'
-                    : busy
-                      ? 'Enregistrement...'
-                      : form.id
-                        ? 'Enregistrer les modifications'
-                        : 'Créer et enregistrer'}
-                </button>
-              )}
-            </div>
+          </div>
+
+          {/* Pied fixe : toujours visible, même au bas d'une longue étape */}
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-white px-4 py-3 sm:px-6 sm:py-4">
+            {confirmClose ? (
+              <div role="group" aria-label="Confirmer l’abandon" className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-sm font-medium text-slate-800">
+                  Abandonner la saisie ? Les informations et les photos non enregistrées seront perdues.
+                </p>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmClose(false)}
+                    className="min-h-11 rounded-xl border border-slate-300 px-4 text-sm font-medium text-slate-700 hover:bg-slate-50 sm:min-h-10"
+                  >
+                    Continuer la saisie
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="min-h-11 rounded-xl bg-ink px-4 text-sm font-semibold text-white hover:bg-slate-800 sm:min-h-10"
+                  >
+                    Abandonner
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div>
+                  {step > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => goTo((step - 1) as 1 | 2)}
+                      className="min-h-11 rounded-xl border border-slate-300 px-4 text-sm font-medium text-slate-700 hover:bg-slate-50 sm:min-h-10"
+                    >
+                      Précédent
+                    </button>
+                  )}
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={requestClose}
+                    className="min-h-11 rounded-xl px-4 text-sm font-medium text-slate-600 hover:bg-slate-100 sm:min-h-10"
+                  >
+                    Annuler
+                  </button>
+                  {step < 3 ? (
+                    <button
+                      type="button"
+                      onClick={handleNextStep}
+                      className="min-h-11 rounded-xl bg-ink px-5 text-sm font-semibold text-white hover:bg-slate-800 sm:min-h-10"
+                    >
+                      Suivant
+                    </button>
+                  ) : (
+                    <button
+                      type="submit"
+                      disabled={busy || uploading}
+                      className="flex min-h-11 items-center gap-2 rounded-xl bg-action px-6 text-sm font-semibold text-white shadow hover:bg-red-700 disabled:opacity-50 sm:min-h-10"
+                    >
+                      {busy || uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                      {uploading
+                        ? 'Téléversement en cours...'
+                        : busy
+                          ? 'Enregistrement...'
+                          : form.id
+                            ? 'Enregistrer les modifications'
+                            : 'Créer et enregistrer'}
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
           </div>
         </form>
       </div>

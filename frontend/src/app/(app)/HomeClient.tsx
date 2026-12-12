@@ -245,7 +245,7 @@ export function HomeClient({
           sizes="100vw"
           className="-z-20 object-cover object-[70%_center]"
         />
-        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-r from-[#05080D]/95 via-[#05080D]/80 to-[#05080D]/55 sm:via-[#05080D]/70 sm:to-[#05080D]/25 rtl:bg-linear-to-l" />
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-r from-[#05080D]/80 via-[#05080D]/60 to-[#05080D]/35 sm:via-[#05080D]/50 sm:to-[#05080D]/8 rtl:bg-linear-to-l" />
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-t from-[#05080D] via-transparent to-transparent" />
 
         <div className="page-container pb-8 pt-6 sm:pb-12 sm:pt-12 lg:pb-16 lg:pt-16">

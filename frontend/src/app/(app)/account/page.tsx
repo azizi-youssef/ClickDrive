@@ -124,6 +124,16 @@ export default function AccountPage() {
       const data = await res.json();
       if (data.success && Array.isArray(data.bookings)) {
         setBookings(data.bookings);
+        // Avis déjà publiés : le bouton « Donner un avis » ne doit pas réapparaître après un rechargement
+        const supabase = createClient();
+        const ids = (data.bookings as Booking[]).filter((b) => b.status === 'COMPLETED').map((b) => b.id);
+        if (supabase && ids.length > 0) {
+          const { data: reviewed } = await supabase.from('reviews').select('booking_id').in('booking_id', ids);
+          const reviewedIds = ((reviewed ?? []) as { booking_id: string | null }[])
+            .map((r) => r.booking_id)
+            .filter((id): id is string => !!id);
+          setReviewedBookingIds(new Set(reviewedIds));
+        }
       }
     } catch (err) {
       console.error('[AccountPage] Error loading bookings:', err);
