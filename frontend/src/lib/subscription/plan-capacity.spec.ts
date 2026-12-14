@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { VEHICLE_SCOPE, planMaxLabel, planRangeWithScope, withCapacityFeatures } from './plan-capacity';
+import { planMaxLabel, planRangeWithScope, withCapacityFeatures } from './plan-capacity';
 
-describe('capacité d’une formule : voitures et motos confondues', () => {
-  it('« De 5 à 15 véhicules » précise que le plafond couvre les deux types', () => {
-    expect(planRangeWithScope({ min_vehicles: 5, max_vehicles: 15 })).toBe('De 5 à 15 véhicules (voitures et motos confondues)');
-    expect(planMaxLabel({ max_vehicles: 15 })).toBe(`Maximum 15 véhicules, ${VEHICLE_SCOPE}`);
+describe('capacité d’une formule : quota séparé voitures / motos', () => {
+  it('Starter : 15 voitures ET 15 motos', () => {
+    expect(planRangeWithScope({ min_vehicles: 5, max_vehicles: 15 })).toBe('De 5 à 15 véhicules par type');
+    expect(planMaxLabel({ max_vehicles: 15 })).toBe('Maximum 15 voitures et 15 motos');
   });
 
   it('capacité illimitée', () => {
@@ -15,9 +15,15 @@ describe('capacité d’une formule : voitures et motos confondues', () => {
   it('les lignes figées en base sont recalculées depuis la capacité réelle', () => {
     const stored = ['De 16 à 25 véhicules actifs au catalogue', 'Exports Excel', 'Au-delà de 45 véhicules : limite sur mesure sur devis'];
     expect(withCapacityFeatures(stored, { min_vehicles: 16, max_vehicles: 30 })).toEqual([
-      'Maximum 30 véhicules actifs (voitures et motos confondues)',
+      'Jusqu’à 30 voitures et 30 motos actives',
       'Exports Excel',
-      'Au-delà de 30 véhicules : limite sur mesure sur devis',
+      'Au-delà de 30 voitures ou motos : limite sur mesure sur devis',
+    ]);
+  });
+
+  it('ligne déjà reformulée : laissée telle quelle', () => {
+    expect(withCapacityFeatures(['Jusqu’à 15 voitures et 15 motos actives'], { min_vehicles: 1, max_vehicles: 15 })).toEqual([
+      'Jusqu’à 15 voitures et 15 motos actives',
     ]);
   });
 });

@@ -295,8 +295,13 @@ export interface AgencySubscription {
   agency_name?: string;
   plan: SubscriptionPlan;
   status: SubscriptionStatus;
+  /** Flotte du type le plus nombreux : la capacité vaut séparément pour les voitures et pour les motos */
   current_vehicles_count: number;
-  vehicle_capacity: number | null; // null = illimité
+  /** Véhicules actifs par type (chaque type a son propre quota) */
+  vehicles_by_type?: { CAR: number; MOTORCYCLE: number };
+  /** Quota atteint, par type */
+  at_capacity_by_type?: { CAR: boolean; MOTORCYCLE: boolean };
+  vehicle_capacity: number | null; // null = illimité, valable pour chaque type
   capacity_usage_pct: number;
   is_at_capacity: boolean;
   can_add_vehicle: boolean;

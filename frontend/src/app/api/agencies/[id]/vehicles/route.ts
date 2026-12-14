@@ -177,7 +177,7 @@ async function handlePost(request: NextRequest, context: RouteContext) {
 
   // Capacité de la formule, sur les données de la base. Fail-closed : vérification impossible = 503.
   // Le trigger SQL enforce_vehicle_capacity() rejoue le contrôle de façon atomique (ajouts simultanés).
-  const capacityCheck = await subscriptionService.canAgencyAddVehicle(agencyId);
+  const capacityCheck = await subscriptionService.canAgencyAddVehicle(agencyId, parsed.data.vehicle_type === 'MOTORCYCLE' ? 'MOTORCYCLE' : 'CAR');
   if (capacityCheck.unavailable) {
     return NextResponse.json(
       { success: false, error: capacityCheck.reason, code: 'CAPACITY_UNVERIFIABLE' },

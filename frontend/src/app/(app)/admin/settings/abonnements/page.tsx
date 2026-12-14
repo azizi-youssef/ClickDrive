@@ -96,7 +96,7 @@ export default function SubscriptionSettingsPage() {
                   Grille tarifaire par capacité de flotte
                 </h2>
                 <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-500 sm:text-sm">
-                  Les agences paient un abonnement mensuel calculé sur leur nombre maximal de véhicules, voitures et motos confondues. Le montant des locations leur revient entièrement.
+                  Les agences paient un abonnement mensuel calculé sur leur nombre maximal de véhicules ; le quota de la formule vaut séparément pour les voitures et pour les motos. Le montant des locations leur revient entièrement.
                 </p>
               </div>
             </div>
@@ -204,7 +204,7 @@ export default function SubscriptionSettingsPage() {
                     <div className="mt-6 border-t border-slate-100 pt-3.5">
                       <p className="text-[11px] font-medium text-slate-500">
                         {plan.max_vehicles !== null
-                          ? `Blocage automatique dès ${plan.max_vehicles + 1} véhicules (voitures et motos cumulées)`
+                          ? `Blocage automatique dès ${plan.max_vehicles + 1} véhicules pour un même type (voiture ou moto)`
                           : 'Aucun plafond de flotte'}
                       </p>
                       {plan.max_vehicles !== null && (

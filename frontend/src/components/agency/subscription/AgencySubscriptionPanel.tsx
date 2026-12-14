@@ -104,7 +104,7 @@ export function AgencySubscriptionPanel({ agencyId }: Props) {
           {/* Le titre de page (« Forfait et capacité ») suffit : pas de second titre qui le répète */}
           <p className="text-sm text-slate-500">
             <Sparkles className="me-1.5 inline h-4 w-4 -translate-y-px text-accent-text" aria-hidden="true" />
-            Gérez votre capacité de véhicules (voitures et motos confondues) : <strong>le montant de vos réservations vous revient entièrement</strong>.
+            Gérez votre capacité de véhicules (quota séparé voitures / motos) : <strong>le montant de vos réservations vous revient entièrement</strong>.
           </p>
         </div>
 

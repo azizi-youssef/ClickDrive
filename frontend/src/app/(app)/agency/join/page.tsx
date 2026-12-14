@@ -599,7 +599,7 @@ export default function AgencyJoinPage() {
                       htmlFor="join-fleet-size"
                       className="mb-2 block text-xs font-bold text-slate-700"
                     >
-                      Taille approximative de votre flotte (voitures et motos confondues)
+                      Taille approximative de votre flotte (par type : voitures, motos)
                     </label>
 
                     <div className="relative">

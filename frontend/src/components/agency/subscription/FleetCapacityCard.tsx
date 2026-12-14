@@ -14,6 +14,8 @@ import { ErrorBanner } from '@/components/agency/shell/Feedback';
 
 interface Props {
   subscription: AgencySubscription | null;
+  /** Type affiché sur la page : seul son quota colore l'alerte (les quotas voitures et motos sont indépendants) */
+  vehicleType?: 'CAR' | 'MOTORCYCLE';
   /** Lecture en cours (un cadre d'attente tant qu'il n'y a encore rien à afficher) */
   loading?: boolean;
   /** La lecture de la formule a échoué : sans donnée, on le dit et on propose de réessayer */
@@ -22,7 +24,7 @@ interface Props {
   onOpenUpgradeModal: () => void;
 }
 
-export function FleetCapacityCard({ subscription, loading, error, onRetry, onOpenUpgradeModal }: Props) {
+export function FleetCapacityCard({ subscription, vehicleType, loading, error, onRetry, onOpenUpgradeModal }: Props) {
   if (!subscription) {
     // Jamais de cadre d'attente indéfini : soit on charge, soit la lecture a échoué (message + réessayer),
     // soit il n'y a rien à montrer
@@ -41,8 +43,13 @@ export function FleetCapacityCard({ subscription, loading, error, onRetry, onOpe
     return null;
   }
 
-  const { plan, vehicle_capacity, is_at_capacity } = subscription;
+  const { plan, vehicle_capacity } = subscription;
   const isUnlimited = vehicle_capacity === null;
+  const byType = subscription.vehicles_by_type;
+  const fullByType = subscription.at_capacity_by_type;
+  const is_at_capacity = vehicleType ? fullByType?.[vehicleType] ?? subscription.is_at_capacity : subscription.is_at_capacity;
+  const fullNouns = fullByType ? ([fullByType.CAR && 'voitures', fullByType.MOTORCYCLE && 'motos'].filter(Boolean) as string[]) : [];
+  const usage = byType && !isUnlimited ? `Voitures : ${byType.CAR} / ${vehicle_capacity} · Motos : ${byType.MOTORCYCLE} / ${vehicle_capacity}` : null;
 
   return (
     <div
@@ -83,10 +90,13 @@ export function FleetCapacityCard({ subscription, loading, error, onRetry, onOpe
                 'Votre concession bénéficie d’un quota illimité de véhicules actifs.'
               ) : is_at_capacity ? (
                 <span className="text-red-700 font-semibold">
-                  Limite atteinte ! Vous ne pouvez plus ajouter de véhicule sans passer au palier supérieur.
+                  {fullNouns.length > 0 ? `Quota de ${fullNouns.join(' et de ')} atteint` : 'Limite atteinte'}
+                  {usage ? ` (${usage}).` : '.'} Passez au palier supérieur pour en ajouter.
                 </span>
               ) : (
-                'Votre formule dispose encore de capacité disponible pour de nouveaux véhicules.'
+                usage
+                  ? `${usage}. Les quotas des voitures et des motos sont indépendants.`
+                  : 'Votre formule dispose encore de capacité disponible pour de nouveaux véhicules.'
               )}
             </p>
           </div>

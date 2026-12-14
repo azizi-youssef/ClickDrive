@@ -68,3 +68,29 @@ describe('Carte de capacité du parc — jamais de cadre d’attente indéfini',
     expect(onOpenUpgradeModal).toHaveBeenCalled();
   });
 });
+
+describe('Carte de capacité du parc — quotas indépendants voitures / motos', () => {
+  const starterFullOfCars = subscription({
+    plan: { name: 'Starter' } as AgencySubscription['plan'],
+    current_vehicles_count: 15,
+    vehicle_capacity: 15,
+    is_at_capacity: true,
+    vehicles_by_type: { CAR: 15, MOTORCYCLE: 0 },
+    at_capacity_by_type: { CAR: true, MOTORCYCLE: false },
+  });
+
+  it('page Motos : 15 voitures n’alertent pas, l’ajout de motos reste possible', () => {
+    setup({ subscription: starterFullOfCars, vehicleType: 'MOTORCYCLE' });
+    expect(screen.queryByText('Capacité atteinte')).not.toBeInTheDocument();
+    expect(screen.getByText(/Voitures : 15 \/ 15 · Motos : 0 \/ 15/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Changer de forfait/ })).toBeInTheDocument();
+  });
+
+  it('page Voitures : le quota des voitures est atteint, la moto reste disponible', () => {
+    setup({ subscription: starterFullOfCars, vehicleType: 'CAR' });
+    expect(screen.getByText('Capacité atteinte')).toBeInTheDocument();
+    expect(screen.getByText(/Quota de voitures atteint/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Augmenter ma capacité/ })).toBeInTheDocument();
+  });
+});
+

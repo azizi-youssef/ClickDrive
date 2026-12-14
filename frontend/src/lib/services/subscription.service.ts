@@ -76,8 +76,17 @@ export function planForVehicleCount<T extends { max_vehicles: number | null }>(c
 
 type CapacityPlan = { id: string; slug: string; name: string; max_vehicles: number | null; is_active?: boolean };
 
+export type VehicleKind = 'CAR' | 'MOTORCYCLE';
+export type VehicleCounts = Record<VehicleKind, number>;
+
+/** Chaque type de véhicule a son propre quota : la flotte qui compte pour la formule est celle du type le plus nombreux */
+export function busiestFleet(counts: VehicleCounts): number {
+  return Math.max(counts.CAR, counts.MOTORCYCLE);
+}
+
 type VehicleCapacityCheck = {
   allowed: boolean;
+  vehicleType?: VehicleKind;
   currentCount: number;
   maxVehicles: number | null;
   planName: string;
@@ -204,7 +213,7 @@ export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
     is_active: true,
     sort_order: 1,
     features: [
-      'Maximum 15 véhicules actifs (voitures et motos confondues)',
+      'Jusqu’à 15 voitures et 15 motos actives',
       'Montant des locations encaissé en totalité par l’agence',
       'Gestion en direct du calendrier et des indisponibilités',
       'Demandes de réservation reçues par e-mail et WhatsApp',
@@ -224,7 +233,7 @@ export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
     is_active: true,
     sort_order: 2,
     features: [
-      'Maximum 25 véhicules actifs (voitures et motos confondues)',
+      'Jusqu’à 25 voitures et 25 motos actives',
       'Montant des locations encaissé en totalité par l’agence',
       'Gestion multi-utilisateurs (propriétaire et collaborateurs)',
       'Exports Excel des réservations et des finances',
@@ -244,7 +253,7 @@ export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
     is_active: true,
     sort_order: 3,
     features: [
-      'Maximum 35 véhicules actifs (voitures et motos confondues)',
+      'Jusqu’à 35 voitures et 35 motos actives',
       'Montant des locations encaissé en totalité par l’agence',
       'Gestion multi-utilisateurs (propriétaire et collaborateurs)',
       'Exports Excel des réservations et des finances',
@@ -264,7 +273,7 @@ export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
     is_active: true,
     sort_order: 4,
     features: [
-      'Maximum 45 véhicules actifs (voitures et motos confondues)',
+      'Jusqu’à 45 voitures et 45 motos actives',
       'Montant des locations encaissé en totalité par l’agence',
       'Gestion multi-utilisateurs (propriétaire et collaborateurs)',
       'Exports Excel des réservations et des finances',
@@ -318,10 +327,11 @@ class SubscriptionService {
     agencyName: string;
     agencyActive: boolean;
     row: SubscriptionRow | null;
-    vehicleCount: number;
+    counts: VehicleCounts;
     plans: SubscriptionPlan[];
   }): AgencySubscription {
-    const { agencyId, agencyName, agencyActive, row, vehicleCount, plans } = input;
+    const { agencyId, agencyName, agencyActive, row, counts, plans } = input;
+    const vehicleCount = busiestFleet(counts);
     const subscribedPlan = row?.plan ? toSubscriptionPlan(row.plan) : null;
     const validSubscription = Boolean(subscribedPlan && CAPACITY_SUBSCRIPTION_STATUSES.has(String(row?.status)));
 
@@ -345,6 +355,11 @@ class SubscriptionService {
       current_vehicles_count: vehicleCount,
       vehicle_capacity: capacity,
       capacity_usage_pct: capacity === null ? 0 : Math.min(100, Math.round((vehicleCount / Math.max(1, capacity)) * 100)),
+      vehicles_by_type: counts,
+      at_capacity_by_type: {
+        CAR: capacity !== null && counts.CAR >= capacity,
+        MOTORCYCLE: capacity !== null && counts.MOTORCYCLE >= capacity,
+      },
       is_at_capacity: capacity !== null && vehicleCount >= capacity,
       can_add_vehicle: capacity === null || vehicleCount < capacity,
       price_monthly: row ? Number(row.price_paid || plan.price_monthly) : plan.price_monthly,
@@ -369,12 +384,13 @@ class SubscriptionService {
     // Service-role explicite : les routes appelantes ont vérifié la permission sur l'agence (ou la plateforme)
     const supabase = await requireServiceRoleClient('subscription.read');
 
-    const [agencyRes, countRes, subscriptionRes] = await Promise.all([
+    const [agencyRes, motoRes, carRes, subscriptionRes] = await Promise.all([
       supabase.from('agencies').select('name, status, archived_at').eq('id', agencyId).maybeSingle(),
-      supabase.from('vehicles').select('id', { count: 'exact', head: true }).eq('agency_id', agencyId).is('archived_at', null),
+      supabase.from('vehicles').select('id', { count: 'exact', head: true }).eq('agency_id', agencyId).is('archived_at', null).eq('vehicle_type', 'MOTORCYCLE'),
+      supabase.from('vehicles').select('id', { count: 'exact', head: true }).eq('agency_id', agencyId).is('archived_at', null).neq('vehicle_type', 'MOTORCYCLE'),
       supabase.from('agency_subscriptions').select('*, plan:subscription_plans(*)').eq('agency_id', agencyId).maybeSingle(),
     ]);
-    const failure = agencyRes.error ?? countRes.error ?? subscriptionRes.error;
+    const failure = agencyRes.error ?? motoRes.error ?? carRes.error ?? subscriptionRes.error;
     if (failure) throw new Error(`Abonnement illisible : ${failure.message}`);
 
     const agency = agencyRes.data as { name: string; status: string; archived_at: string | null } | null;
@@ -383,7 +399,7 @@ class SubscriptionService {
       agencyName: agency?.name ?? 'Mon agence',
       agencyActive: agency?.status === 'ACTIVE' && !agency.archived_at,
       row: (subscriptionRes.data as unknown as SubscriptionRow | null) ?? null,
-      vehicleCount: countRes.count ?? 0,
+      counts: { CAR: carRes.count ?? 0, MOTORCYCLE: motoRes.count ?? 0 },
       plans,
     });
   }
@@ -394,11 +410,12 @@ class SubscriptionService {
    * se calcule sur toute la flotte de l'agence, quel que soit le droit de lecture de l'appelant (la route a
    * vérifié vehicles.manage). Le trigger SQL enforce_vehicle_capacity() applique la même règle de façon atomique.
    */
-  async canAgencyAddVehicle(agencyId: string): Promise<VehicleCapacityCheck> {
+  async canAgencyAddVehicle(agencyId: string, vehicleType: VehicleKind = 'CAR'): Promise<VehicleCapacityCheck> {
     const UNVERIFIABLE =
       'La capacité de votre formule ne peut pas être vérifiée pour le moment. Réessayez dans quelques instants.';
     const unavailable = (): VehicleCapacityCheck => ({
       allowed: false,
+      vehicleType,
       unavailable: true,
       currentCount: 0,
       maxVehicles: null,
@@ -416,7 +433,7 @@ class SubscriptionService {
     }
 
     try {
-      const [subscriptionRes, countRes, plansRes] = await Promise.all([
+      const [subscriptionRes, motoRes, carRes, plansRes] = await Promise.all([
         supabase
           .from('agency_subscriptions')
           .select('status, custom_vehicle_limit, plan:subscription_plans(id, slug, name, max_vehicles)')
@@ -426,12 +443,19 @@ class SubscriptionService {
           .from('vehicles')
           .select('id', { count: 'exact', head: true })
           .eq('agency_id', agencyId)
-          .is('archived_at', null),
+          .is('archived_at', null)
+          .eq('vehicle_type', 'MOTORCYCLE'),
+        supabase
+          .from('vehicles')
+          .select('id', { count: 'exact', head: true })
+          .eq('agency_id', agencyId)
+          .is('archived_at', null)
+          .neq('vehicle_type', 'MOTORCYCLE'),
         supabase.from('subscription_plans').select('id, slug, name, max_vehicles, is_active'),
       ]);
 
-      if (subscriptionRes.error || countRes.error || plansRes.error || typeof countRes.count !== 'number') {
-        logger.error('subscription_service.capacity_check_failed', { detail: subscriptionRes.error?.message ?? countRes.error?.message ?? plansRes.error?.message ?? 'nombre de véhicules absent' });
+      if (subscriptionRes.error || motoRes.error || carRes.error || plansRes.error || typeof motoRes.count !== 'number' || typeof carRes.count !== 'number') {
+        logger.error('subscription_service.capacity_check_failed', { detail: subscriptionRes.error?.message ?? motoRes.error?.message ?? carRes.error?.message ?? plansRes.error?.message ?? 'nombre de véhicules absent' });
         return unavailable();
       }
 
@@ -439,7 +463,9 @@ class SubscriptionService {
         | { status: string | null; custom_vehicle_limit: number | null; plan?: CapacityPlan | CapacityPlan[] | null }
         | null;
       const rawPlan = subscription?.plan ?? null;
-      const currentCount = countRes.count;
+      const counts: VehicleCounts = { CAR: carRes.count, MOTORCYCLE: motoRes.count };
+      // Quota propre au type ajouté ; le palier déduit (sans abonnement valide) se lit sur le type le plus nombreux
+      const currentCount = counts[vehicleType];
       const effective = resolveEffectiveCapacity(
         subscription
           ? {
@@ -448,7 +474,7 @@ class SubscriptionService {
               plan: Array.isArray(rawPlan) ? rawPlan[0] ?? null : rawPlan,
             }
           : null,
-        currentCount,
+        busiestFleet(counts),
         (plansRes.data ?? []) as CapacityPlan[]
       );
       if (!effective) {
@@ -458,15 +484,17 @@ class SubscriptionService {
 
       const { plan, maxVehicles } = effective;
       if (maxVehicles !== null && currentCount >= maxVehicles) {
+        const noun = vehicleType === 'MOTORCYCLE' ? 'motos' : 'voitures';
         return {
           allowed: false,
+          vehicleType,
           currentCount,
           maxVehicles,
           planName: plan.name,
-          reason: `Capacité maximale atteinte (${currentCount}/${maxVehicles} véhicules). Veuillez passer à la formule supérieure pour ajouter ce véhicule.`,
+          reason: `Quota de ${noun} atteint (${currentCount}/${maxVehicles}). Passez à la formule supérieure pour ajouter ${vehicleType === 'MOTORCYCLE' ? 'cette moto' : 'cette voiture'}.`,
         };
       }
-      return { allowed: true, currentCount, maxVehicles, planName: plan.name };
+      return { allowed: true, vehicleType, currentCount, maxVehicles, planName: plan.name };
     } catch (error) {
       logger.error('subscription_service.capacity_check_threw', { error });
       return unavailable();
@@ -810,15 +838,19 @@ class SubscriptionService {
       this.getSubscriptionPlans(),
       supabase.from('agencies').select('id, name, status, archived_at').is('archived_at', null).order('name', { ascending: true }),
       supabase.from('agency_subscriptions').select('*, plan:subscription_plans(*)'),
-      selectAll<{ id: string; agency_id: string }>((from, to) =>
-        supabase.from('vehicles').select('id, agency_id').is('archived_at', null).order('id').range(from, to)
+      selectAll<{ id: string; agency_id: string; vehicle_type: string | null }>((from, to) =>
+        supabase.from('vehicles').select('id, agency_id, vehicle_type').is('archived_at', null).order('id').range(from, to)
       ),
     ]);
     const failure = agenciesRes.error ?? subscriptionsRes.error;
     if (failure) throw new Error(`Abonnements illisibles : ${failure.message}`);
 
-    const vehicleCounts = new Map<string, number>();
-    for (const vehicle of vehicles) vehicleCounts.set(vehicle.agency_id, (vehicleCounts.get(vehicle.agency_id) ?? 0) + 1);
+    const vehicleCounts = new Map<string, VehicleCounts>();
+    for (const vehicle of vehicles) {
+      const counts = vehicleCounts.get(vehicle.agency_id) ?? { CAR: 0, MOTORCYCLE: 0 };
+      counts[vehicle.vehicle_type === 'MOTORCYCLE' ? 'MOTORCYCLE' : 'CAR'] += 1;
+      vehicleCounts.set(vehicle.agency_id, counts);
+    }
     const rows = new Map(
       ((subscriptionsRes.data ?? []) as unknown as SubscriptionRow[]).map((row) => [row.agency_id, row] as const)
     );
@@ -830,7 +862,7 @@ class SubscriptionService {
           agencyName: agency.name,
           agencyActive: agency.status === 'ACTIVE' && !agency.archived_at,
           row: rows.get(agency.id) ?? null,
-          vehicleCount: vehicleCounts.get(agency.id) ?? 0,
+          counts: vehicleCounts.get(agency.id) ?? { CAR: 0, MOTORCYCLE: 0 },
           plans,
         })
     );

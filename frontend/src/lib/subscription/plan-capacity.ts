@@ -1,25 +1,25 @@
 /**
- * Capacité d'une formule d'abonnement : un seul plafond pour toute la flotte de l'agence.
- * Voitures et motos se cumulent (une moto compte comme un véhicule, comme dans le trigger SQL
- * enforce_vehicle_capacity) : « De 5 à 15 véhicules » signifie 15 véhicules au maximum, tous types confondus.
+ * Capacité d'une formule d'abonnement : le quota vaut SÉPARÉMENT pour les voitures et pour les motos.
+ * Starter (15) = jusqu'à 15 voitures ET jusqu'à 15 motos ; une flotte pleine de voitures n'empêche pas d'ajouter
+ * des motos (trigger SQL enforce_vehicle_capacity, migration 20261216000100).
  */
-export const VEHICLE_SCOPE = 'voitures et motos confondues';
+export const PER_TYPE_NOTE = 'quota séparé pour les voitures et pour les motos';
 
 type PlanBounds = { min_vehicles: number; max_vehicles: number | null };
 
-/** « De 5 à 15 véhicules » · « 36 véhicules et plus » (capacité illimitée) */
+/** « De 5 à 15 véhicules » · « 36 véhicules et plus » (capacité illimitée) : bornes par type */
 export function planRangeLabel(plan: PlanBounds): string {
   return plan.max_vehicles === null ? `${plan.min_vehicles} véhicules et plus` : `De ${plan.min_vehicles} à ${plan.max_vehicles} véhicules`;
 }
 
-/** « De 5 à 15 véhicules (voitures et motos confondues) » */
+/** « De 5 à 15 véhicules par type » */
 export function planRangeWithScope(plan: PlanBounds): string {
-  return `${planRangeLabel(plan)} (${VEHICLE_SCOPE})`;
+  return `${planRangeLabel(plan)} par type`;
 }
 
-/** « Maximum 15 véhicules, voitures et motos confondues » · « Véhicules illimités » */
+/** « Maximum 15 voitures et 15 motos » · « Véhicules illimités » */
 export function planMaxLabel(plan: Pick<PlanBounds, 'max_vehicles'>): string {
-  return plan.max_vehicles === null ? 'Véhicules illimités' : `Maximum ${plan.max_vehicles} véhicules, ${VEHICLE_SCOPE}`;
+  return plan.max_vehicles === null ? 'Véhicules illimités' : `Maximum ${plan.max_vehicles} voitures et ${plan.max_vehicles} motos`;
 }
 
 /**
@@ -28,13 +28,13 @@ export function planMaxLabel(plan: Pick<PlanBounds, 'max_vehicles'>): string {
  */
 export function withCapacityFeatures(features: string[], plan: PlanBounds): string[] {
   return features.map((feature) => {
-    if (/véhicules actifs au catalogue/i.test(feature)) {
+    if (/véhicules actifs (au catalogue|\()/i.test(feature)) {
       return plan.max_vehicles === null
-        ? `Véhicules actifs illimités (${VEHICLE_SCOPE})`
-        : `Maximum ${plan.max_vehicles} véhicules actifs (${VEHICLE_SCOPE})`;
+        ? 'Voitures et motos actives illimitées'
+        : `Jusqu’à ${plan.max_vehicles} voitures et ${plan.max_vehicles} motos actives`;
     }
     if (/^Au-delà de \d+ véhicules/i.test(feature) && plan.max_vehicles !== null) {
-      return `Au-delà de ${plan.max_vehicles} véhicules : limite sur mesure sur devis`;
+      return `Au-delà de ${plan.max_vehicles} voitures ou motos : limite sur mesure sur devis`;
     }
     return feature;
   });

@@ -117,6 +117,8 @@ export function AgencyFleetPanel({
 
   // Subscription state
   const [subscription, setSubscription] = useState<AgencySubscription | null>(null);
+  // Quota propre au type affiché : 15 voitures n'empêchent pas d'ajouter des motos
+  const typeAtCapacity = subscription?.at_capacity_by_type?.[vehicleType] ?? subscription?.is_at_capacity ?? false;
   const [pendingChange, setPendingChange] = useState<PlanChangeRequest | null>(null);
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
   const [subLoading, setSubLoading] = useState(true);
@@ -331,7 +333,7 @@ export function AgencyFleetPanel({
           <button
             type="button"
             onClick={() => {
-              if (subscription?.is_at_capacity) {
+              if (typeAtCapacity) {
                 setUpgradeModalOpen(true);
               } else {
                 setEditingVehicle('new');
@@ -339,18 +341,18 @@ export function AgencyFleetPanel({
             }}
             className={cn(
               'flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm transition',
-              subscription?.is_at_capacity
+              typeAtCapacity
                 ? 'bg-amber-600 hover:bg-amber-700 text-white'
                 : 'bg-action hover:bg-red-700 text-white'
             )}
             title={
-              subscription?.is_at_capacity
-                ? 'Capacité maximale atteinte pour votre forfait'
+              typeAtCapacity
+                ? `Quota de ${noun}s atteint pour votre forfait`
                 : `Ajouter une ${noun}`
             }
           >
             <Plus className="h-4 w-4" />
-            {subscription?.is_at_capacity ? 'Augmenter le forfait' : `Ajouter une ${noun}`}
+            {typeAtCapacity ? 'Augmenter le forfait' : `Ajouter une ${noun}`}
           </button>
         )}
       </div>
@@ -361,6 +363,7 @@ export function AgencyFleetPanel({
       )}
       <FleetCapacityCard
         subscription={subscription}
+        vehicleType={vehicleType}
         loading={subLoading}
         error={subError}
         onRetry={() => void loadSubscription()}
@@ -472,7 +475,7 @@ export function AgencyFleetPanel({
           {canManage && (
             <button
               type="button"
-              onClick={() => (subscription?.is_at_capacity ? setUpgradeModalOpen(true) : setEditingVehicle('new'))}
+              onClick={() => (typeAtCapacity ? setUpgradeModalOpen(true) : setEditingVehicle('new'))}
               className="mt-4 rounded-xl bg-ink px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
             >
               {`Ajouter une ${noun}`}
