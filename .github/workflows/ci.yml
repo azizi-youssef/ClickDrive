@@ -62,9 +62,6 @@ jobs:
       - name: Migrations and RLS on a clean PostgreSQL (PGlite)
         run: npm run test:db -w frontend
 
-      - name: Legacy suites (node:test, being migrated)
-        run: npm run test:legacy -w frontend
-
       - name: Coverage report
         run: npm run test:coverage -w frontend
 

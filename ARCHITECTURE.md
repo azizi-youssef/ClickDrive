@@ -62,7 +62,23 @@ défilement bloqué, focus rendu à l’élément d’ouverture. Le fond cliquab
 - 6 langues : `fr` (défaut), `en`, `es`, `de`, `nl`, `ar` (RTL) — `lib/i18n/config.ts`, dictionnaires `translations/*.ts`.
 - La langue est lue **côté serveur** (cookie `clickdrive_locale`, sinon `Accept-Language` dans `proxy.ts`) :
   `lang` et `dir` sont corrects dès le premier HTML, sans bascule après hydratation.
-- Une seule URL par page (pas de préfixe de langue) : pas de `hreflang`.
+- Le français est servi à la racine (URL canonique). Les autres langues ont des adresses localisées : préfixe de langue
+  (`/en/…`) pour les pages publiques localisées (`localizeHref`, `lib/i18n/routing.ts`) et slugs traduits pour les pages d'atterrissage SEO
+  (`lib/seo/landing-slugs.ts`, ex. `location-voiture-nador` → `car-rental-nador`). L'arabe garde le slug français.
+- Les pages indexables déclarent `canonical` et `hreflang` (6 langues + `x-default` = français) via `localizedAlternates`
+  / `localizedPageMetadata` (`lib/i18n/server.ts`).
+- Exception : les textes juridiques n'existent qu'en français (`legalPageMetadata`) : les adresses traduites ne sont pas
+  indexées, désignent la page française comme canonique et n'ont pas de `hreflang`.
+
+## Contrats de location
+
+Module `frontend/src/lib/contracts/` (+ `components/contracts/`, routes `/api/agencies/[id]/contracts/*`, page client `/contrat/[reference]`) :
+chaque agence importe son propre modèle (DOCX ou PDF, validé sur les octets), les champs sont remplis automatiquement
+depuis la réservation (liste blanche de chemins), puis le contrat est généré de façon idempotente (empreinte SHA-256),
+stocké dans un bucket privé, imprimé et signé physiquement, et le scan signé est déposé. Le client complète ses informations
+par un lien signé. La conversion DOCX → PDF passe par un service Gotenberg externe (`CONTRACT_PDF_RENDERER_URL`) ;
+sans lui la génération d'un modèle Word est refusée. Tâches planifiées : file de génération et réconciliation du stockage
+(`.github/workflows/contracts-*.yml`). Phases, schéma, droits et limites : `docs/contrats-agences.md`.
 
 ## Suivi GPS de la flotte
 

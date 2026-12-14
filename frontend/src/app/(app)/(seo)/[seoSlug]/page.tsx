@@ -148,10 +148,10 @@ export default async function SeoLandingPage({ params }: PageProps) {
         {/* Breadcrumb Navigation */}
         <div className="bg-white border-b border-slate-200 py-3">
           <div className="page-container">
-            <nav aria-label={copy.breadcrumbAria} className="flex items-center gap-2 text-xs text-slate-500 font-medium">
-              <Link href="/" className="hover:text-slate-900">{copy.home}</Link>
+            <nav aria-label={copy.breadcrumbAria} className="flex flex-wrap items-center gap-x-2 text-xs text-slate-500 font-medium">
+              <Link href="/" className="inline-flex min-h-11 items-center hover:text-slate-900 sm:min-h-0">{copy.home}</Link>
               <ChevronRight className="w-3.5 h-3.5 text-slate-400 rtl:rotate-180" />
-              <Link href="/search" className="hover:text-slate-900">{copy.carRental}</Link>
+              <Link href="/search" className="inline-flex min-h-11 items-center hover:text-slate-900 sm:min-h-0">{copy.carRental}</Link>
               <ChevronRight className="w-3.5 h-3.5 text-slate-400 rtl:rotate-180" />
               <span className="text-slate-900 font-semibold">{pageData.zoneName}</span>
             </nav>
@@ -322,7 +322,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
                   <Link
                     key={slug}
                     href={`/${slug}`}
-                    className="bg-white hover:bg-blue-50 text-slate-700 hover:text-accent-text px-3 py-2 rounded-lg border border-slate-200 font-medium transition"
+                    className="inline-flex min-h-11 items-center bg-white hover:bg-blue-50 text-slate-700 hover:text-accent-text px-3 py-2 rounded-lg sm:min-h-0 border border-slate-200 font-medium transition"
                   >
                     {item.zoneName}
                   </Link>
