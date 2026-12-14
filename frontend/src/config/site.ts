@@ -2,12 +2,12 @@
  * Configuration de la marque ClickDrive : source unique du nom, du slogan, des coordonnées, du domaine,
  * de la zone desservie et des couleurs système. Aucun composant ne réécrit ces valeurs : il les importe.
  *
- * Changer de domaine (clickdrive.ma) : définir NEXT_PUBLIC_SITE_URL sur Vercel, puis redéployer. Les URL
+ * Changer de domaine (clickdrive.ca) : définir NEXT_PUBLIC_SITE_URL sur Vercel, puis redéployer. Les URL
  * canoniques, le sitemap, robots.txt, Open Graph et les données structurées suivent automatiquement.
  */
 
 /** Domaine de la marque : adresse de repli quand ni NEXT_PUBLIC_SITE_URL ni Vercel ne fournissent d'URL */
-const BRAND_DOMAIN = 'clickdrive.ma';
+const BRAND_DOMAIN = 'clickdrive.ca';
 const FALLBACK_SITE_URL = `https://${BRAND_DOMAIN}`;
 
 function isLocalhost(url: string): boolean {

@@ -18,6 +18,7 @@ import { PendingPlanChangeBanner } from './PendingPlanChangeBanner';
 import { FleetCapacityCard } from './FleetCapacityCard';
 import { AgencySubscriptionModal } from './AgencySubscriptionModal';
 import { platformWhatsAppUrl } from '@/lib/constants/contact';
+import { planMaxLabel } from '@/lib/subscription/plan-capacity';
 
 interface Props {
   agencyId: string;
@@ -103,7 +104,7 @@ export function AgencySubscriptionPanel({ agencyId }: Props) {
           {/* Le titre de page (« Forfait et capacité ») suffit : pas de second titre qui le répète */}
           <p className="text-sm text-slate-500">
             <Sparkles className="me-1.5 inline h-4 w-4 -translate-y-px text-accent-text" aria-hidden="true" />
-            Gérez votre capacité de véhicules : <strong>le montant de vos réservations vous revient entièrement</strong>.
+            Gérez votre capacité de véhicules (voitures et motos confondues) : <strong>le montant de vos réservations vous revient entièrement</strong>.
           </p>
         </div>
 
@@ -140,7 +141,7 @@ export function AgencySubscriptionPanel({ agencyId }: Props) {
             )}
           </div>
           <p className="mt-1 text-xs text-slate-500">
-            {plan.max_vehicles ? `Jusqu'à ${plan.max_vehicles} véhicules` : 'Véhicules illimités'}
+            {planMaxLabel(plan)}
           </p>
         </div>
 
@@ -349,7 +350,7 @@ export function AgencySubscriptionPanel({ agencyId }: Props) {
                   </div>
 
                   <p className="mt-1 text-xs font-semibold text-ink-tertiary">
-                    {p.max_vehicles ? `Jusqu'à ${p.max_vehicles} véhicules` : 'Véhicules illimités'}
+                    {planMaxLabel(p)}
                   </p>
 
                   <div className="mt-4 space-y-2 border-t border-slate-100 pt-4">

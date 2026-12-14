@@ -12,7 +12,7 @@ const base = (opt('--base', '') || '').replace(/\/+$/, '');
 const n = Number(opt('--n', '30'));
 const warmup = Number(opt('--warmup', '3'));
 const paths = opt('--paths', '/,/search,/motos,/agencies,/cgv,/api/vehicles,/api/health').split(',');
-const PRODUCTION = new Set(['clickdrive.ma', 'www.clickdrive.ma']);
+const PRODUCTION = new Set(['clickdrive.ca', 'www.clickdrive.ca', 'clickdrive.ma']);
 
 export function percentile(sorted, p) {
   if (sorted.length === 0) return NaN;

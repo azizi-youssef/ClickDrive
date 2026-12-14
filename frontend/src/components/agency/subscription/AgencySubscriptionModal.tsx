@@ -6,6 +6,7 @@ import { X, Check, ArrowRight, Loader2, AlertCircle, Car } from 'lucide-react';
 import { cn, formatPrice } from '@/lib/utils';
 import { useModalDialog } from '@/lib/a11y/useModalDialog';
 import type { AgencySubscription, PlanChangeRequest, SubscriptionPlan } from '@/types';
+import { VEHICLE_SCOPE, planRangeLabel } from '@/lib/subscription/plan-capacity';
 
 interface Props {
   agencyId: string;
@@ -163,7 +164,7 @@ export function AgencySubscriptionModal({
                 </div>
 
                 <motion.p className="mt-2 max-w-2xl text-meta text-white/90 sm:text-support" {...headerReveal(0.12)}>
-                  Abonnement calculé en fonction de la taille de votre parc de véhicules.{' '}
+                  Abonnement calculé en fonction de la taille de votre parc (voitures et motos confondues).{' '}
                   <strong className="font-semibold text-white">Le montant de vos locations vous revient entièrement.</strong>
                 </motion.p>
 
@@ -266,7 +267,7 @@ export function AgencySubscriptionModal({
                           <p className="mt-2 text-label text-ink-tertiary">
                             Capacité :{' '}
                             <strong className="whitespace-nowrap font-bold text-ink">
-                              {plan.max_vehicles === null ? 'Sur devis' : `${plan.min_vehicles} à ${plan.max_vehicles} véhicules`}
+                              {plan.max_vehicles === null ? 'Sur devis' : `${planRangeLabel(plan)} (${VEHICLE_SCOPE})`}
                             </strong>
                           </p>
 

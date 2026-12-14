@@ -64,7 +64,7 @@ export function PlanCapacityEditor({
   return (
     <Modal
       title={`Capacité de la formule ${plan.name}`}
-      description={`Actuellement : de ${plan.min_vehicles} à ${plan.max_vehicles ?? '∞'} véhicules`}
+      description={`Actuellement : de ${plan.min_vehicles} à ${plan.max_vehicles ?? '∞'} véhicules (voitures et motos confondues)`}
       onClose={onClose}
       footer={
         <>
@@ -80,7 +80,7 @@ export function PlanCapacityEditor({
       <form id="plan-capacity-form" onSubmit={submit} className="space-y-4">
         <div>
           <label htmlFor="plan-capacity" className={labelClass}>
-            Nombre maximal de véhicules
+            Nombre maximal de véhicules (voitures et motos confondues)
           </label>
           <input
             id="plan-capacity"

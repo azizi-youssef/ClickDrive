@@ -14,7 +14,7 @@
 const args = process.argv.slice(2);
 const allowHttp = args.includes('--allow-http');
 const base = (process.env.STAGING_BASE_URL ?? '').trim().replace(/\/+$/, '');
-const PRODUCTION_HOSTS = new Set(['clickdrive.ma', 'www.clickdrive.ma', 'klickdrive.ma', 'www.klickdrive.ma']);
+const PRODUCTION_HOSTS = new Set(['clickdrive.ca', 'www.clickdrive.ca', 'clickdrive.ma', 'klickdrive.ma', 'www.klickdrive.ma']);
 const results = [];
 const add = (status, name, detail = '') => results.push({ status, name, detail });
 

@@ -18,6 +18,7 @@ import {
 import type { SubscriptionPlan } from '@/types';
 import { AdminShell } from '@/components/admin/AdminShell';
 import { PlanCapacityEditor } from '@/components/admin/finance/PlanCapacityEditor';
+import { planRangeLabel, planRangeWithScope } from '@/lib/subscription/plan-capacity';
 
 /**
  * Abonnements des agences : seule source de revenus de ClickDrive. Aucune commission n'est prélevée
@@ -95,7 +96,7 @@ export default function SubscriptionSettingsPage() {
                   Grille tarifaire par capacité de flotte
                 </h2>
                 <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-500 sm:text-sm">
-                  Les agences paient un abonnement mensuel calculé sur leur nombre maximal de véhicules. Le montant des locations leur revient entièrement.
+                  Les agences paient un abonnement mensuel calculé sur leur nombre maximal de véhicules, voitures et motos confondues. Le montant des locations leur revient entièrement.
                 </p>
               </div>
             </div>
@@ -187,7 +188,7 @@ export default function SubscriptionSettingsPage() {
                       <div className="mt-4 rounded-xl border border-slate-200/80 bg-canvas px-3 py-2 text-xs font-semibold text-ink">
                         {plan.max_vehicles === null
                           ? `Capacité illimitée (${plan.min_vehicles}+ véh.)`
-                          : `De ${plan.min_vehicles} à ${plan.max_vehicles} véhicules`}
+                          : planRangeWithScope(plan)}
                       </div>
 
                       <ul className="mt-4 space-y-2 text-xs text-slate-600">
@@ -203,7 +204,7 @@ export default function SubscriptionSettingsPage() {
                     <div className="mt-6 border-t border-slate-100 pt-3.5">
                       <p className="text-[11px] font-medium text-slate-500">
                         {plan.max_vehicles !== null
-                          ? `Blocage automatique dès ${plan.max_vehicles + 1} véhicules`
+                          ? `Blocage automatique dès ${plan.max_vehicles + 1} véhicules (voitures et motos cumulées)`
                           : 'Aucun plafond de flotte'}
                       </p>
                       {plan.max_vehicles !== null && (
@@ -333,7 +334,7 @@ export default function SubscriptionSettingsPage() {
                 <p className="mt-2 text-xs text-slate-300">
                   {recommendedPlan.max_vehicles === null
                     ? `À partir de ${recommendedPlan.min_vehicles} véhicules`
-                    : `Couvre de ${recommendedPlan.min_vehicles} à ${recommendedPlan.max_vehicles} véhicules`}
+                    : `Couvre ${planRangeLabel(recommendedPlan).replace(/^D/, 'd')}`}
                 </p>
               </div>
             )}

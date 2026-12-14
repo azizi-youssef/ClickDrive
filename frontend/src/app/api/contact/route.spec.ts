@@ -14,11 +14,12 @@ vi.mock('@/lib/rate-limit', () => ({
 
 vi.mock('@/lib/services/contact.service', async () => {
   class ContactUnavailableError extends Error {}
-  return { submitContactMessage: mocks.submit, ContactUnavailableError };
+  class DuplicateApplicationError extends Error {}
+  return { submitContactMessage: mocks.submit, ContactUnavailableError, DuplicateApplicationError };
 });
 
 import { POST } from './route';
-import { ContactUnavailableError } from '@/lib/services/contact.service';
+import { ContactUnavailableError, DuplicateApplicationError } from '@/lib/services/contact.service';
 
 const valid = {
   name: 'Karim Benali',
@@ -80,5 +81,46 @@ describe('POST /api/contact', () => {
     const res = await post(valid);
     expect(res.status).toBe(503);
     expect((await res.json()).success).toBe(false);
+  });
+
+  describe('inscription d’agence (champs structurés)', () => {
+    const agencyBody = {
+      ...valid,
+      phone: '0612345678',
+      message: 'texte client ignoré, remplacé par le serveur pour les inscriptions',
+      agency: { agencyName: '  Agence   Riviera ', address: 'Bd Mohammed V, Nador', fleetSize: '6 à 15 véhicules', consent: true },
+    };
+
+    it('valide : message reconstruit côté serveur, téléphone normalisé', async () => {
+      mocks.submit.mockResolvedValue({ reference: 'MSG-20261108-ABC234', teamNotified: 'sent', acknowledged: 'sent' });
+      const res = await post(agencyBody);
+      expect(res.status).toBe(201);
+      const sent = mocks.submit.mock.calls[0][0];
+      expect(sent.phone).toBe('+212612345678');
+      expect(sent.subject).toBe('Inscription agence : Agence Riviera');
+      expect(sent.message).toContain('Agence : Agence Riviera');
+      expect(sent.message).not.toContain('ignoré');
+    });
+
+    it('téléphone non marocain, flotte inventée, consentement absent : 400 par champ', async () => {
+      const res = await post({ ...agencyBody, phone: '........', agency: { ...agencyBody.agency, fleetSize: '9999', consent: false } });
+      expect(res.status).toBe(400);
+      const json = await res.json();
+      expect(Object.keys(json.fields).sort()).toEqual(['consent', 'fleetSize', 'phone']);
+      expect(mocks.submit).not.toHaveBeenCalled();
+    });
+
+    it('nom d’agence vide ou fait de symboles : refusé', async () => {
+      const res = await post({ ...agencyBody, agency: { ...agencyBody.agency, agencyName: '  ---  ' } });
+      expect(res.status).toBe(400);
+      expect((await res.json()).fields.agencyName).toMatch(/saisie invalide/);
+    });
+
+    it('demande déjà enregistrée pour cet e-mail : 409', async () => {
+      mocks.submit.mockRejectedValue(new DuplicateApplicationError());
+      const res = await post(agencyBody);
+      expect(res.status).toBe(409);
+      expect((await res.json()).success).toBe(false);
+    });
   });
 });

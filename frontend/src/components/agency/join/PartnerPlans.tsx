@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { formatPrice } from '@/lib/utils';
+import { planRangeWithScope } from '@/lib/subscription/plan-capacity';
 import type { SubscriptionPlan } from '@/types';
 
 const ONBOARDING = [
@@ -56,7 +57,7 @@ export function PartnerPlans() {
                   <span className="text-xs font-semibold text-slate-500"> / mois</span>
                 </p>
                 <p className="mt-1 text-xs text-slate-600">
-                  {plan.max_vehicles === null ? `${plan.min_vehicles} véhicules et plus` : `De ${plan.min_vehicles} à ${plan.max_vehicles} véhicules`}
+                  {planRangeWithScope(plan)}
                 </p>
                 <ul className="mt-3 space-y-1.5 text-xs text-slate-600">
                   {plan.features.slice(0, 3).map((feature) => (

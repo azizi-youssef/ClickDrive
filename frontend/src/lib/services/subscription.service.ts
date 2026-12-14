@@ -3,6 +3,7 @@ import { moroccoToday } from '@/lib/date/morocco';
 import { createAdminClient, createClient, createPublicClient } from '@/lib/supabase/server';
 import { requireServiceRoleClient } from '@/lib/supabase/privileged';
 import { selectAll } from '@/lib/supabase/select-all';
+import { withCapacityFeatures } from '@/lib/subscription/plan-capacity';
 import {
   SubscriptionPlan,
   AgencySubscription,
@@ -152,6 +153,7 @@ function planFeatures(value: unknown): string[] {
 }
 
 function toSubscriptionPlan(raw: Record<string, unknown>): SubscriptionPlan {
+  const bounds = { min_vehicles: Number(raw.min_vehicles || 1), max_vehicles: asLimit(raw.max_vehicles) };
   return {
     id: String(raw.id),
     name: String(raw.name),
@@ -160,7 +162,7 @@ function toSubscriptionPlan(raw: Record<string, unknown>): SubscriptionPlan {
     max_vehicles: asLimit(raw.max_vehicles),
     price_monthly: Number(raw.price_monthly || 0),
     currency: String(raw.currency || 'MAD'),
-    features: planFeatures(raw.features),
+    features: withCapacityFeatures(planFeatures(raw.features), bounds),
     badge: (raw.badge as string | undefined) || undefined,
     is_popular: Boolean(raw.is_popular),
     is_active: Boolean(raw.is_active),
@@ -202,7 +204,7 @@ export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
     is_active: true,
     sort_order: 1,
     features: [
-      'Jusqu’à 15 véhicules actifs au catalogue',
+      'Maximum 15 véhicules actifs (voitures et motos confondues)',
       'Montant des locations encaissé en totalité par l’agence',
       'Gestion en direct du calendrier et des indisponibilités',
       'Demandes de réservation reçues par e-mail et WhatsApp',
@@ -222,7 +224,7 @@ export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
     is_active: true,
     sort_order: 2,
     features: [
-      'De 16 à 25 véhicules actifs au catalogue',
+      'Maximum 25 véhicules actifs (voitures et motos confondues)',
       'Montant des locations encaissé en totalité par l’agence',
       'Gestion multi-utilisateurs (propriétaire et collaborateurs)',
       'Exports Excel des réservations et des finances',
@@ -242,7 +244,7 @@ export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
     is_active: true,
     sort_order: 3,
     features: [
-      'De 26 à 35 véhicules actifs au catalogue',
+      'Maximum 35 véhicules actifs (voitures et motos confondues)',
       'Montant des locations encaissé en totalité par l’agence',
       'Gestion multi-utilisateurs (propriétaire et collaborateurs)',
       'Exports Excel des réservations et des finances',
@@ -262,7 +264,7 @@ export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
     is_active: true,
     sort_order: 4,
     features: [
-      'De 36 à 45 véhicules actifs au catalogue',
+      'Maximum 45 véhicules actifs (voitures et motos confondues)',
       'Montant des locations encaissé en totalité par l’agence',
       'Gestion multi-utilisateurs (propriétaire et collaborateurs)',
       'Exports Excel des réservations et des finances',

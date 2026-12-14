@@ -4,7 +4,8 @@ import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { serverError } from '@/lib/api/server-error';
 import { contactMessageSchema } from '@/lib/validations/contact';
-import { ContactUnavailableError, submitContactMessage } from '@/lib/services/contact.service';
+import { agencyApplicationSchema, agencyFieldErrors, buildAgencyMessage } from '@/lib/validations/agency-application';
+import { ContactUnavailableError, DuplicateApplicationError, submitContactMessage } from '@/lib/services/contact.service';
 import { checkDistributedRateLimit, checkRateLimit, clientIpFromRequest } from '@/lib/rate-limit';
 
 const LIMIT = 5;
@@ -48,12 +49,43 @@ async function handlePost(req: NextRequest) {
       );
     }
 
-    const result = await submitContactMessage(parsed.data);
+    let input = parsed.data;
+    // Inscription d'agence : champs structurés revalidés ici, message reconstruit côté serveur
+    if ('agency' in body && typeof body.agency === 'object' && body.agency !== null) {
+      const raw = body as { phone?: unknown; agency: object };
+      const agency = agencyApplicationSchema.safeParse({
+        ...raw.agency,
+        managerName: parsed.data.name,
+        email: parsed.data.email,
+        phone: typeof raw.phone === 'string' ? raw.phone : '',
+      });
+      if (!agency.success) {
+        const fields = agencyFieldErrors(agency.error);
+        return NextResponse.json(
+          { success: false, error: Object.values(fields)[0] ?? 'Formulaire invalide.', fields },
+          { status: 400 }
+        );
+      }
+      input = {
+        ...parsed.data,
+        category: 'agency-partner',
+        name: agency.data.managerName,
+        email: agency.data.email,
+        phone: agency.data.phone,
+        subject: `Inscription agence : ${agency.data.agencyName}`.slice(0, 150),
+        message: buildAgencyMessage(agency.data),
+      };
+    }
+
+    const result = await submitContactMessage(input);
     return NextResponse.json(
       { success: true, reference: result.reference, acknowledged: result.acknowledged === 'sent' },
       { status: 201 }
     );
   } catch (error) {
+    if (error instanceof DuplicateApplicationError) {
+      return apiFail('Une demande est déjà en cours pour cette adresse e-mail. Notre équipe vous recontactera.', 409);
+    }
     if (error instanceof ContactUnavailableError) {
       logger.error('contact.event', { error });
       return apiFail('Envoi impossible pour le moment. Écrivez-nous sur WhatsApp ou par e-mail.', 503);

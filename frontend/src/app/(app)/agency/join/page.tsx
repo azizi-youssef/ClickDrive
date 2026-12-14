@@ -7,6 +7,13 @@ import Image from 'next/image';
 import { PartnerPlans } from '@/components/agency/join/PartnerPlans';
 import { track } from '@/lib/analytics/track';
 import {
+  DEFAULT_FLEET_SIZE,
+  FLEET_SIZE_OPTIONS,
+  agencyApplicationSchema,
+  agencyFieldErrors,
+  type AgencyApplicationField,
+} from '@/lib/validations/agency-application';
+import {
   ArrowRight,
   ArrowLeft,
   Building2,
@@ -53,13 +60,6 @@ const benefits = [
   },
 ];
 
-const fleetOptions = [
-  '1 à 5 véhicules',
-  '5 à 15 véhicules',
-  '15 à 30 véhicules',
-  'Plus de 30 véhicules',
-];
-
 const inputClass =
   'w-full min-h-[48px] rounded-xl border border-slate-200 bg-white px-4 text-sm text-ink placeholder:text-slate-400 outline-none transition-all hover:border-slate-300 focus:border-ink focus:ring-4 focus:ring-ink/[0.07]';
 
@@ -69,34 +69,116 @@ export default function AgencyJoinPage() {
   const [managerName, setManagerName] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
-  const [fleetSize, setFleetSize] = useState('5 à 15 véhicules');
+  const [fleetSize, setFleetSize] = useState<string>(DEFAULT_FLEET_SIZE);
   const [email, setEmail] = useState('');
+  const [consent, setConsent] = useState(false);
+  const [errors, setErrors] = useState<Partial<Record<AgencyApplicationField, string>>>({});
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [reference, setReference] = useState<string | null>(null);
 
+  const values = { agencyName, managerName, phone, email, address, fleetSize, consent };
+
+  const fieldId: Record<AgencyApplicationField, string> = {
+    agencyName: 'join-agency-name',
+    managerName: 'join-contact-name',
+    phone: 'join-phone',
+    email: 'join-email',
+    address: 'join-address',
+    fleetSize: 'join-fleet-size',
+    consent: 'join-consent',
+  };
+
+  /** Attributs d'accessibilité d'un champ : état invalide et lien vers son message d'erreur */
+  const a11y = (field: AgencyApplicationField, hintId?: string) => ({
+    'aria-invalid': errors[field] ? (true as const) : undefined,
+    'aria-describedby': [errors[field] ? `${fieldId[field]}-error` : null, hintId ?? null].filter(Boolean).join(' ') || undefined,
+  });
+
+  const errorText = (field: AgencyApplicationField) =>
+    errors[field] ? (
+      <p id={`${fieldId[field]}-error`} className="mt-1.5 text-[11px] font-semibold text-red-700">
+        {errors[field]}
+      </p>
+    ) : null;
+
+  const focusField = (field: AgencyApplicationField) => document.getElementById(fieldId[field])?.focus();
+
+  /** Contrôle d'un seul champ à la sortie, pour ne pas attendre l'envoi */
+  const validateOnBlur = (field: AgencyApplicationField) => {
+    const result = agencyApplicationSchema.safeParse(values);
+    const message = result.success ? undefined : agencyFieldErrors(result.error)[field];
+    setErrors((prev) => ({ ...prev, [field]: message }));
+  };
+
+  const clearError = (field: AgencyApplicationField) => {
+    if (errors[field]) setErrors((prev) => ({ ...prev, [field]: undefined }));
+  };
+
+  const resetForm = () => {
+    setAgencyName('');
+    setManagerName('');
+    setPhone('');
+    setEmail('');
+    setAddress('');
+    setFleetSize(DEFAULT_FLEET_SIZE);
+    setConsent(false);
+    setErrors({});
+    setReference(null);
+    setSendError(null);
+    setSubmitted(false);
+  };
+
   // Demande enregistrée comme message « partenariat agence » : alerte à l'équipe, accusé à l'agence
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setSending(true);
     setSendError(null);
+
+    const checked = agencyApplicationSchema.safeParse(values);
+    if (!checked.success) {
+      const fieldErrors = agencyFieldErrors(checked.error);
+      setErrors(fieldErrors);
+      const first = (Object.keys(fieldId) as AgencyApplicationField[]).find((field) => fieldErrors[field]);
+      if (first) focusField(first);
+      return;
+    }
+    setErrors({});
+    const data = checked.data;
+
+    setSending(true);
     const website = String(new FormData(e.currentTarget).get('website') ?? '');
     try {
       const res = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          name: managerName,
-          email,
-          phone,
+          name: data.managerName,
+          email: data.email,
+          phone: data.phone,
           category: 'agency-partner',
-          subject: `Inscription agence : ${agencyName}`.slice(0, 150),
-          message: `Demande d'inscription d'une agence partenaire.\nAgence : ${agencyName}\nResponsable : ${managerName}\nAdresse : ${address}\nTaille de flotte : ${fleetSize}`,
+          subject: `Inscription agence : ${data.agencyName}`.slice(0, 150),
+          message: `Demande d'inscription d'une agence partenaire.\nAgence : ${data.agencyName}\nResponsable : ${data.managerName}\nAdresse : ${data.address}\nTaille de flotte : ${data.fleetSize}`,
+          agency: { agencyName: data.agencyName, address: data.address, fleetSize: data.fleetSize, consent: data.consent },
           website,
         }),
       });
-      const json = (await res.json().catch(() => null)) as { success?: boolean; reference?: string; error?: string } | null;
-      if (!res.ok || !json?.success || !json.reference) throw new Error(json?.error ?? 'Envoi impossible pour le moment.');
+      const json = (await res.json().catch(() => null)) as
+        | { success?: boolean; reference?: string; error?: string; fields?: Record<string, string> }
+        | null;
+      if (!res.ok || !json?.success || !json.reference) {
+        if (json?.fields) {
+          // Le serveur nomme « name » le responsable
+          const mapped = Object.fromEntries(Object.entries(json.fields).map(([k, v]) => [k === 'name' ? 'managerName' : k, v]));
+          setErrors(mapped as Partial<Record<AgencyApplicationField, string>>);
+        }
+        throw new Error(json?.error ?? 'Envoi impossible pour le moment.');
+      }
+      // Valeurs normalisées (espaces, numéro +212) pour le récapitulatif
+      setAgencyName(data.agencyName);
+      setManagerName(data.managerName);
+      setAddress(data.address);
+      setEmail(data.email);
+      setPhone(data.phone);
       setReference(json.reference);
       track('Contact envoyé', { categorie: 'agency-partner' });
       setSubmitted(true);
@@ -242,11 +324,11 @@ export default function AgencyJoinPage() {
 
                 <button
                   type="button"
-                  onClick={() => setSubmitted(false)}
+                  onClick={resetForm}
                   className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 text-sm font-semibold text-ink transition-colors hover:bg-slate-50"
                 >
                   <ArrowLeft className="h-4 w-4" />
-                  Retour au formulaire
+                  Nouvelle demande
                 </button>
               </div>
             </div>
@@ -351,6 +433,7 @@ export default function AgencyJoinPage() {
 
                 <form
                   onSubmit={handleSubmit}
+                  noValidate
                   className="space-y-5 px-6 py-7 sm:px-8 sm:py-8"
                 >
                   {/* AGENCY NAME */}
@@ -371,14 +454,16 @@ export default function AgencyJoinPage() {
                         type="text"
                         autoComplete="organization"
                         required
-                        minLength={2}
                         maxLength={100}
                         placeholder="Ex. : Nador Prestige Rent"
                         value={agencyName}
-                        onChange={(e) => setAgencyName(e.target.value)}
+                        onChange={(e) => { setAgencyName(e.target.value); clearError('agencyName'); }}
+                        onBlur={() => validateOnBlur('agencyName')}
+                        {...a11y('agencyName')}
                         className={`${inputClass} pl-11`}
                       />
                     </div>
+                    {errorText('agencyName')}
                   </div>
 
                   {/* MANAGER + PHONE */}
@@ -400,14 +485,16 @@ export default function AgencyJoinPage() {
                           type="text"
                           autoComplete="name"
                           required
-                          minLength={2}
                           maxLength={100}
                           placeholder="Votre nom complet"
                           value={managerName}
-                          onChange={(e) => setManagerName(e.target.value)}
+                          onChange={(e) => { setManagerName(e.target.value); clearError('managerName'); }}
+                          onBlur={() => validateOnBlur('managerName')}
+                          {...a11y('managerName')}
                           className={`${inputClass} pl-11`}
                         />
                       </div>
+                      {errorText('managerName')}
                     </div>
 
                     <div>
@@ -429,14 +516,16 @@ export default function AgencyJoinPage() {
                           autoComplete="tel"
                           dir="ltr"
                           required
-                          minLength={8}
                           maxLength={20}
                           placeholder="+212 6 XX XX XX XX"
                           value={phone}
-                          onChange={(e) => setPhone(e.target.value)}
+                          onChange={(e) => { setPhone(e.target.value); clearError('phone'); }}
+                          onBlur={() => validateOnBlur('phone')}
+                          {...a11y('phone')}
                           className={`${inputClass} pl-11`}
                         />
                       </div>
+                      {errorText('phone')}
                     </div>
                   </div>
 
@@ -456,9 +545,12 @@ export default function AgencyJoinPage() {
                       maxLength={254}
                       placeholder="contact@votre-agence.ma"
                       value={email}
-                      onChange={(e) => setEmail(e.target.value)}
+                      onChange={(e) => { setEmail(e.target.value); clearError('email'); }}
+                      onBlur={() => validateOnBlur('email')}
+                      {...a11y('email')}
                       className={inputClass}
                     />
+                    {errorText('email')}
                     <p className="mt-1.5 text-[11px] text-slate-500">Pour recevoir l’accès à votre espace agence et les demandes de réservation.</p>
                   </div>
 
@@ -486,14 +578,16 @@ export default function AgencyJoinPage() {
                         type="text"
                         autoComplete="street-address"
                         required
-                        minLength={5}
                         maxLength={200}
                         placeholder="Quartier, rue, ville..."
                         value={address}
-                        onChange={(e) => setAddress(e.target.value)}
+                        onChange={(e) => { setAddress(e.target.value); clearError('address'); }}
+                        onBlur={() => validateOnBlur('address')}
+                        {...a11y('address')}
                         className={`${inputClass} pl-11`}
                       />
                     </div>
+                    {errorText('address')}
                     <p className="mt-1.5 text-[11px] text-slate-500">
                       Nador et communes environnantes.
                     </p>
@@ -505,7 +599,7 @@ export default function AgencyJoinPage() {
                       htmlFor="join-fleet-size"
                       className="mb-2 block text-xs font-bold text-slate-700"
                     >
-                      Taille approximative de votre flotte
+                      Taille approximative de votre flotte (voitures et motos confondues)
                     </label>
 
                     <div className="relative">
@@ -514,10 +608,11 @@ export default function AgencyJoinPage() {
                         id="join-fleet-size"
                         name="fleetSize"
                         value={fleetSize}
-                        onChange={(e) => setFleetSize(e.target.value)}
+                        onChange={(e) => { setFleetSize(e.target.value); clearError('fleetSize'); }}
+                        {...a11y('fleetSize')}
                         className={`${inputClass} cursor-pointer appearance-none pl-11 pr-10`}
                       >
-                        {fleetOptions.map((option) => (
+                        {FLEET_SIZE_OPTIONS.map((option) => (
                           <option key={option} value={option}>
                             {option}
                           </option>
@@ -525,6 +620,30 @@ export default function AgencyJoinPage() {
                       </select>
                       <ChevronRight className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 rotate-90 text-slate-400" />
                     </div>
+                  </div>
+
+                  {/* CONSENTEMENT */}
+                  <div>
+                    <label htmlFor="join-consent" className="flex cursor-pointer items-start gap-3 text-xs leading-5 text-slate-600">
+                      <input
+                        id="join-consent"
+                        name="consent"
+                        type="checkbox"
+                        required
+                        checked={consent}
+                        onChange={(e) => { setConsent(e.target.checked); clearError('consent'); }}
+                        {...a11y('consent')}
+                        className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-slate-300 accent-[#0B1220]"
+                      />
+                      <span>
+                        J’accepte que ClickDrive utilise ces informations pour étudier ma candidature et me contacter, conformément à la{' '}
+                        <Link href="/confidentialite" className="font-semibold text-accent-text underline" target="_blank">
+                          politique de confidentialité
+                        </Link>
+                        .<span className="ml-1 text-accent-text">*</span>
+                      </span>
+                    </label>
+                    {errorText('consent')}
                   </div>
 
                   {/* SUBMIT */}

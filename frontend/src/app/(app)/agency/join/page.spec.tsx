@@ -21,13 +21,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function fillAndSend() {
+async function fillAndSend(overrides: { phone?: string; consent?: boolean } = {}) {
   const user = userEvent.setup();
   await user.type(screen.getByLabelText(/Nom commercial de l.agence/i), 'Agence Riviera');
   await user.type(screen.getByLabelText(/Nom du responsable|Responsable/i), 'Karim Benali');
-  await user.type(screen.getByLabelText(/Téléphone/), '0612345678');
+  await user.type(screen.getByLabelText(/Téléphone/), overrides.phone ?? '0612345678');
   await user.type(screen.getByLabelText(/^E-mail/), 'karim@riviera.ma');
   await user.type(screen.getByLabelText(/Adresse/), 'Bd Mohammed V, Nador');
+  if (overrides.consent !== false) await user.click(screen.getByLabelText(/J.accepte/));
   await user.click(screen.getByRole('button', { name: /Envoyer ma demande/ }));
 }
 
@@ -43,6 +44,8 @@ describe('Devenir partenaire — envoi réel', () => {
     expect(JSON.parse(String(call[1].body))).toMatchObject({
       name: 'Karim Benali',
       email: 'karim@riviera.ma',
+      phone: '+212612345678',
+      agency: { agencyName: 'Agence Riviera', fleetSize: '6 à 15 véhicules', consent: true },
       category: 'agency-partner',
       subject: 'Inscription agence : Agence Riviera',
     });
@@ -54,5 +57,22 @@ describe('Devenir partenaire — envoi réel', () => {
     await fillAndSend();
     expect(await screen.findByRole('alert')).toHaveTextContent('Envoi impossible pour le moment.');
     expect(screen.queryByText('Demande envoyée')).not.toBeInTheDocument();
+  });
+
+  it('téléphone invalide : erreur sous le champ, rien n’est envoyé', async () => {
+    const fetchMock = stubFetch(new Response('{}'));
+    render(<AgencyJoinPage />);
+    await fillAndSend({ phone: '........' });
+    expect(await screen.findByText(/Numéro de téléphone marocain invalide/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Téléphone/)).toHaveAttribute('aria-invalid', 'true');
+    expect(fetchMock.mock.calls.some(([url]) => url === '/api/contact')).toBe(false);
+  });
+
+  it('consentement manquant : envoi bloqué avec message', async () => {
+    const fetchMock = stubFetch(new Response('{}'));
+    render(<AgencyJoinPage />);
+    await fillAndSend({ consent: false });
+    expect(await screen.findByText(/accepter le traitement/)).toBeInTheDocument();
+    expect(fetchMock.mock.calls.some(([url]) => url === '/api/contact')).toBe(false);
   });
 });

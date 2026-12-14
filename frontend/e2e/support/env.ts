@@ -23,7 +23,7 @@ function account(prefix: string): TestAccount | null {
 
 const baseURL = process.env.E2E_BASE_URL ?? 'http://localhost:3000';
 // Nouveau domaine et ancien (klickdrive.ma, redirigé) : jamais d'écriture sur la production
-const PRODUCTION_HOSTS = new Set(['clickdrive.ma', 'www.clickdrive.ma', 'klickdrive.ma', 'www.klickdrive.ma']);
+const PRODUCTION_HOSTS = new Set(['clickdrive.ca', 'www.clickdrive.ca', 'clickdrive.ma', 'klickdrive.ma', 'www.klickdrive.ma']);
 
 /** Jamais d'écriture sur la production, même si la variable est positionnée par erreur. */
 export const targetsProduction = PRODUCTION_HOSTS.has(new URL(baseURL).hostname);

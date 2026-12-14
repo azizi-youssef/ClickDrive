@@ -12,6 +12,16 @@ export class ContactUnavailableError extends Error {
   }
 }
 
+/** Une demande d'inscription d'agence existe déjà pour cet e-mail (fenêtre de 24 h) */
+export class DuplicateApplicationError extends Error {
+  constructor() {
+    super('Demande déjà enregistrée');
+    this.name = 'DuplicateApplicationError';
+  }
+}
+
+const DUPLICATE_WINDOW_MS = 24 * 60 * 60_000;
+
 const REFERENCE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 /** Référence lisible : MSG-AAAAMMJJ-XXXXXX (sans caractères ambigus) */
@@ -34,6 +44,19 @@ export type ContactSubmission = {
 export async function submitContactMessage(input: ContactMessageInput): Promise<ContactSubmission> {
   const supabase = await createAdminClient();
   if (!supabase) throw new ContactUnavailableError('Base de données indisponible pour enregistrer le message.');
+
+  if (input.category === 'agency-partner') {
+    const since = new Date(Date.now() - DUPLICATE_WINDOW_MS).toISOString();
+    const { data: existing, error: lookupError } = await supabase
+      .from('contact_messages')
+      .select('id')
+      .eq('category', 'agency-partner')
+      .ilike('email', input.email.replace(/[\\%_]/g, '\\$&'))
+      .gte('created_at', since)
+      .limit(1);
+    if (lookupError) logger.warn('contact.controle_doublon_indisponible', { error: lookupError });
+    else if (existing && existing.length > 0) throw new DuplicateApplicationError();
+  }
 
   let reference = contactReference();
   let inserted: { id: string } | null = null;
