@@ -34,9 +34,8 @@ export default function SubscriptionSettingsPage() {
   // Simulateur de parc
   const [simulatedVehicleCount, setSimulatedVehicleCount] = useState<number>(8);
 
-  const fetchPlans = useCallback(async () => {
-    setLoading(true);
-    setLoadError(null);
+  // Chargement seul (aucun setState synchrone) : l'état initial est déjà « chargement en cours, sans erreur »
+  const loadPlans = useCallback(async () => {
     try {
       const plansRes = await fetch('/api/subscriptions/plans');
       const plansData = await plansRes.json();
@@ -51,9 +50,17 @@ export default function SubscriptionSettingsPage() {
     }
   }, []);
 
+  // Rechargement demandé par l'utilisateur : repasse d'abord en « chargement »
+  const fetchPlans = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    await loadPlans();
+  }, [loadPlans]);
+
   useEffect(() => {
-    void fetchPlans();
-  }, [fetchPlans]);
+    // Le chargement initial passe par une promesse : aucun setState synchrone dans l'effet
+    void Promise.resolve().then(loadPlans);
+  }, [loadPlans]);
 
   // Trouver le palier correspondant à la simulation
   const recommendedPlan =

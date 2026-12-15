@@ -1,3 +1,4 @@
+import { jsonLdScript } from '@/lib/seo/structured-data';
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import { CORE_NAMESPACES, getMessages, pickMessages } from '@/lib/i18n/messages';
@@ -232,7 +233,7 @@ export async function RootDocument({
 
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }}
         />
       </body>
     </html>

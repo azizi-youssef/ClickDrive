@@ -39,7 +39,7 @@ Le dépôt est **sain côté code** : 0 erreur TypeScript, 0 erreur ESLint, 0 vu
 - 62 migrations ; contrôle automatisé `check-migrations.mjs` et rejeu sur base vierge (PGlite) en CI [L].
 - RLS : 45 `ENABLE ROW LEVEL SECURITY` pour 16 fichiers créant des tables ; mon contrôle par script ne remonte qu'un schéma `private` sans RLS (attendu). Non exhaustif : une table créée dans un fichier et sécurisée via une fonction passerait inaperçue.
 - Les audits précédents prouvent l'isolation inter-agences au niveau SQL (100 tests RBAC) [L]. **Non prouvé** : isolation au niveau des handlers API (déjà relevé le 9/12).
-- **[N]** Migration `20261201` (abonnements) : à appliquer et régulariser avant d'activer `SUBSCRIPTION_LIFECYCLE_ENABLED` (cycle de vie en simulation tant que la variable n'est pas `true`).
+- Migration `20261201` (abonnements) : **déjà présente sur la base distante** [V, sonde en lecture seule le 15/12]. À régulariser (3 abonnements) avant d'activer `SUBSCRIPTION_LIFECYCLE_ENABLED` (simulation tant que la variable n'est pas `true`). Les migrations 20261202 → 20261216 semblent aussi présentes (contrats, GPS) ; le registre officiel des migrations n'a pas été consulté [N].
 
 ## 5. Qualité du code
 
@@ -63,13 +63,13 @@ Non exécutés : tests de base de données (PGlite), E2E Playwright, build de pr
 | # | Priorité | Action | Effort |
 |---|---|---|---|
 | 1 | Haute | Staging Supabase + parcours authentifiés (client, agence, admin) : seul vrai bloqueur « production » | moyen |
-| 2 | Haute | Appliquer et régulariser la migration `20261201` avant d'activer les abonnements | faible |
-| 3 | Basse | Utiliser `jsonLdScript` dans `root-document.tsx` (hygiène) | très faible |
+| 2 | Haute | `20261201` **déjà appliquée** sur la base distante (sonde en lecture seule du 15/12 : tables `subscription_payments` / `subscription_reminders`, les 2 fonctions et la grille 1-15 / 16-25 / 26-35 / 36-45 présentes). Reste à régulariser les 3 abonnements existants avant d'activer `SUBSCRIPTION_LIFECYCLE_ENABLED` | faible |
+| 3 | Fait | `jsonLdScript` utilisé dans `root-document.tsx` le 15/12 | très faible |
 | 4 | Moyenne | Supprimer le backend Express legacy ou le sortir du workspace | faible |
 | 5 | Moyenne | Retirer `.claude/skills/` du suivi git | très faible |
-| 6 | Moyenne | Corriger `BrandMarquee` (aria-label) et son spec | faible |
+| 6 | — | `BrandMarquee` : déjà corrigé dans le code (cartes à logo texte sans `aria-label`, spec WCAG 2.5.3) ; relancer les E2E axe pour confirmer | faible |
 | 7 | Basse | CSP à nonce (supprimer `'unsafe-inline'`) | élevé |
-| 8 | Basse | Corriger l'avertissement ESLint des abonnements ; mises à jour mineures | faible |
+| 8 | Fait | Avertissement ESLint des abonnements corrigé le 15/12 ; mises à jour mineures restantes | faible |
 | 9 | Basse | Découper les fichiers > 1000 lignes | moyen |
 
 ## 9. Limites de cet audit
