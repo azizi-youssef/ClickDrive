@@ -7,7 +7,7 @@ export type StepNumber = 1 | 2 | 3 | 4;
 
 export type FieldErrors = Partial<Record<
   | 'firstName' | 'lastName' | 'cin' | 'email' | 'phone' | 'birthDate' | 'licenseNumber' | 'licenseExpiry'
-  | 'startDate' | 'endDate' | 'consent',
+  | 'startDate' | 'endDate' | 'pickupTime' | 'consent',
   string
 >>;
 

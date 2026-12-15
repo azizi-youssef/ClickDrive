@@ -196,7 +196,8 @@ export function BookingRequestModal({
     if (firstName.trim().length < 2) next.firstName = m.err.firstName;
     if (lastName.trim().length < 2) next.lastName = m.err.lastName;
     // Pièces facultatives à ce stade : contrôlées seulement si le client les renseigne
-    if (cin.trim() && cin.trim().length < 3) next.cin = m.err.cin;
+    if (!cin.trim()) next.cin = m.err.cinRequired;
+    else if (cin.trim().length < 3) next.cin = m.err.cin;
     if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) next.email = m.err.email;
     if (phone.replace(/[^\d]/g, '').length < 8) next.phone = m.err.phone;
     if (!isValidDateOnly(birthDate) || birthDate >= today) {
@@ -220,6 +221,11 @@ export function BookingRequestModal({
   const validateStep2 = (): boolean => {
     const next: FieldErrors = {};
     if (!isValidDateOnly(startDate) || startDate < today) next.startDate = m.err.startDate;
+    // Départ aujourd'hui : l'heure de prise en charge ne peut pas être déjà passée
+    if (startDate === today && /^\d{2}:\d{2}$/.test(pickupTime)) {
+      const now = new Date();
+      if (pickupTime < `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`) next.pickupTime = m.err.timePast;
+    }
     if (!isValidDateOnly(endDate) || endDate <= startDate) next.endDate = m.err.endDate;
     else if (isValidDateOnly(licenseExpiry) && licenseExpiry < endDate) {
       next.endDate = m.err.licenseUntilReturn;
@@ -575,7 +581,7 @@ export function BookingRequestModal({
                   </div>
 
                   <fieldset className="rounded-2xl border border-slate-200 p-4">
-                    <legend className="px-1.5 text-[13px] font-extrabold text-ink">{m.idAndLicense} <span className="font-semibold text-slate-500">{m.optional}</span></legend>
+                    <legend className="px-1.5 text-[13px] font-extrabold text-ink">{m.idAndLicense}</legend>
                     <p className="mb-3 text-xs leading-5 text-slate-600">{m.idAndLicenseIntro}</p>
                     {isMoto && (
                       <p className="mb-3 rounded-xl bg-canvas px-3 py-2.5 text-xs leading-5 text-slate-700">
@@ -583,17 +589,17 @@ export function BookingRequestModal({
                       </p>
                     )}
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <Field id={`${uid}-cin`} label={m.cin} error={errors.cin} className="sm:col-span-2">
+                      <Field id={`${uid}-cin`} label={m.cin} required error={errors.cin} className="sm:col-span-2">
                         <input id={`${uid}-cin`} type="text" autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} value={cin}
                           onChange={(e) => { setCin(e.target.value.toUpperCase()); clearError('cin'); }}
                           placeholder={m.cinPlaceholder} className={cn(inputClass, 'uppercase tracking-wide')} {...invalid('cin')} />
                       </Field>
-                      <Field id={`${uid}-licenseNumber`} label={m.licenseNumber} error={errors.licenseNumber}>
+                      <Field id={`${uid}-licenseNumber`} label={m.licenseNumber} optional optionalLabel={m.optional} error={errors.licenseNumber}>
                         <input id={`${uid}-licenseNumber`} type="text" autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} value={licenseNumber}
                           onChange={(e) => { setLicenseNumber(e.target.value); clearError('licenseNumber'); }}
                           placeholder={m.licensePlaceholder} className={inputClass} {...invalid('licenseNumber')} />
                       </Field>
-                      <Field id={`${uid}-licenseExpiry`} label={m.licenseExpiry} error={errors.licenseExpiry}>
+                      <Field id={`${uid}-licenseExpiry`} label={m.licenseExpiry} optional optionalLabel={m.optional} error={errors.licenseExpiry}>
                         <input id={`${uid}-licenseExpiry`} type="date" min={today} value={licenseExpiry}
                           onChange={(e) => { setLicenseExpiry(e.target.value); clearError('licenseExpiry'); }}
                           className={inputClass} {...invalid('licenseExpiry')} />
@@ -646,9 +652,12 @@ export function BookingRequestModal({
                             onClick={() => toggleCalendar('start')}
                           />
                         </Field>
-                        <Field id={`${uid}-pickupTime`} label={m.time}>
+                        <Field id={`${uid}-pickupTime`} label={m.time} error={errors.pickupTime}>
                           <input id={`${uid}-pickupTime`} type="time" step={1800} value={pickupTime}
-                            onChange={(e) => setPickupTime(e.target.value || '10:00')} className={inputClass} />
+                            onChange={(e) => { setPickupTime(e.target.value || '10:00'); clearError('pickupTime'); }}
+                            aria-invalid={Boolean(errors.pickupTime) || undefined}
+                            aria-describedby={errors.pickupTime ? `${uid}-pickupTime-error` : undefined}
+                            className={inputClass} />
                         </Field>
                       </div>
                     </fieldset>
