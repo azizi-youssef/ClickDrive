@@ -32,13 +32,13 @@ import AgencyAccessPanel from '@/components/agency/AgencyAccessPanel';
 import { FleetCapacityCard } from '@/components/agency/subscription/FleetCapacityCard';
 import { AgencySubscriptionPanel } from '@/components/agency/subscription/AgencySubscriptionPanel';
 import type { AgencySubscription } from '@/types';
-import type { AgencyMemberRole } from '@clickdrive/shared/roles';
+import type { AccessPermission, AgencyMemberRole } from '@clickdrive/shared/roles';
 import { AGENCY_SECTIONS } from '@/components/agency/shell/Sidebar';
 import { sectionFromUrl, statusFromUrl, workspaceUrl } from '@/lib/agency/workspace-url';
 import { TO_PROCESS_FILTER } from '@/lib/bookings/agency-queue';
 import { useRealtimeRefresh, type RealtimeTable } from '@/lib/supabase/realtime';
 import { AGENCY_SIDEBAR_COLLAPSED_KEY, useCollapsedPreference } from '@/lib/ui/use-collapsed-preference';
-import { PAGE_SIZE, SECTION_IDS, STATUS_VALUES, bookingRefOf, readJson, canActOnBookings, canEditFleet } from './agency-workspace-utils';
+import { PAGE_SIZE, SECTION_IDS, STATUS_VALUES, bookingRefOf, readJson, canActOnBookings, canEditFleet, isSectionAllowed } from './agency-workspace-utils';
 export type AgencyIdentity = {
   id: string;
   name: string;
@@ -74,11 +74,17 @@ export function AgencyWorkspace({
   profile,
   canViewTracking = false,
   contractPermissions = NO_CONTRACT_PERMISSIONS,
+  grantedPermissions,
 }: {
   agency: AgencyIdentity;
   profile: AgencyProfile | null;
   /** Droits de contrat de la session (calculés côté serveur) : affichent ou masquent les boutons ; l'API et la base décident */
   contractPermissions?: ContractPermissions;
+  /**
+   * Droits de la session dans cette agence, évalués côté serveur (affichage seulement : chaque API et la base les
+   * revérifient). Sans cette liste, toutes les sections sont proposées et les boutons suivent l'ancien rôle.
+   */
+  grantedPermissions?: readonly AccessPermission[];
   /** tracking.read, vérifié côté serveur : affiche l'entrée « Suivi GPS » (l'API et la base revérifient) */
   canViewTracking?: boolean;
 }) {
@@ -87,7 +93,11 @@ export function AgencyWorkspace({
   const searchParams = useSearchParams();
   const bookingParam = searchParams.get('booking');
   const sectionParam = searchParams.get('section');
-  const section = sectionFromUrl(sectionParam, bookingParam, SECTION_IDS);
+  const granted = useMemo(() => (grantedPermissions ? new Set(grantedPermissions) : null), [grantedPermissions]);
+  const requestedSection = sectionFromUrl(sectionParam, bookingParam, SECTION_IDS);
+  // Adresse vers une section interdite à ce rôle : retour à l'accueil plutôt qu'un écran d'erreur
+  const section = isSectionAllowed(requestedSection, granted) ? requestedSection : 'overview';
+  const canEditVehicles = granted ? granted.has('vehicles.manage') : canEditFleet(profile?.role);
   // Le filtre de statut des réservations est dans l'adresse : le lien « À traiter » du tableau de bord, le
   // rechargement, le partage et « Précédent » retrouvent la même liste
   const statusFilter = statusFromUrl(searchParams.get('status'), STATUS_VALUES);
@@ -603,7 +613,7 @@ export function AgencyWorkspace({
   // Compteur serveur de toute la file ; repli sur l'indicateur de la période tant qu'il n'est pas arrivé
   const pending = pendingTotal ?? stats.data?.pendingBookings ?? 0;
 
-  const sections: AgencySection[] = AGENCY_SECTIONS.map((sec) => {
+  const sections: AgencySection[] = AGENCY_SECTIONS.filter((sec) => isSectionAllowed(sec.id, granted)).map((sec) => {
     if (sec.id === 'bookings') {
       return {
         ...sec,
@@ -624,7 +634,7 @@ export function AgencyWorkspace({
   if (contractPermissions.read) sections.push({ ...CONTRACTS_SECTION });
 
   const currentLabel = sections.find((entry) => entry.id === section)?.label ?? 'Agence';
-  const canBookings = canActOnBookings(profile?.role);
+  const canBookings = granted ? granted.has('bookings.manage') : canActOnBookings(profile?.role);
 
   return (
     <div className="flex min-h-screen bg-canvas text-ink">
@@ -796,7 +806,7 @@ export function AgencyWorkspace({
                   fleetTypeCounts={fleetTypeCounts}
                   onOpenCalendar={() => setSection('calendar')}
                   onOpenSubscription={() => setSection('subscription')}
-                  onAddVehicle={canEditFleet(profile?.role) ? () => setSection('add_vehicle') : undefined}
+                  onAddVehicle={canEditVehicles ? () => setSection('add_vehicle') : undefined}
                 />
               </div>
             </div>
@@ -823,7 +833,7 @@ export function AgencyWorkspace({
                 key={section}
                 agencyId={agency.id}
                 vehicleType={section === 'fleet_motos' ? 'MOTORCYCLE' : 'CAR'}
-                canManage={canEditFleet(profile?.role)}
+                canManage={canEditVehicles}
                 onNotify={notify}
               />
             </div>
@@ -849,7 +859,7 @@ export function AgencyWorkspace({
           {section === 'calendar' && (
             <AgencyCalendarPanel
               agencyId={agency.id}
-              canManage={canEditFleet(profile?.role)}
+              canManage={canEditVehicles}
               onNotify={notify}
             />
           )}
@@ -892,7 +902,7 @@ export function AgencyWorkspace({
           {section === 'settings' && (
             <AgencySettingsPanel
               agencyId={agency.id}
-              canManage={canEditFleet(profile?.role)}
+              canManage={canEditVehicles}
             />
           )}
         </main>

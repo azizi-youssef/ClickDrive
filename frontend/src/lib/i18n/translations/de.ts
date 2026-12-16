@@ -15,6 +15,11 @@ export const de: Translations = {
     morocco: 'Marokko',
     nador: 'Nador',
     skipToContent: 'Zum Hauptinhalt springen',
+    errorTitle: "Es ist ein Fehler aufgetreten",
+    errorDescription: "Dieser Inhalt konnte nicht angezeigt werden. Ihre Daten wurden nicht verändert. Versuchen Sie es erneut oder kehren Sie zur Startseite zurück.",
+    retry: "Erneut versuchen",
+    backToHome: "Zur Startseite",
+    errorReference: "Referenz",
   },
   nav: {
     home: 'Startseite',

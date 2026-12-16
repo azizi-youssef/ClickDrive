@@ -290,15 +290,15 @@ export function AgencyFinancesPanel({ agencyId }: { agencyId: string }) {
             ))}
           </ul>
           <div className="hidden overflow-x-auto sm:block">
-            <table className="w-full text-left text-xs">
+            <table aria-label="Réservations et montants" className="w-full text-left text-xs">
               <thead className="border-b border-slate-200 bg-slate-50 font-semibold text-slate-600">
                 <tr>
-                  <th className="px-4 py-3">Dossier</th>
-                  <th className="px-4 py-3">Date</th>
-                  <th className="px-4 py-3">Client</th>
-                  <th className="px-4 py-3">Véhicule</th>
-                  <th className="px-4 py-3 text-right">Montant</th>
-                  <th className="px-4 py-3 text-center">Statut</th>
+                  <th scope="col" className="px-4 py-3">Dossier</th>
+                  <th scope="col" className="px-4 py-3">Date</th>
+                  <th scope="col" className="px-4 py-3">Client</th>
+                  <th scope="col" className="px-4 py-3">Véhicule</th>
+                  <th scope="col" className="px-4 py-3 text-right">Montant</th>
+                  <th scope="col" className="px-4 py-3 text-center">Statut</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">

@@ -239,7 +239,7 @@ export const loginStyles = `
   }
   .cd-admin-note > span { display: inline-flex; align-items: center; gap: 8px; color: #fff; font-weight: 700; }
   .cd-admin-note svg { width: 16px; height: 16px; color: #FF6B76; }
-  .cd-admin-note a { color: #FF9CA5; font-weight: 700; }
+  .cd-admin-note a { display: inline-flex; align-items: center; min-height: 24px; color: #FF9CA5; font-weight: 700; }
 
   .cd-form-header { margin-bottom: 24px; }
   .cd-form-header h1 {
@@ -404,6 +404,8 @@ export const loginStyles = `
   .cd-mobile-hero { display: none; }
   .cd-skeleton { height: 52px; border: 1px solid var(--cd-line); border-radius: 12px; background: var(--cd-surface); }
   .cd-skeleton-label { height: 12px; width: 94px; margin-bottom: 12px; border-radius: 4px; background: var(--cd-line); }
+  .cd-skip { position: absolute; z-index: 100; inset-inline-start: 16px; top: 16px; padding: 12px 16px; border-radius: 12px; background: #0B1220; color: #fff; font-size: 14px; font-weight: 700; transform: translateY(-200%); }
+  .cd-skip:focus-visible { transform: none; outline: 2px solid #FF6B76; outline-offset: 2px; }
   .cd-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
   @keyframes cd-spin { to { transform: rotate(360deg); } }
 

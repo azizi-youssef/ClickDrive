@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { AgencyWorkspace } from '@/components/agency/AgencyWorkspace';
+import { WORKSPACE_PERMISSIONS } from '@/lib/agency/section-permissions';
 import { canAccessAgencyArea, getServerAuth, hasAccessPermission } from '@/lib/auth/server';
 
 export const metadata: Metadata = {
@@ -31,11 +32,16 @@ export default async function AgencyPage() {
     )
   );
 
+  // Droits de la session dans l'agence : filtrent les menus et les boutons (affichage seulement ; API et base décident)
+  const workspaceChecks = await Promise.all(WORKSPACE_PERMISSIONS.map((permission) => hasAccessPermission(permission, agencyId)));
+  const grantedPermissions = WORKSPACE_PERMISSIONS.filter((_, index) => workspaceChecks[index]);
+
   // L'espace lit la section et la réservation ouverte dans l'adresse (useSearchParams)
   return (
     <Suspense>
     <AgencyWorkspace
       canViewTracking={canViewTracking}
+      grantedPermissions={grantedPermissions}
       contractPermissions={{ read, manage, generate, sign, archive }}
       agency={{
         id: agencyId,

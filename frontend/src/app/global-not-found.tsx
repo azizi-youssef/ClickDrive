@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import NotFound from './(app)/not-found';
+import { getMessages } from '@/lib/i18n/messages';
 import { RootDocument, rootMetadata } from './root-document';
 
 /**
@@ -7,7 +8,14 @@ import { RootDocument, rootMetadata } from './root-document';
  * lui-même ; la langue n'est pas connue ici : français par défaut. Les 404 déclenchées par une page (notFound())
  * gardent la langue de la requête via app/(app)/not-found.tsx.
  */
-export const metadata: Metadata = { ...rootMetadata('fr'), robots: { index: false, follow: true } };
+const notFoundCopy = getMessages('fr').meta.pages.notFound;
+export const metadata: Metadata = {
+  ...rootMetadata('fr'),
+  // Titre propre à la 404 (et non celui de l'accueil, hérité de rootMetadata)
+  title: notFoundCopy.title,
+  description: notFoundCopy.description,
+  robots: { index: false, follow: true },
+};
 
 export default function GlobalNotFound() {
   return (

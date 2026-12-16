@@ -187,7 +187,7 @@ export function AccountProfileSettings() {
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
             <div className="relative flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-slate-100">
               {currentAvatar ? (
-                // eslint-disable-next-line @next/next/no-img-element
+                // eslint-disable-next-line @next/next/no-img-element -- aperçu de l'avatar (URL distante ou fichier local choisi)
                 <img src={currentAvatar} alt={c.previewAlt} className="h-full w-full object-cover" />
               ) : (
                 <UserRound className="h-10 w-10 text-slate-400" aria-hidden="true" />

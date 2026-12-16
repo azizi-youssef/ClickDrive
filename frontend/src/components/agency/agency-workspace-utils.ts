@@ -33,3 +33,5 @@ export function canActOnBookings(role: string | undefined): boolean {
 export function canEditFleet(role: string | undefined): boolean {
   return role ? canManageAgencyFleet(role as UserRole) : false;
 }
+
+export { SECTION_PERMISSIONS, WORKSPACE_PERMISSIONS, isSectionAllowed } from '@/lib/agency/section-permissions';

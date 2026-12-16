@@ -15,6 +15,11 @@ export const nl: Translations = {
     morocco: 'Marokko',
     nador: 'Nador',
     skipToContent: 'Naar de hoofdinhoud',
+    errorTitle: "Er is iets misgegaan",
+    errorDescription: "Deze inhoud kon niet worden weergegeven. Uw gegevens zijn niet gewijzigd. Probeer het opnieuw of ga terug naar de startpagina.",
+    retry: "Opnieuw proberen",
+    backToHome: "Terug naar home",
+    errorReference: "Referentie",
   },
   nav: {
     home: 'Home',

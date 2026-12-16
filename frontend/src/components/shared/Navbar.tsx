@@ -970,7 +970,7 @@ export function Navbar() {
                   title={accountIdentity(authProfile, strings).name}
                   className="tap-44 flex h-10 max-w-36 items-center gap-2 rounded-xl border border-slate-200/90 bg-white px-2.5 text-slate-700 shadow-xs transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-brand"
                 >
-                  <AccountAvatar profile={authProfile} className="h-6 w-6 text-[10px]" />
+                  <AccountAvatar profile={authProfile} className="h-6 w-6 text-[11px]" />
                   <span className="truncate text-xs font-bold">
                     {accountIdentity(authProfile, strings).name}
                   </span>
@@ -1022,7 +1022,7 @@ export function Navbar() {
                   aria-label={`${accountIdentity(authProfile, strings).badge} : ${accountIdentity(authProfile, strings).name}`}
                   className="tap-44 flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white shadow-xs focus-visible:outline-2 focus-visible:outline-brand"
                 >
-                  <AccountAvatar profile={authProfile} className="h-7 w-7 text-[10px]" />
+                  <AccountAvatar profile={authProfile} className="h-7 w-7 text-[11px]" />
                 </Link>
               ) : (
                 <Link

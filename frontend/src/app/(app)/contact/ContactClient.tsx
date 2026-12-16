@@ -480,12 +480,12 @@ export function ContactClient() {
                   <span className="mt-0.5 block text-xs leading-relaxed text-ink-secondary">{c.whatsappValue}</span>
                 </InfoRow>
                 <InfoRow icon={Mail} label={c.generalEmail}>
-                  <a href={`mailto:${CONTACT_EMAIL}`} className="break-all font-medium text-ink underline-offset-2 hover:text-accent-text hover:underline">
+                  <a href={`mailto:${CONTACT_EMAIL}`} className="inline-block break-all py-1 font-medium text-ink underline-offset-2 hover:text-accent-text hover:underline">
                     {CONTACT_EMAIL}
                   </a>
                 </InfoRow>
                 <InfoRow icon={ShieldCheck} label={c.privacyEmail}>
-                  <a href={`mailto:${PRIVACY_EMAIL}`} className="break-all font-medium text-ink underline-offset-2 hover:text-accent-text hover:underline">
+                  <a href={`mailto:${PRIVACY_EMAIL}`} className="inline-block break-all py-1 font-medium text-ink underline-offset-2 hover:text-accent-text hover:underline">
                     {PRIVACY_EMAIL}
                   </a>
                 </InfoRow>

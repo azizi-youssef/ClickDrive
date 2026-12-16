@@ -255,7 +255,7 @@ export default function AccountPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
             <div className="flex items-center gap-4 sm:gap-5">
               {avatarUrl && avatarUrl !== failedAvatarUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
+                // eslint-disable-next-line @next/next/no-img-element -- avatar du fournisseur de connexion (URL distante, referrerPolicy)
                 <img
                   src={avatarUrl}
                   alt=""
@@ -545,7 +545,7 @@ export default function AccountPage() {
                             <div className="flex items-start sm:items-center gap-3.5 sm:gap-4 min-w-0">
                               {vehicleImg ? (
                                 <div className="relative h-20 w-28 sm:h-22 sm:w-32 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
-                                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                                  {/* eslint-disable-next-line @next/next/no-img-element -- photo du véhicule telle que stockée par l'agence (URL distante) */}
                                   <img
                                     src={vehicleImg}
                                     alt={vehicleTitle}

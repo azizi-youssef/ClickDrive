@@ -150,9 +150,9 @@ export function AgencyProfile({
       {/* Fil d'Ariane */}
       <div className="border-b border-slate-200 bg-white">
         <nav aria-label={t.agencies.list.breadcrumbAria} className="mx-auto flex max-w-page min-w-0 items-center gap-2 px-4 py-3 text-xs font-medium text-slate-500 sm:px-6 lg:px-8">
-          <Link href="/" className="rounded hover:text-ink">{t.agencies.list.home}</Link>
+          <Link href="/" className="inline-flex min-h-6 items-center rounded hover:text-ink">{t.agencies.list.home}</Link>
           <ChevronRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-slate-400 rtl:rotate-180" />
-          <Link href="/agencies" className="rounded hover:text-ink">{t.agencies.list.agencies}</Link>
+          <Link href="/agencies" className="inline-flex min-h-6 items-center rounded hover:text-ink">{t.agencies.list.agencies}</Link>
           <ChevronRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-slate-400 rtl:rotate-180" />
           <span aria-current="page" className="min-w-0 truncate font-semibold text-ink">{agency.name}</span>
         </nav>
@@ -331,7 +331,7 @@ export function AgencyProfile({
                 <li key={title} className="flex gap-3">
                   <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ink text-white">
                     <Icon className="h-4.5 w-4.5" aria-hidden="true" />
-                    <span className="absolute -end-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-action text-[10px] font-bold">
+                    <span className="absolute -end-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-action text-[11px] font-bold">
                       {index + 1}
                     </span>
                   </span>

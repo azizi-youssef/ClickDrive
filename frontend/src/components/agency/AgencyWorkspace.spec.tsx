@@ -350,3 +350,38 @@ describe('Espace agence — carte de capacité du parc', () => {
     expect(screen.queryByText('La capacité de votre parc n’a pas pu être chargée.')).not.toBeInTheDocument();
   });
 });
+
+describe('Espace agence — menus filtrés par permission', () => {
+  const mountWith = (grantedPermissions: React.ComponentProps<typeof AgencyWorkspace>['grantedPermissions']) =>
+    render(
+      <AgencyWorkspace
+        agency={{ id: 'ag-1', name: 'Atlas Rent Oujda', verified: true, logoUrl: null }}
+        profile={{ id: 'u-1', agencyMemberships: [], role: 'AGENCY_STAFF', email: 'a@b.c', displayName: 'Lecteur', avatarUrl: null }}
+        grantedPermissions={grantedPermissions}
+      />
+    );
+  const nav = () => within(screen.getByRole('complementary', { name: 'Navigation du portail agence' }));
+
+  beforeEach(() => window.history.replaceState(null, '', '/agency'));
+
+  it('un lecteur n’a ni statistiques, ni revenus, ni équipe, ni paramètres, ni ajout de véhicule', async () => {
+    mountWith(['bookings.read', 'vehicles.read']);
+    expect(await nav().findByRole('button', { name: /Réservations/ })).toBeInTheDocument();
+    for (const label of [/Statistiques/, /Revenus locatifs/, /Équipe et permissions/, /Paramètres agence/, /Ajouter un véhicule/, /Clients/, /Forfait et capacité/]) {
+      expect(nav().queryByRole('button', { name: label }), String(label)).not.toBeInTheDocument();
+    }
+    expect(nav().getByRole('button', { name: /Voitures/ })).toBeInTheDocument();
+  });
+
+  it('une adresse vers une section interdite ramène à la vue d’ensemble', async () => {
+    window.history.replaceState(null, '', '/agency?section=finances');
+    mountWith(['bookings.read', 'vehicles.read']);
+    expect(await screen.findByRole('button', { name: /^À traiter/ })).toBeInTheDocument();
+  });
+
+  it('sans liste de droits fournie, toutes les sections restent proposées', async () => {
+    mountWith(undefined);
+    expect(await nav().findByRole('button', { name: /Statistiques/ })).toBeInTheDocument();
+    expect(nav().getByRole('button', { name: /Paramètres agence/ })).toBeInTheDocument();
+  });
+});

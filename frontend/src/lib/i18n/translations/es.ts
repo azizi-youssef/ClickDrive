@@ -15,6 +15,11 @@ export const es: Translations = {
     morocco: 'Marruecos',
     nador: 'Nador',
     skipToContent: 'Ir al contenido principal',
+    errorTitle: "Se ha producido un error",
+    errorDescription: "No se pudo mostrar este contenido. Sus datos no han cambiado. Inténtelo de nuevo o vuelva al inicio.",
+    retry: "Reintentar",
+    backToHome: "Volver al inicio",
+    errorReference: "Referencia",
   },
   nav: {
     home: 'Inicio',

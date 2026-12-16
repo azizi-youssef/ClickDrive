@@ -25,8 +25,10 @@ import { cn } from '@/lib/utils';
  * L'accueil présente au moins 18 voitures (6 rangées de 3) sur tablette et ordinateur,
  * 18 aussi sur téléphone, en carrousel horizontal. Le reste est à un clic, filtre conservé.
  */
-const FEATURED_LIMIT = 18;
-const MOBILE_FEATURED_LIMIT = 18;
+/* Sélection de l'accueil : 9 cartes (3 rangées de 3 sur ordinateur, carrousel de 9 sur mobile) ; en tablette (2 colonnes),
+   seules les 6 premières sont affichées : à 9 cartes la page atteignait ~9 700 px à 768 px. « Voir tout » mène au catalogue. */
+const FEATURED_LIMIT = 9;
+const TABLET_FEATURED_LIMIT = 6;
 
 import {
   AlertCircle,
@@ -155,7 +157,7 @@ export function HomeClient({
   const availabilityOn = (id: string): 'available' | 'unavailable' | undefined =>
     datesAvailability && id in datesAvailability ? (datesAvailability[id] ? 'available' : 'unavailable') : undefined;
   const overflowsDesktop = featuredVehicles.length > FEATURED_LIMIT;
-  const overflowsMobile = featuredVehicles.length > MOBILE_FEATURED_LIMIT;
+  const overflowsTablet = featuredVehicles.length > TABLET_FEATURED_LIMIT;
   // Lien « voir tout » : catégorie réelle et dates reprises (le catalogue ne lit ni boîte, ni places, ni budget dans l'URL)
   const catalogHref = (() => {
     const query = new URLSearchParams();
@@ -460,7 +462,7 @@ export function HomeClient({
               </Link>
             </div>
           ) : (
-            /* Sélection plafonnée (voir FEATURED_LIMIT) ; en mobile : carrousel horizontal aimanté (18 cartes max) */
+            /* Sélection plafonnée (voir FEATURED_LIMIT) ; en mobile : carrousel horizontal aimanté (9 cartes max) */
             <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 scrollbar-none sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3 max-sm:*:w-[82vw] max-sm:*:max-w-sm max-sm:*:shrink-0 max-sm:*:snap-start">
               {visibleVehicles.map((vehicle, index) => (
                 <VehicleCard
@@ -470,6 +472,7 @@ export function HomeClient({
                   selectedDays={selectedDays > 0 ? selectedDays : undefined}
                   period={period ?? undefined}
                   datesAvailability={availabilityOn(vehicle.id)}
+                  className={index >= TABLET_FEATURED_LIMIT ? 'sm:max-lg:hidden' : undefined}
                 />
               ))}
             </div>
@@ -477,9 +480,9 @@ export function HomeClient({
 
           {/* Suite de la sélection : nombre réel de voitures du filtre actif ; sur ordinateur, seulement s'il en reste */}
           {dataLoaded && !hasError && featuredVehicles.length > 0 && (
-            <div className={cn('mt-8 flex justify-center', !overflowsDesktop && 'sm:hidden')}>
+            <div className={cn('mt-8 flex justify-center', !overflowsTablet && 'sm:max-lg:hidden', !overflowsDesktop && 'lg:hidden')}>
               <Link href={catalogHref} className="btn-primary px-5 py-3 text-sm">
-                {overflowsMobile ? plural(featuredVehicles.length, home.featured.seeCount) : home.featured.seeAllCars}
+                {overflowsTablet ? plural(featuredVehicles.length, home.featured.seeCount) : home.featured.seeAllCars}
                 <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
               </Link>
             </div>

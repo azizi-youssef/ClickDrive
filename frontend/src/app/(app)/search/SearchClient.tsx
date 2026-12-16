@@ -397,7 +397,7 @@ function SearchPageContent({ preload, vehicleType }: { preload: SearchPreload | 
           />
           <div className="page-container relative pb-20 pt-8 sm:pt-10 lg:pb-24">
             <nav aria-label={catalog.breadcrumbAria} className="mb-4 flex items-center gap-1.5 text-xs font-medium text-slate-400">
-              <Link href="/" className="transition-colors hover:text-white">{catalog.home}</Link>
+              <Link href="/" className="inline-flex min-h-6 items-center transition-colors hover:text-white">{catalog.home}</Link>
               <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />
               <span aria-current="page" className="text-slate-200">{isMotoView ? catalog.motosCrumb : catalog.carsCrumb}</span>
             </nav>

@@ -149,9 +149,9 @@ export default async function SeoLandingPage({ params }: PageProps) {
         <div className="bg-white border-b border-slate-200 py-3">
           <div className="page-container">
             <nav aria-label={copy.breadcrumbAria} className="flex flex-wrap items-center gap-x-2 text-xs text-slate-500 font-medium">
-              <Link href="/" className="inline-flex min-h-11 items-center hover:text-slate-900 sm:min-h-0">{copy.home}</Link>
+              <Link href="/" className="inline-flex min-h-11 items-center hover:text-slate-900 sm:min-h-6">{copy.home}</Link>
               <ChevronRight className="w-3.5 h-3.5 text-slate-400 rtl:rotate-180" />
-              <Link href="/search" className="inline-flex min-h-11 items-center hover:text-slate-900 sm:min-h-0">{copy.carRental}</Link>
+              <Link href="/search" className="inline-flex min-h-11 items-center hover:text-slate-900 sm:min-h-6">{copy.carRental}</Link>
               <ChevronRight className="w-3.5 h-3.5 text-slate-400 rtl:rotate-180" />
               <span className="text-slate-900 font-semibold">{pageData.zoneName}</span>
             </nav>
@@ -241,7 +241,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
             </div>
             <Link
               href="/search"
-              className="inline-flex min-h-11 items-center gap-2 self-start text-sm font-semibold text-accent-text hover:underline sm:min-h-0 sm:self-auto"
+              className="inline-flex min-h-11 items-center gap-2 self-start text-sm font-semibold text-accent-text hover:underline sm:min-h-6 sm:self-auto"
             >
               {copy.seeAll}
               <ArrowRight className="w-4 h-4 rtl:rotate-180" />

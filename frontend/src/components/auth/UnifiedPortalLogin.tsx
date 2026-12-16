@@ -291,8 +291,12 @@ function PortalLoginForm() {
   return (
     <main lang={uiLocale} dir={uiLocale === 'ar' ? 'rtl' : 'ltr'} className={`cd-login`}>
       <LoginStyles />
+      {/* Lien d'évitement (la connexion est hors AppShell) : saute le panneau de marque et mène au formulaire */}
+      <a href="#cd-access" className="cd-skip">
+        {portal === 'client' ? t.common.skipToContent : 'Aller au formulaire de connexion'}
+      </a>
       <BrandPanel portal={portal} s={s} />
-      <section className="cd-access" aria-label={s.accessAria}>
+      <section id="cd-access" className="cd-access" aria-label={s.accessAria}>
         <div className="cd-topbar">
           <BrandLogo s={s} />
           <Link href="/" className="cd-back">

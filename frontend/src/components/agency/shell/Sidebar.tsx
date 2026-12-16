@@ -149,7 +149,7 @@ export function Sidebar({
         )}
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-3 py-4">
+      <nav aria-label="Menu latéral du tableau de bord" className="flex-1 overflow-y-auto px-3 py-4">
         {SECTION_GROUPS.map((group, groupIndex) => {
           const items = group.ids
             .map((id) => sections.find((section) => section.id === id))

@@ -15,6 +15,11 @@ export const ar: Translations = {
     morocco: 'المغرب',
     nador: 'الناظور',
     skipToContent: 'الانتقال إلى المحتوى الرئيسي',
+    errorTitle: "حدث خطأ",
+    errorDescription: "تعذّر عرض هذا المحتوى. لم يتم تغيير بياناتك. أعد المحاولة أو عد إلى الصفحة الرئيسية.",
+    retry: "إعادة المحاولة",
+    backToHome: "العودة إلى الرئيسية",
+    errorReference: "المرجع",
   },
   nav: {
     home: 'الرئيسية',

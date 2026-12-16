@@ -190,7 +190,7 @@ export default function AgencyJoinPage() {
   };
 
   return (
-    <main className="min-h-screen bg-canvas text-ink">
+    <div className="min-h-screen bg-canvas text-ink">
       {/* HERO */}
       <section className="relative overflow-hidden bg-ink">
         {/* Background photo */}
@@ -707,7 +707,7 @@ export default function AgencyJoinPage() {
 
             <a
               href="#agency-form"
-              className="inline-flex items-center gap-2 text-sm font-bold text-accent-text transition-colors hover:text-action-hover"
+              className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-accent-text transition-colors hover:text-action-hover"
             >
               Commencer l’inscription
               <ArrowRight className="h-4 w-4" />
@@ -715,6 +715,6 @@ export default function AgencyJoinPage() {
           </div>
         </section>
       )}
-    </main>
+    </div>
   );
 }

@@ -210,7 +210,7 @@ export function AgenciesClient() {
         <div className="page-container hero-pt relative grid gap-10 pb-12 sm:pb-14 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-end lg:pb-16">
           <div>
             <nav aria-label={l.breadcrumbAria} className="mb-4 flex min-h-11 items-center gap-1.5 text-xs font-medium text-slate-400 sm:mb-6 sm:min-h-0">
-              <Link href="/" className="inline-flex min-h-11 items-center rounded transition-colors hover:text-white sm:min-h-0">
+              <Link href="/" className="inline-flex min-h-11 items-center rounded transition-colors hover:text-white sm:min-h-6">
                 {l.home}
               </Link>
               <ChevronRight className="h-3.5 w-3.5 text-slate-600 rtl:rotate-180" aria-hidden="true" />

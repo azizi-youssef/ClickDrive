@@ -641,7 +641,7 @@ export function BookingDetailModal({
                         {info.label}
                       </p>
                       {actor && (
-                        <span className="mt-0.5 inline-block rounded bg-slate-100 px-1.5 py-0.2 text-[10px] font-medium text-slate-600">
+                        <span className="mt-0.5 inline-block rounded bg-slate-100 px-1.5 py-0.2 text-[11px] font-medium text-slate-600">
                           Par : {actor}
                         </span>
                       )}

@@ -54,6 +54,8 @@ interface VehicleCardProps {
   location?: string;
   /** Abonnement « me prévenir » pour un véhicule indisponible (bouton masqué si absent) */
   onNotify?: (vehicleId: string) => void;
+  /** Classes ajoutées à la carte (ex. masquage selon la largeur dans une grille d'accueil) */
+  className?: string;
 }
 
 const MIN_REVIEWS_FOR_RATING = 5;
@@ -373,6 +375,7 @@ function VehicleCardComponent({
   period,
   location,
   onNotify,
+  className,
 }: VehicleCardProps) {
   const { t, locale, fmt, plural, date, money } = useTranslation();
   const card = t.vehicle.card;
@@ -449,7 +452,8 @@ function VehicleCardComponent({
         // bordure au survol : utilitaire motion-lift (jetons --motion-lift, duration-slow)
         'animate-cd-fade-in group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-white motion-lift',
         'border-slate-200/80 shadow-card',
-        'hover:border-slate-300 hover:shadow-card-hover focus-within:border-ink'
+        'hover:border-slate-300 hover:shadow-card-hover focus-within:border-ink',
+        className
       )}
     >
       {/* ── Photo ─────────────────────────────────────────────────────── */}

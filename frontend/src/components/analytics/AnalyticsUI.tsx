@@ -237,7 +237,7 @@ export function StatTile({
 /** Libellé d'axe : initiale du mois sur petit écran (12 colonnes), « oct. 26 » au-delà */
 function MonthAxisLabel({ month }: { month: string }) {
   return (
-    <span className="mt-1.5 w-full text-center text-[10px] font-semibold capitalize text-slate-600 sm:text-[11px]">
+    <span className="mt-1.5 w-full text-center text-[11px] font-semibold capitalize text-slate-600">
       <span className="sm:hidden">{monthLabel(month, 'narrow')}</span>
       <span className="hidden sm:inline">{monthLabel(month)}</span>
     </span>
@@ -317,7 +317,7 @@ export function MonthlyTrendChart({ points, metric }: { points: readonly Monthly
                 )}
               </div>
               <MonthAxisLabel month={point.month} />
-              {point.partial && <span className="hidden text-[10px] text-slate-500 sm:block">en cours</span>}
+              {point.partial && <span className="hidden text-[11px] text-slate-500 sm:block">en cours</span>}
               <div
                 role="tooltip"
                 className={cn(
@@ -543,7 +543,7 @@ export function MrrChart({ months }: { months: readonly MrrMonth[] }) {
               )}
             </div>
             <MonthAxisLabel month={month.month} />
-            <span className="hidden text-[10px] tabular-nums text-slate-500 sm:block">
+            <span className="hidden text-[11px] tabular-nums text-slate-500 sm:block">
               {gained === 0 && lost === 0 ? '·' : `${gained > 0 ? `+${formatCount(gained)}` : ''}${gained > 0 && lost > 0 ? ' ' : ''}${lost > 0 ? `−${formatCount(lost)}` : ''}`}
             </span>
             <div

@@ -16,6 +16,11 @@ export const en: Translations = {
     morocco: 'Morocco',
     nador: 'Nador',
     skipToContent: 'Skip to main content',
+    errorTitle: "Something went wrong",
+    errorDescription: "This content could not be displayed. Your data has not been changed. Try again, or go back to the home page.",
+    retry: "Try again",
+    backToHome: "Back to home",
+    errorReference: "Reference",
   },
   nav: {
     home: 'Home',

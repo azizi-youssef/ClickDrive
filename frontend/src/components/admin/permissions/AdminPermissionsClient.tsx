@@ -256,7 +256,7 @@ export function AdminPermissionsClient() {
           {(data?.rbacMatrix || []).map((cat, idx) => (
             <AdminCard key={idx} title={cat.category}>
               <div className="mt-2 overflow-x-auto">
-                <table className="min-w-full text-left text-xs">
+                <table aria-label={cat.category} className="min-w-full text-left text-xs">
                   <thead>
                     <tr className="border-b border-slate-200 text-slate-500 font-semibold bg-slate-50">
                       <Th className="w-1/3 py-2.5">Fonctionnalité / Permission</Th>

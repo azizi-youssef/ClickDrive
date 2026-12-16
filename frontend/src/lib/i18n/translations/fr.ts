@@ -13,6 +13,11 @@ export const fr = {
     morocco: 'Maroc',
     nador: 'Nador',
     skipToContent: 'Aller au contenu principal',
+    errorTitle: "Une erreur est survenue",
+    errorDescription: "Ce contenu n'a pas pu s'afficher. Vos données n'ont pas été modifiées. Réessayez, ou revenez à l'accueil.",
+    retry: "Réessayer",
+    backToHome: "Retour à l'accueil",
+    errorReference: "Référence",
   },
   nav: {
     home: 'Accueil',

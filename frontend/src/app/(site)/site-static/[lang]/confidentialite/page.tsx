@@ -282,11 +282,11 @@ export default async function ConfidentialitePage({ params }: PageProps<'/site-s
 
           {/* Footer links */}
           <div className="mt-14 flex flex-wrap gap-4 border-t border-slate-200 pt-8 text-sm">
-            <Link href="/mentions-legales" className="text-slate-500 hover:text-slate-800 transition-colors">Mentions Légales</Link>
+            <Link href="/mentions-legales" className="inline-flex min-h-6 items-center text-slate-500 hover:text-slate-800 transition-colors">Mentions Légales</Link>
             <span aria-hidden="true" className="text-slate-400">·</span>
-            <Link href="/cgv" className="text-slate-500 hover:text-slate-800 transition-colors">Conditions Générales de Vente</Link>
+            <Link href="/cgv" className="inline-flex min-h-6 items-center text-slate-500 hover:text-slate-800 transition-colors">Conditions Générales de Vente</Link>
             <span aria-hidden="true" className="text-slate-400">·</span>
-            <Link href="/contact" className="text-slate-500 hover:text-slate-800 transition-colors">Contact</Link>
+            <Link href="/contact" className="inline-flex min-h-6 items-center text-slate-500 hover:text-slate-800 transition-colors">Contact</Link>
           </div>
         </div>
       </div>

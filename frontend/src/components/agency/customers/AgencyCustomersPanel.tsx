@@ -119,15 +119,15 @@ export function AgencyCustomersPanel({ agencyId }: { agencyId: string }) {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table aria-label="Clients de l’agence" className="w-full text-left text-xs">
               <thead className="border-b border-slate-200 bg-slate-50 font-semibold text-slate-600">
                 <tr>
-                  <th className="px-4 py-3">Client</th>
-                  <th className="px-4 py-3">Coordonnées</th>
-                  <th className="px-4 py-3">Véhicule loué</th>
-                  <th className="px-4 py-3">Dates</th>
-                  <th className="px-4 py-3 text-right">Montant</th>
-                  <th className="px-4 py-3 text-center">Statut</th>
+                  <th scope="col" className="px-4 py-3">Client</th>
+                  <th scope="col" className="px-4 py-3">Coordonnées</th>
+                  <th scope="col" className="px-4 py-3">Véhicule loué</th>
+                  <th scope="col" className="px-4 py-3">Dates</th>
+                  <th scope="col" className="px-4 py-3 text-right">Montant</th>
+                  <th scope="col" className="px-4 py-3 text-center">Statut</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">

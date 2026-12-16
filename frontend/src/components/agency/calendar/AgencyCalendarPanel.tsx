@@ -421,16 +421,17 @@ export function AgencyCalendarPanel({
             Aucun véhicule disponible dans cette sélection.
           </div>
         ) : (
-          <table className={cn('w-full border-collapse text-left text-xs', viewMode === 'month' ? 'min-w-200' : 'sm:min-w-200')}>
+          <table aria-label="Calendrier des réservations par véhicule" className={cn('w-full border-collapse text-left text-xs', viewMode === 'month' ? 'min-w-200' : 'sm:min-w-200')}>
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50">
                 {/* Colonne véhicule étroite sur téléphone : la semaine entière reste visible sans défiler */}
-                <th className="sticky left-0 z-10 w-24 border-r border-slate-200 bg-slate-50 p-2 font-semibold text-slate-700 sm:w-56 sm:p-3">
+                <th scope="col" className="sticky left-0 z-10 w-24 border-r border-slate-200 bg-slate-50 p-2 font-semibold text-slate-700 sm:w-56 sm:p-3">
                   Véhicule
                 </th>
                 {daysList.map((day) => (
                   <th
                     key={day.dateStr}
+                    scope="col"
                     className={cn(
                       'min-w-8 border-r border-slate-100 px-0.5 py-1 text-center sm:min-w-10.5 sm:p-2',
                       day.isToday && 'bg-red-50 text-accent-text'

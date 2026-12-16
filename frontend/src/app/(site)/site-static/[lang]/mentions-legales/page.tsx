@@ -190,11 +190,11 @@ export default async function MentionsLegalesPage({ params }: PageProps<'/site-s
 
           {/* Footer links */}
           <div className="mt-14 flex flex-wrap gap-4 border-t border-slate-200 pt-8 text-sm">
-            <Link href="/cgv" className="text-slate-500 hover:text-slate-800 transition-colors">
+            <Link href="/cgv" className="inline-flex min-h-6 items-center text-slate-500 hover:text-slate-800 transition-colors">
               Conditions Générales de Vente
             </Link>
             <span aria-hidden="true" className="text-slate-400">·</span>
-            <Link href="/confidentialite" className="text-slate-500 hover:text-slate-800 transition-colors">
+            <Link href="/confidentialite" className="inline-flex min-h-6 items-center text-slate-500 hover:text-slate-800 transition-colors">
               Politique de Confidentialité
             </Link>
             <span aria-hidden="true" className="text-slate-400">·</span>
