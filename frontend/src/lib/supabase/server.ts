@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { createClient as createSupabaseClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
+import { supabaseFetch } from './resilient-fetch';
 
 /**
  * Vérifie que les variables d'environnement Supabase sont correctement configurées.
@@ -38,6 +39,7 @@ export async function createClient() {
   const cookieStore = await cookies();
 
   return createServerClient(url, key, {
+    global: { fetch: supabaseFetch },
     cookies: {
       getAll() {
         return cookieStore.getAll();
@@ -75,6 +77,7 @@ export function createPublicClient() {
   }
 
   return createSupabaseClient(url, key, {
+    global: { fetch: supabaseFetch },
     auth: {
       persistSession: false,
       autoRefreshToken: false,
@@ -102,6 +105,7 @@ export async function createAdminClient() {
   }
 
   return createSupabaseClient(supabaseUrl, serviceKey, {
+    global: { fetch: supabaseFetch },
     auth: {
       persistSession: false,
       autoRefreshToken: false,

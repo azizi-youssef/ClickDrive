@@ -15,7 +15,11 @@ async function handleGet() {
     const supabase = await createClient();
     if (supabase) {
       const started = performance.now();
-      const { error } = await supabase.from('platform_settings').select('id').limit(1);
+      // Délai borné : une sonde de disponibilité ne doit jamais rester suspendue sur une base lente
+      const { error } = await Promise.race([
+        supabase.from('platform_settings').select('id').limit(1),
+        new Promise<{ error: Error }>((resolve) => setTimeout(() => resolve({ error: new Error('timeout') }), 3000)),
+      ]);
       databaseMs = Math.round(performance.now() - started);
       checks.database = error ? 'error' : 'ok';
     } else {

@@ -1,5 +1,6 @@
 import type { NextRequest } from 'next/server';
 import { runWithRequestContext } from './context';
+import { recordJobHeartbeat } from './heartbeat';
 import { logger } from './logger';
 import { reportError } from './reporter';
 import { REQUEST_ID_HEADER, resolveRequestId } from './request-id';
@@ -63,10 +64,16 @@ export function withCronMonitoring<H extends RouteHandler>(job: string, handler:
     try {
       response = await handler(request, ...rest);
     } catch (error) {
-      logger.error('cron.run', { job, status: 'failed', durationMs: Math.round(performance.now() - started), thrown: true });
+      const durationMs = Math.round(performance.now() - started);
+      logger.error('cron.run', { job, status: 'failed', durationMs, thrown: true });
+      await recordJobHeartbeat(job, 'failed', durationMs, error instanceof Error ? error.message : 'exception');
       throw error;
     }
     const status = response.status === 401 ? 'denied' : response.status >= 400 ? 'failed' : 'ok';
+    // Un refus d'authentification (401) n'est pas une exécution de la tâche
+    if (status !== 'denied') {
+      await recordJobHeartbeat(job, status, performance.now() - started, status === 'failed' ? `HTTP ${response.status}` : undefined);
+    }
     logger[status === 'ok' ? 'info' : status === 'denied' ? 'warn' : 'error']('cron.run', {
       job,
       status,

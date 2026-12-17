@@ -1,0 +1,40 @@
+# Surveillance de santé (frontend/src/app/api/health/detailed) : base, Auth, Storage, disjoncteur et fraîcheur des tâches planifiées.
+# La tâche ÉCHOUE (GitHub alerte par e-mail) si quelque chose est dégradé. Même secrets que les autres tâches ; sans eux, elle s'arrête sans erreur.
+# Note : GitHub peut retarder une exécution planifiée ; un retard isolé n'est pas un incident (la route tolère 3× la cadence de chaque tâche).
+name: Surveillance de santé
+
+on:
+  schedule:
+    - cron: '11,41 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: health-watch
+  cancel-in-progress: false
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Interroger la santé détaillée
+        env:
+          APP_URL: ${{ secrets.CLICKDRIVE_APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$APP_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "Secrets CLICKDRIVE_APP_URL / CRON_SECRET absents : tâche non configurée."
+            exit 0
+          fi
+          status=$(curl --silent --show-error --max-time 45 --retry 2 --retry-delay 5 \
+            -o report.json -w '%{http_code}' \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            "${APP_URL%/}/api/health/detailed")
+          cat report.json; echo
+          if [ "$status" != "200" ]; then
+            echo "::error::Santé dégradée (HTTP ${status}) : voir 'problems' dans le rapport."
+            exit 1
+          fi
