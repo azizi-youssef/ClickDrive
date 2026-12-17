@@ -1,5 +1,6 @@
 import { apiFail } from '@/lib/api/response';
 import { logger } from '@/lib/observability/logger';
+import { isUuid } from '@/lib/api/uuid';
 import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerAuth } from '@/lib/auth/server';
@@ -14,6 +15,9 @@ async function handlePost(_request: NextRequest, context: RouteContext) {
   }
 
   const { id: agencyId } = await context.params;
+  if (!isUuid(agencyId)) {
+    return apiFail('Invitation invalide ou expirée.', 403);
+  }
   const supabase = await createClient();
   if (!supabase) {
     return apiFail('Service de données indisponible.', 503);

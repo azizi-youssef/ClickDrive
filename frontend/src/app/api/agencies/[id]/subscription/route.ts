@@ -1,4 +1,5 @@
 import { apiFail } from '@/lib/api/response';
+import { isUuid } from '@/lib/api/uuid';
 import { withObservability } from '@/lib/observability/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { serverError } from '@/lib/api/server-error';
@@ -43,6 +44,9 @@ async function handlePost(request: NextRequest, context: RouteContext) {
   if (!planSlug) {
     return apiFail('Le paramètre planSlug est obligatoire.', 422);
   }
+  if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(planSlug)) {
+    return apiFail('Formule inconnue.', 422);
+  }
 
   try {
     const result = await subscriptionService.requestPlanChange(agencyId, planSlug, gate.auth.userId);
@@ -64,6 +68,9 @@ async function handleDelete(request: NextRequest, context: RouteContext) {
   const requestId = request.nextUrl.searchParams.get('requestId');
   if (!requestId) {
     return apiFail('Le paramètre requestId est obligatoire.', 422);
+  }
+  if (!isUuid(requestId)) {
+    return apiFail('Demande introuvable.', 404);
   }
   try {
     const result = await subscriptionService.cancelPlanChange(agencyId, requestId);
