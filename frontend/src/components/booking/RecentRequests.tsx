@@ -1,5 +1,6 @@
 'use client';
 
+import { heading } from '@/lib/design/tokens';
 import { ChevronRight, Clock } from 'lucide-react';
 import Link from '@/components/i18n/LocalizedLink';
 import { cn } from '@/lib/utils';
@@ -19,7 +20,7 @@ export function RecentRequests({ className }: { className?: string }) {
 
   return (
     <section aria-labelledby="recent-requests-title" className={cn('rounded-2xl border border-slate-200 bg-white p-4 text-start', className)}>
-      <h2 id="recent-requests-title" className="text-sm font-bold text-ink">
+      <h2 id="recent-requests-title" className={heading.sub}>
         {r.title}
       </h2>
       <p className="mt-0.5 text-xs text-slate-600">{r.text}</p>

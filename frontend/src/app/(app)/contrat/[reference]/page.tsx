@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { heading } from '@/lib/design/tokens';
 import { CustomerInfoForm } from '@/components/contracts/CustomerInfoForm';
 import { verifyBookingLink } from '@/lib/auth/booking-access-link';
 import { CUSTOMER_INFO_COPY } from '@/lib/contracts/customer-info-copy';
@@ -45,7 +46,7 @@ export default async function CustomerInfoPage({ params, searchParams }: Props) 
           <CustomerInfoForm initial={initial} exp={exp} sig={sig} />
         ) : (
           <div className="text-center" role="alert">
-            <h1 className="text-xl font-extrabold text-ink">{invalid.invalidTitle}</h1>
+            <h1 className={heading.dialog}>{invalid.invalidTitle}</h1>
             <p className="mt-2 text-sm leading-6 text-slate-600">{invalid.invalidText}</p>
           </div>
         )}

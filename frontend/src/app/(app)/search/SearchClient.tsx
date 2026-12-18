@@ -1,5 +1,6 @@
 'use client';
 
+import { heading } from '@/lib/design/tokens';
 import React, { useState, useMemo, useEffect, useCallback, Suspense } from 'react';
 import Link from '@/components/i18n/LocalizedLink';
 import Image from 'next/image';
@@ -696,7 +697,7 @@ function SearchPageContent({ preload, vehicleType }: { preload: SearchPreload | 
                     <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-canvas text-ink">
                       {isMotoView ? <Motorbike className="h-7 w-7" aria-hidden="true" /> : <Car className="h-7 w-7" aria-hidden="true" />}
                     </div>
-                    <h3 className="mt-4 text-lg font-extrabold text-ink">
+                    <h3 className={`mt-4 ${heading.dialog}`}>
                       {typeScopedVehicles.length === 0 && !hasPeriod
                         ? isMotoView
                           ? catalog.emptyMotoNone

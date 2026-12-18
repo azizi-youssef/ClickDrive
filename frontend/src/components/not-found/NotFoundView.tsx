@@ -75,7 +75,7 @@ function VehicleSuggestions({ suggestions }: { suggestions: Suggestions | null }
     <section aria-labelledby="nf-suggestions" className="page-container pt-10 sm:pt-12">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 id="nf-suggestions" className="text-xl font-extrabold tracking-tight text-ink sm:text-2xl">
+          <h2 id="nf-suggestions" className="text-h2 text-ink">
             {n.available}
           </h2>
           <p className="mt-1 text-sm text-slate-600">
@@ -251,7 +251,7 @@ export function NotFoundView() {
 
       {/* ── Rubriques principales ── */}
       <section aria-labelledby="nf-destinations" className="page-container pt-10 sm:pt-12">
-        <h2 id="nf-destinations" className="text-xl font-extrabold tracking-tight text-ink sm:text-2xl">
+        <h2 id="nf-destinations" className="text-h2 text-ink">
           {n.whereTo}
         </h2>
         <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { heading } from '@/lib/design/tokens';
 import Link from '@/components/i18n/LocalizedLink';
 import { CalendarDays, Download, MapPin, MessageSquare, Search, Star } from 'lucide-react';
 import { BookingProgress } from '@/components/booking/BookingProgress';
@@ -61,7 +62,7 @@ export default async function BookingTrackingPage({ params, searchParams }: Prop
     return (
       <div className="bg-slate-50 px-4 py-16">
         <div className="mx-auto max-w-lg rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-          <h1 className="text-xl font-extrabold text-ink">{c.invalidTitle}</h1>
+          <h1 className={heading.dialog}>{c.invalidTitle}</h1>
           <p className="mt-3 text-sm leading-6 text-slate-600">
             {c.invalidText}
           </p>
@@ -108,7 +109,7 @@ export default async function BookingTrackingPage({ params, searchParams }: Prop
                 <span className="font-mono text-xs font-bold text-slate-600">{ref}</span>
                 <StatusBadge status={booking.status} size="sm" locale={locale} />
               </div>
-              <h1 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">{vehicleLabel}</h1>
+              <h1 className={heading.page}>{vehicleLabel}</h1>
               <p className="mt-1 text-sm text-slate-600">
                 {firstName ? interpolate(c.introNamed, { name: firstName }) : c.intro} <strong>{booking.agency?.name ?? c.theAgency}</strong>.
               </p>
@@ -141,7 +142,7 @@ export default async function BookingTrackingPage({ params, searchParams }: Prop
         </div>
 
         <section aria-labelledby="tracking-details" className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-          <h2 id="tracking-details" className="text-sm font-bold text-ink">
+          <h2 id="tracking-details" className={heading.sub}>
             {c.yourRequest}
           </h2>
           <dl className="mt-4 grid gap-4 sm:grid-cols-3">

@@ -1,5 +1,6 @@
 'use client';
 
+import { heading, eyebrow } from '@/lib/design/tokens';
 import React, { use, useEffect, useState } from 'react';
 import Link from '@/components/i18n/LocalizedLink';
 import { Booking } from '@/types';
@@ -69,7 +70,7 @@ export default function BookingDetailPage({ params }: BookingDetailPageProps) {
           <div className="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto">
             <AlertCircle className="w-6 h-6" />
           </div>
-          <h2 className="text-base font-bold text-slate-900">{c.notFoundTitle}</h2>
+          <h2 className={heading.block}>{c.notFoundTitle}</h2>
           <p className="text-xs text-slate-500">{fmt(c.notFoundText, { reference: referenceParam })}</p>
           <Link
             href="/account"
@@ -123,7 +124,7 @@ export default function BookingDetailPage({ params }: BookingDetailPageProps) {
                 <StatusBadge status={booking.status} locale={locale} size="sm" />
               </div>
 
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-950 tracking-tight">{vehicleName}</h1>
+              <h1 className={heading.page}>{vehicleName}</h1>
               <p className="text-xs text-slate-500 mt-0.5">
                 {fmt(c.offeredBy, { agency: booking.agency?.name ?? tracking.theAgency })} • {c.reference} :{' '}
                 <span className="font-mono text-slate-800 font-bold">{reference}</span>
@@ -171,7 +172,7 @@ export default function BookingDetailPage({ params }: BookingDetailPageProps) {
           <div className="md:col-span-2 space-y-6">
 
             <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4 shadow-sm">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-2 flex items-center gap-2">
+              <h3 className={`${eyebrow} text-slate-900 border-b border-slate-100 pb-2 flex items-center gap-2`}>
                 <Calendar className="w-4 h-4 text-ink" />
                 <span>{c.terms}</span>
               </h3>
@@ -208,7 +209,7 @@ export default function BookingDetailPage({ params }: BookingDetailPageProps) {
 
             {/* Conducteur */}
             <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3 shadow-sm text-xs">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-2">
+              <h3 className={`${eyebrow} text-slate-900 border-b border-slate-100 pb-2`}>
                 {c.driver}
               </h3>
               <div className="grid grid-cols-2 gap-3 text-slate-700">
@@ -245,7 +246,7 @@ export default function BookingDetailPage({ params }: BookingDetailPageProps) {
           <div className="space-y-6">
 
             <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3 text-xs">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-2">
+              <h3 className={`${eyebrow} text-slate-900 border-b border-slate-100 pb-2`}>
                 {c.pricing}
               </h3>
 
@@ -277,7 +278,7 @@ export default function BookingDetailPage({ params }: BookingDetailPageProps) {
 
             {booking.agency && (
               <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3 text-xs">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-2 flex items-center gap-2">
+                <h3 className={`${eyebrow} text-slate-900 border-b border-slate-100 pb-2 flex items-center gap-2`}>
                   <Building2 className="w-4 h-4 text-ink" />
                   <span>{c.agency}</span>
                 </h3>

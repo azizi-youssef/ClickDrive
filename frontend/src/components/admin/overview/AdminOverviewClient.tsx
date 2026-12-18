@@ -1,5 +1,6 @@
 'use client';
 
+import { heading } from '@/lib/design/tokens';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -69,7 +70,7 @@ function CardHeader({ title, href, linkLabel, badge }: { title: string; href: st
   return (
     <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
       <div className="flex items-center gap-2">
-        <h2 className="text-[15px] font-extrabold text-ink">{title}</h2>
+        <h2 className={heading.block}>{title}</h2>
         {badge}
       </div>
       <Link

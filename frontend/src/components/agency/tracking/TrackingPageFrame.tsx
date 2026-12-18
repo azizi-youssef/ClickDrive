@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { heading } from '@/lib/design/tokens';
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { ShieldX } from 'lucide-react';
@@ -18,7 +19,7 @@ function Denied({ title, text }: { title: string; text: string }) {
       <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600">
         <ShieldX className="h-6 w-6" />
       </span>
-      <h1 className="text-xl font-bold text-ink">{title}</h1>
+      <h1 className={heading.dialog}>{title}</h1>
       <p className="text-sm text-ink-secondary">{text}</p>
       <Link href="/agency" className="mt-2 inline-flex min-h-10 items-center rounded-xl bg-ink px-4 text-sm font-semibold text-white">
         Retour à l’espace agence

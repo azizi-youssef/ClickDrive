@@ -1,5 +1,6 @@
 'use client';
 
+import { heading } from '@/lib/design/tokens';
 import Link from 'next/link';
 import { useCallback, useState, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
@@ -107,7 +108,7 @@ export function TrackingShell({
           <main id="tracking-content" className="mx-auto max-w-400 space-y-5 px-4 pb-28 pt-6 sm:px-6 lg:px-8 lg:pb-10 lg:pt-8">
             <div>
               <p className="truncate text-xs font-bold uppercase tracking-[0.16em] text-accent-text">{agency.name}</p>
-              <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-ink sm:text-[32px]">Suivi GPS</h1>
+              <h1 className={`mt-1 ${heading.page}`}>Suivi GPS</h1>
             </div>
 
             {access.supportMode && (

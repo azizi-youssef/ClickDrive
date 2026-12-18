@@ -1,5 +1,6 @@
 'use client';
 
+import { heading } from '@/lib/design/tokens';
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { RotateCcw, TriangleAlert } from 'lucide-react';
@@ -34,7 +35,7 @@ export function ErrorView({ error, retry }: { error: unknown; retry: () => void 
       <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-danger-soft text-danger">
         <TriangleAlert aria-hidden="true" className="h-6 w-6" />
       </div>
-      <h1 role="alert" className="mt-5 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
+      <h1 role="alert" className={`mt-5 ${heading.page}`}>
         {c.errorTitle}
       </h1>
       <p className="mt-3 max-w-md text-body text-ink-tertiary">{c.errorDescription}</p>

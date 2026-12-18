@@ -1,5 +1,6 @@
 'use client';
 
+import { heading } from '@/lib/design/tokens';
 import React, { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import Link from '@/components/i18n/LocalizedLink';
 import Image from 'next/image';
@@ -219,7 +220,7 @@ export function AgenciesClient() {
               </span>
             </nav>
 
-            <h1 className="max-w-2xl text-display">
+            <h1 className="max-w-2xl text-balance text-display">
               {l.titleBefore} {l.titleAccent} {l.titleAfter}
             </h1>
             <p className="mt-4 max-w-xl text-[15px] leading-7 text-slate-400">{l.subtitle}</p>
@@ -430,7 +431,7 @@ export function AgenciesClient() {
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50">
                 <AlertCircle className="h-6 w-6 text-accent-text" aria-hidden="true" />
               </div>
-              <h3 className="mt-5 text-lg font-bold text-ink">{l.errorTitle}</h3>
+              <h3 className={`mt-5 ${heading.dialog}`}>{l.errorTitle}</h3>
               <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-slate-500">
                 {l.errorText}
               </p>
@@ -480,7 +481,7 @@ export function AgenciesClient() {
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-canvas">
                 <Search className="h-6 w-6 text-slate-400" aria-hidden="true" />
               </div>
-              <h3 className="mt-5 text-lg font-bold text-ink">{l.noMatchTitle}</h3>
+              <h3 className={`mt-5 ${heading.dialog}`}>{l.noMatchTitle}</h3>
               <p className="mt-2 text-sm text-slate-500">{l.noMatchText}</p>
               <button
                 type="button"

@@ -1,5 +1,6 @@
 'use client';
 
+import { heading } from '@/lib/design/tokens';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, Loader2, ShieldAlert } from 'lucide-react';
@@ -55,7 +56,7 @@ export default function AcceptAgencyInvitationPage() {
         ) : (
           <ShieldAlert className="mx-auto h-10 w-10 text-red-600" aria-hidden="true" />
         )}
-        <h1 className="mt-5 text-xl font-bold text-slate-900">
+        <h1 className={`mt-5 ${heading.dialog}`}>
           {state.kind === 'loading' ? 'Invitation agence' : success ? 'Accès confirmé' : 'Invitation non validée'}
         </h1>
         <p className="mt-2 text-sm text-slate-600" role={success ? 'status' : 'alert'}>{state.message}</p>

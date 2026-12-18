@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { ArrowUpRight, Check, Compass, Copy, Gauge, KeyRound, MapPin, RadioTower, X } from 'lucide-react';
-import { button, shell } from '@/lib/design/tokens';
+import { button, shell, heading as headingStyle } from '@/lib/design/tokens';
 import { cn } from '@/lib/utils';
 import { compassLabel, formatAge, formatCoordinates, formatSpeed } from '@/lib/tracking/geo.utils';
 import type { FleetVehicle } from '@/lib/tracking/types';
@@ -61,7 +61,7 @@ export function VehicleLocationCard({
     <section aria-label={`Position de ${vehicle.brand} ${vehicle.model}`} className={cn(shell.card, 'p-4', className)}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="truncate text-base font-bold text-ink">
+          <h3 className={`truncate ${headingStyle.block}`}>
             {vehicle.brand} {vehicle.model}
           </h3>
           <p className="truncate text-xs text-ink-secondary">{[vehicle.unit_number, vehicle.license_plate].filter(Boolean).join(' · ')}</p>

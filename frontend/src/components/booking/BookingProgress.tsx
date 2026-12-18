@@ -1,4 +1,5 @@
 import { Check, X } from 'lucide-react';
+import { heading } from '@/lib/design/tokens';
 import { PROGRESS_TEXT, bookingNextStepHint, bookingStatusLabel, bookingTimeline } from '@/lib/bookings/status';
 import type { Locale } from '@/lib/i18n/config';
 import { cn } from '@/lib/utils';
@@ -9,7 +10,7 @@ export function BookingProgress({ status, locale = 'fr', headingId }: { status: 
   const nextStep = bookingNextStepHint(status, locale);
   return (
     <section aria-labelledby={headingId}>
-      <h2 id={headingId} className="text-sm font-bold text-ink">
+      <h2 id={headingId} className={heading.sub}>
         {PROGRESS_TEXT.heading[locale]}
       </h2>
       {nextStep && <p className="mt-1 text-sm leading-relaxed text-ink-secondary">{nextStep}</p>}

@@ -1,4 +1,5 @@
 import React from 'react';
+import { heading } from '@/lib/design/tokens';
 import Image from 'next/image';
 import Link from '@/components/i18n/LocalizedLink';
 import { notFound } from 'next/navigation';
@@ -207,11 +208,11 @@ export default async function SeoLandingPage({ params }: PageProps) {
         {/* Guides : contenu éditorial */}
         {pageData.sections && pageData.sections.length > 0 && (
           <section className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-14 lg:pt-16">
-            <h2 className="text-2xl font-bold text-slate-900">{pageData.introTitle}</h2>
+            <h2 className="text-h2 text-slate-900">{pageData.introTitle}</h2>
             <div className="mt-6 space-y-8">
               {pageData.sections.map((section) => (
                 <div key={section.title}>
-                  <h3 className="text-lg font-bold text-slate-900">{section.title}</h3>
+                  <h3 className={heading.dialog}>{section.title}</h3>
                   {section.paragraphs.map((paragraph) => (
                     <p key={paragraph.slice(0, 40)} className="mt-2 text-[15px] leading-7 text-slate-700">
                       {paragraph}
@@ -230,7 +231,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
               <span className="text-xs font-bold text-accent-text tracking-wider uppercase">
                 {copy.catalogEyebrow}
               </span>
-              <h2 className="text-2xl font-bold text-slate-900 mt-1">
+              <h2 className="mt-1 text-h2 text-slate-900">
                 {pageData.zoneType === 'guide' ? copy.vehiclesTitleGuide : interpolate(copy.vehiclesTitle, { zone: pageData.zoneName })}
               </h2>
               <p className="text-sm text-slate-500 mt-1">
@@ -259,7 +260,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
         <section className="bg-white section-y border-y border-slate-200">
           <div className="page-container">
             <div className="text-center max-w-2xl mx-auto mb-10">
-              <h2 className="text-2xl font-bold text-slate-900">
+              <h2 className="text-h2 text-slate-900">
                 {copy.agenciesTitle}
               </h2>
               <p className="text-sm text-slate-600 mt-2">
@@ -283,7 +284,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
             <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-red-50 text-accent-text mb-3">
               <HelpCircle className="w-6 h-6" />
             </div>
-            <h2 className="text-2xl font-bold text-slate-900">
+            <h2 className="text-h2 text-slate-900">
               {interpolate(copy.faqTitle, { zone: pageData.zoneName })}
             </h2>
             <p className="text-sm text-slate-500 mt-1">
@@ -299,7 +300,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
                 className="group bg-white rounded-xl border border-slate-200 shadow-sm transition hover:border-slate-300"
               >
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-xl p-5 outline-none focus-visible:ring-2 focus-visible:ring-brand [&::-webkit-details-marker]:hidden">
-                  <h3 className="text-base font-bold text-slate-900">{faq.question}</h3>
+                  <h3 className={heading.block}>{faq.question}</h3>
                   <ChevronDown className="h-5 w-5 shrink-0 text-slate-500 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
                 </summary>
                 <p className="px-5 pb-5 text-sm text-slate-600 leading-relaxed">{faq.answer}</p>

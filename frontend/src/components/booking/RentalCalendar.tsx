@@ -1,5 +1,6 @@
 'use client';
 
+import { heading } from '@/lib/design/tokens';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { AlertCircle, CalendarDays, ChevronLeft, ChevronRight, Loader2, X } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n/LanguageContext';
@@ -249,7 +250,7 @@ export function RentalCalendar({
         >
           <Prev className="h-5 w-5" aria-hidden="true" />
         </button>
-        <h3 id={titleId} aria-live="polite" className="text-[15px] font-extrabold capitalize text-ink">
+        <h3 id={titleId} aria-live="polite" className={`capitalize ${heading.block}`}>
           {date(`${month}-01`, 'monthYear')}
         </h3>
         <button

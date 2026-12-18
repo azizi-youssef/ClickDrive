@@ -1,5 +1,6 @@
 'use client';
 
+import { heading } from '@/lib/design/tokens';
 import { useEffect, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { formatPrice } from '@/lib/utils';
@@ -34,7 +35,7 @@ export function PartnerPlans() {
     <section aria-labelledby="partner-plans" className="border-t border-slate-200 bg-white">
       <div className="page-container section-y">
         <span className="text-xs font-bold uppercase tracking-[0.16em] text-accent-text">Tarifs</span>
-        <h2 id="partner-plans" className="mt-2 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
+        <h2 id="partner-plans" className="mt-2 text-h2 text-ink">
           Un abonnement mensuel selon la taille de votre flotte
         </h2>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
@@ -74,7 +75,7 @@ export function PartnerPlans() {
           <p className="mt-6 text-sm text-slate-600">Les tarifs vous sont communiqués par notre équipe après votre demande.</p>
         )}
 
-        <h3 className="mt-12 text-lg font-extrabold text-ink">Votre mise en ligne, étape par étape</h3>
+        <h3 className={`mt-12 ${heading.dialog}`}>Votre mise en ligne, étape par étape</h3>
         <ol className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {ONBOARDING.map((step, index) => (
             <li key={step.title} className="flex gap-3">

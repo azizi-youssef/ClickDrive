@@ -1,5 +1,6 @@
 'use client';
 
+import { heading } from '@/lib/design/tokens';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Building2, Plus, RefreshCw, CheckCircle } from 'lucide-react';
 import type { Agency, AgencySubscription } from '@/types';
@@ -244,7 +245,7 @@ export function AdminAgenciesClient({ initialStatus = 'ALL' }: { initialStatus?:
       {/* Top Banner and Quick Action Header */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-base font-bold text-slate-900">
+          <h2 className={heading.block}>
             Gestion des Agences Partenaires
           </h2>
           <p className="text-xs text-slate-500">

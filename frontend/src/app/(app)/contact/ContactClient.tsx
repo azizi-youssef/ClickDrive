@@ -1,5 +1,6 @@
 'use client';
 
+import { heading } from '@/lib/design/tokens';
 import React, { useState } from 'react';
 import Image from 'next/image';
 import Link from '@/components/i18n/LocalizedLink';
@@ -231,7 +232,7 @@ export function ContactClient() {
                 <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-success-soft">
                   <CheckCircle2 className="h-8 w-8 text-success" aria-hidden="true" />
                 </div>
-                <h2 id="contact-form-title" className="text-xl font-bold text-ink">
+                <h2 id="contact-form-title" className="text-h3 text-ink">
                   {c.successTitle}
                 </h2>
                 {receipt && (
@@ -254,7 +255,7 @@ export function ContactClient() {
             ) : (
               <form onSubmit={handleSubmit} noValidate className="space-y-6">
                 <div>
-                  <h2 id="contact-form-title" className="text-lg font-bold text-ink">
+                  <h2 id="contact-form-title" className={heading.dialog}>
                     {c.formTitle}
                   </h2>
                   <p className="mt-1 text-sm text-ink-secondary">{c.formHint}</p>
@@ -463,7 +464,7 @@ export function ContactClient() {
           {/* ── Coordonnées (colonne unique, fixe au défilement en desktop) ── */}
           <aside className="space-y-4 lg:sticky lg:top-28">
             <section aria-labelledby="contact-info-title" className="rounded-2xl bg-white p-5 shadow-[0_18px_50px_-20px_rgba(11,18,32,0.35)] ring-1 ring-slate-200/70 sm:p-6 md:grid md:grid-cols-2 md:gap-x-8 lg:block">
-              <h2 id="contact-info-title" className="text-base font-bold text-ink md:col-span-2 lg:col-auto">
+              <h2 id="contact-info-title" className={`md:col-span-2 lg:col-auto ${heading.block}`}>
                 {c.infoTitle}
               </h2>
 
@@ -496,7 +497,7 @@ export function ContactClient() {
 
               {/* Horaires : config/site.ts, mis en forme dans la langue de la page */}
               <div className="mt-5 border-t border-line pt-5 md:mt-4 md:border-s md:border-t-0 md:pt-0 md:ps-8 lg:mt-5 lg:border-s-0 lg:border-t lg:pt-5 lg:ps-0">
-                <h3 className="flex items-center gap-2 text-sm font-bold text-ink">
+                <h3 className={`flex items-center gap-2 ${heading.sub}`}>
                   <Clock3 className="h-4 w-4 text-accent-text" aria-hidden="true" />
                   {c.hoursTitle}
                 </h3>

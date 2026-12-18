@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useSyncExternalStore } from 'react';
 import { History, Info, Link2, Pause, Play, Plus, Unplug } from 'lucide-react';
-import { button, input } from '@/lib/design/tokens';
+import { button, input, heading } from '@/lib/design/tokens';
 import { errorMessage, trackingApi } from '@/lib/tracking/client';
 import { formatAge } from '@/lib/tracking/geo.utils';
 import { TRACKING_CAPABILITY_LABELS } from '@/lib/tracking/labels';
@@ -222,7 +222,7 @@ export function TrackerManagement() {
                 <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="truncate text-sm font-bold text-ink">{tracker.label || tracker.external_device_id}</h3>
+                      <h3 className={`truncate ${heading.sub}`}>{tracker.label || tracker.external_device_id}</h3>
                       <TrackerStatusBadge state={tracker.state} />
                       {tracker.status === 'PENDING' && <span className="text-xs text-amber-800">En attente de première position</span>}
                     </div>

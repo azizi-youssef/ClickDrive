@@ -1,5 +1,6 @@
 'use client';
 
+import { heading } from '@/lib/design/tokens';
 import React from 'react';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n/LanguageContext';
@@ -100,7 +101,7 @@ export function MobileFilterDrawer({
         >
           <div className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-slate-300 sm:hidden" aria-hidden="true" />
           <div className="flex items-center justify-between px-5 py-3">
-            <h2 id="mobile-filters-title" className="text-base font-extrabold text-ink">
+            <h2 id="mobile-filters-title" className={heading.block}>
               {catalog.filters}
               {activeCount > 0 && (
                 <span className="ms-2 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-action px-1.5 align-middle text-[11px] font-bold text-white">

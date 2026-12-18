@@ -1,5 +1,6 @@
 'use client';
 
+import { heading } from '@/lib/design/tokens';
 import React, { useId, useState } from 'react';
 import { ChevronDown, RotateCcw, Search, X } from 'lucide-react';
 import { CATEGORIES } from '@/lib/constants/catalog';
@@ -173,7 +174,7 @@ export function CatalogFilters({
     <div>
       {!hideHeader && (
         <div className="flex items-center justify-between gap-3 pb-1">
-          <h2 className="text-base font-extrabold text-ink">
+          <h2 className={heading.block}>
             {copy.filters}
             {activeCount > 0 && (
               <span className="ms-2 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-action px-1.5 text-[11px] font-bold text-white">

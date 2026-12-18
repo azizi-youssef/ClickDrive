@@ -5,7 +5,7 @@ import { CheckCircle2, Loader2, ShieldCheck } from 'lucide-react';
 import { CUSTOMER_INFO_COPY } from '@/lib/contracts/customer-info-copy';
 import type { CustomerInfoRequest } from '@/lib/contracts/customer-info.service';
 import { cn } from '@/lib/utils';
-import { input as inputClass } from '@/lib/design/tokens';
+import { heading, input as inputClass } from '@/lib/design/tokens';
 
 /**
  * Saisie, par le client, des informations que le contrat de sa réservation exige et qui manquent encore.
@@ -96,7 +96,7 @@ export function CustomerInfoForm({ initial, exp, sig }: Props) {
           <div className="flex items-start gap-3">
             <CheckCircle2 className="mt-0.5 h-6 w-6 flex-none text-success" aria-hidden="true" />
             <div>
-              <h1 id={`${formId}-title`} className="text-xl font-extrabold text-ink">
+              <h1 id={`${formId}-title`} className={heading.dialog}>
                 {saved ? copy.successTitle : copy.closedTitle}
               </h1>
               <p className="mt-2 text-sm leading-6 text-slate-600">{saved ? copy.successText : copy.closedText}</p>
@@ -105,7 +105,7 @@ export function CustomerInfoForm({ initial, exp, sig }: Props) {
         </div>
       ) : (
         <>
-          <h1 id={`${formId}-title`} className="mt-3 text-xl font-extrabold text-ink">
+          <h1 id={`${formId}-title`} className={`mt-3 ${heading.dialog}`}>
             {copy.title}
           </h1>
           <p className="mt-2 text-sm leading-6 text-slate-600">{saved ? copy.partialText : copy.intro}</p>

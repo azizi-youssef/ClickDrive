@@ -1,5 +1,6 @@
 'use client';
 
+import { heading } from '@/lib/design/tokens';
 import { useCallback, useEffect, useState } from 'react';
 import { Inbox, Mail, Phone } from 'lucide-react';
 import { AdminCard, EmptyState, ErrorBanner, SelectFilter, StatusBadge } from '@/components/admin/AdminUI';
@@ -122,7 +123,7 @@ export function AdminContactMessagesClient() {
                     <span className="font-mono text-xs text-slate-500">{message.reference}</span>
                     <span className="text-xs text-slate-500">{formatDateTime(message.created_at)}</span>
                   </div>
-                  <h3 className="mt-2 text-[15px] font-extrabold text-ink">
+                  <h3 className={`mt-2 ${heading.block}`}>
                     {message.subject || CONTACT_CATEGORY_LABELS[message.category] || message.category}
                   </h3>
                   <p className="mt-0.5 text-sm text-slate-600">

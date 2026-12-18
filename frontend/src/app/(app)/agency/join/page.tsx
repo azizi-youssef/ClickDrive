@@ -1,6 +1,7 @@
 
 'use client';
 
+import { heading } from '@/lib/design/tokens';
 import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -287,7 +288,7 @@ export default function AgencyJoinPage() {
                   <CheckCircle2 className="h-9 w-9" />
                 </div>
 
-                <h2 className="mt-5 text-2xl font-bold text-white" role="status">
+                <h2 className="mt-5 text-h2 text-white" role="status">
                   Demande envoyée
                 </h2>
                 <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-slate-300">
@@ -297,7 +298,7 @@ export default function AgencyJoinPage() {
               </div>
 
               <div className="space-y-5 p-6 sm:p-10">
-                <h3 className="text-sm font-bold text-ink">
+                <h3 className={heading.sub}>
                   Récapitulatif de votre demande
                 </h3>
 
@@ -367,7 +368,7 @@ export default function AgencyJoinPage() {
                       </div>
 
                       <div>
-                        <h3 className="text-sm font-bold text-ink">
+                        <h3 className={heading.sub}>
                           {benefit.title}
                         </h3>
                         <p className="mt-1.5 text-xs leading-6 text-slate-600">
@@ -411,7 +412,7 @@ export default function AgencyJoinPage() {
                     </div>
 
                     <div>
-                      <h2 className="text-lg font-extrabold tracking-tight text-ink">
+                      <h2 className={heading.dialog}>
                         Rejoindre notre réseau
                       </h2>
                       <p className="mt-1 text-xs leading-5 text-slate-500">
@@ -697,7 +698,7 @@ export default function AgencyJoinPage() {
         <section className="border-t border-slate-200 bg-white">
           <div className="page-container flex flex-col items-center justify-between gap-4 py-8 sm:flex-row">
             <div>
-              <h2 className="text-sm font-bold text-ink">
+              <h2 className={heading.sub}>
                 Prêt à développer votre activité ?
               </h2>
               <p className="mt-1 text-xs text-slate-500">

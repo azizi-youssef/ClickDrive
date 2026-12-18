@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
-import { shell } from '@/lib/design/tokens';
+import { shell, heading } from '@/lib/design/tokens';
 
 /** Petites briques d'interface partagées par les écrans de suivi GPS (mêmes jetons que le reste de l'espace agence). */
 
@@ -18,7 +18,7 @@ export function SectionTitle({ title, description, action }: { title: string; de
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        <h2 className="text-lg font-bold tracking-tight text-ink">{title}</h2>
+        <h2 className={heading.dialog}>{title}</h2>
         {description && <p className="mt-0.5 text-sm text-ink-secondary">{description}</p>}
       </div>
       {action}

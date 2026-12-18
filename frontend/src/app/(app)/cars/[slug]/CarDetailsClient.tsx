@@ -1,5 +1,6 @@
 'use client';
 
+import { heading } from '@/lib/design/tokens';
 import { PLATFORM_WHATSAPP_NUMBER, whatsappUrl } from '@/lib/constants/contact';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from '@/components/i18n/LocalizedLink';
@@ -511,7 +512,7 @@ export function CarDetailsClient({ slug, initialVehicle, alternativesPool, reque
             {/* Conditions de location */}
             {vehicle.description?.trim() && (
               <section aria-labelledby="vehicle-description-title" className="rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6">
-                <h2 id="vehicle-description-title" className="text-lg font-extrabold text-ink">
+                <h2 id="vehicle-description-title" className={heading.dialog}>
                   {c.agencyWord}
                 </h2>
                 <p className="mt-3 whitespace-pre-line text-[15px] leading-7 text-slate-700">{vehicle.description.trim()}</p>

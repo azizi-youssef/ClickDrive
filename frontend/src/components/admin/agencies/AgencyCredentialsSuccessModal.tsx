@@ -1,5 +1,6 @@
 'use client';
 
+import { heading } from '@/lib/design/tokens';
 import React, { useState } from 'react';
 import {
   CheckCircle,
@@ -85,7 +86,7 @@ Pour votre sécurité, nous vous invitons à modifier votre mot de passe dès vo
               <CheckCircle className="h-6 w-6" />
             </div>
             <div>
-              <h3 id="agency-credentials-title" className="text-base font-bold text-slate-900">
+              <h3 id="agency-credentials-title" className={heading.block}>
                 Compte agence opérationnel !
               </h3>
               <p className="text-xs text-slate-600">

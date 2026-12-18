@@ -1,5 +1,6 @@
 'use client';
 
+import { eyebrow, heading } from '@/lib/design/tokens';
 import { useResetOnChange } from '@/lib/hooks/useResetOnChange';
 import React, { useState } from 'react';
 import {
@@ -203,7 +204,7 @@ export function AddAgencyModal({ isOpen, onClose, onSuccess }: AddAgencyModalPro
               <Building2 className="h-5 w-5" />
             </div>
             <div>
-              <h2 id="add-agency-title" className="text-lg font-bold text-slate-900">Ajouter une nouvelle agence</h2>
+              <h2 id="add-agency-title" className={heading.dialog}>Ajouter une nouvelle agence</h2>
               <p className="text-xs text-slate-500">
                 Créez l'agence partenaire et configurez son compte d'accès ClickDrive
               </p>
@@ -232,7 +233,7 @@ export function AddAgencyModal({ isOpen, onClose, onSuccess }: AddAgencyModalPro
           <div className="space-y-4">
             <div className="flex items-center gap-2 border-b border-slate-100 pb-2">
               <Building2 className="h-4 w-4 text-slate-500" />
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-700">
+              <h3 className={`${eyebrow} text-slate-700`}>
                 1. Informations Générales
               </h3>
             </div>
@@ -298,7 +299,7 @@ export function AddAgencyModal({ isOpen, onClose, onSuccess }: AddAgencyModalPro
           <div className="space-y-4">
             <div className="flex items-center gap-2 border-b border-slate-100 pb-2">
               <MapPin className="h-4 w-4 text-slate-500" />
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-700">
+              <h3 className={`${eyebrow} text-slate-700`}>
                 2. Localisation & Région
               </h3>
             </div>
@@ -399,7 +400,7 @@ export function AddAgencyModal({ isOpen, onClose, onSuccess }: AddAgencyModalPro
             <div className="flex items-center justify-between border-b border-slate-100 pb-2">
               <div className="flex items-center gap-2">
                 <Lock className="h-4 w-4 text-slate-500" />
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-700">
+                <h3 className={`${eyebrow} text-slate-700`}>
                   3. Identifiants & Accès Sécurisés
                 </h3>
               </div>

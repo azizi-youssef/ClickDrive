@@ -1,5 +1,6 @@
 'use client';
 
+import { heading } from '@/lib/design/tokens';
 import React, { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import Link from 'next/link';
 import {
@@ -178,7 +179,7 @@ export function AdminFinanceClient() {
                   Abonnement mensuel par flotte
                 </span>
               </div>
-              <h2 className="text-base font-extrabold text-slate-900 mt-0.5">
+              <h2 className={`mt-0.5 ${heading.block}`}>
                 Rémunération par abonnement mensuel basé sur la capacité en véhicules
               </h2>
               <p className="text-xs text-slate-500 mt-1 max-w-2xl">

@@ -1,5 +1,6 @@
 'use client';
 
+import { heading } from '@/lib/design/tokens';
 import { useResetOnChange } from '@/lib/hooks/useResetOnChange';
 import React, { useState } from 'react';
 import {
@@ -145,7 +146,7 @@ export function EditAgencyModal({
               <Building2 className="h-5 w-5" />
             </div>
             <div>
-              <h2 id="edit-agency-title" className="text-lg font-bold text-slate-900">Modifier l'agence</h2>
+              <h2 id="edit-agency-title" className={heading.dialog}>Modifier l'agence</h2>
               <p className="text-xs text-slate-500">{agency.name}</p>
             </div>
           </div>

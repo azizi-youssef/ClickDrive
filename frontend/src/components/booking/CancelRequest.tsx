@@ -1,5 +1,6 @@
 'use client';
 
+import { heading } from '@/lib/design/tokens';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { CheckCircle2, XCircle } from 'lucide-react';
@@ -69,7 +70,7 @@ export function CancelRequest({ reference, exp, sig, cancellable }: { reference:
 
   return (
     <section aria-labelledby={`${uid}-title`} className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-      <h2 id={`${uid}-title`} className="text-sm font-bold text-ink">
+      <h2 id={`${uid}-title`} className={heading.sub}>
         {c.title}
       </h2>
       <p className="mt-1 text-sm text-slate-600">{c.text}</p>

@@ -179,7 +179,7 @@ export function StyleExplorer({ vehicles, loading }: { vehicles: readonly Vehicl
             <span className="h-3 w-3 rounded-full bg-brand" aria-hidden="true" />
             {styles.eyebrow}
           </p>
-          <h2 id={headingId} className="text-2xl font-black tracking-tight text-slate-950 sm:text-3xl lg:text-4xl">
+          <h2 id={headingId} className="text-h2 text-slate-950">
             {styles.title}
           </h2>
           <p className="mt-1.5 text-sm text-slate-600 sm:mt-2 sm:text-base">{styles.subtitle}</p>

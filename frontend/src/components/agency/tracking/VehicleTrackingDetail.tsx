@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useMemo, useState } from 'react';
 import { ArrowLeft, Bell, MapPinned, ShieldCheck } from 'lucide-react';
-import { button } from '@/lib/design/tokens';
+import { button, heading } from '@/lib/design/tokens';
 import { formatAge, formatDistanceKm, formatSpeed } from '@/lib/tracking/geo.utils';
 import { TRACKING_CAPABILITY_LABELS } from '@/lib/tracking/labels';
 import { useTrackingRealtime, type PositionPatch } from '@/lib/tracking/tracking-realtime';
@@ -161,7 +161,7 @@ export function VehicleTrackingDetail({ vehicleId }: { vehicleId: string }) {
               </section>
 
               <Card className="p-4">
-                <h3 className="flex items-center gap-2 text-sm font-bold text-ink"><ShieldCheck aria-hidden="true" className="h-4 w-4 text-slate-400" />Boîtier GPS</h3>
+                <h3 className={`flex items-center gap-2 ${heading.sub}`}><ShieldCheck aria-hidden="true" className="h-4 w-4 text-slate-400" />Boîtier GPS</h3>
                 {d.tracker ? (
                   <dl className="mt-2 divide-y divide-slate-100 text-sm">
                     <div className="flex justify-between gap-3 py-2"><dt className="text-slate-500">Fournisseur</dt><dd className="font-medium">{d.tracker.provider}</dd></div>
@@ -182,7 +182,7 @@ export function VehicleTrackingDetail({ vehicleId }: { vehicleId: string }) {
 
               {d.geofences.length > 0 && (
                 <Card className="p-4">
-                  <h3 className="flex items-center gap-2 text-sm font-bold text-ink"><MapPinned aria-hidden="true" className="h-4 w-4 text-slate-400" />Zones</h3>
+                  <h3 className={`flex items-center gap-2 ${heading.sub}`}><MapPinned aria-hidden="true" className="h-4 w-4 text-slate-400" />Zones</h3>
                   <ul className="mt-2 divide-y divide-slate-100 text-sm">
                     {d.geofences.map((zone) => (
                       <li key={zone.id} className="flex items-center justify-between gap-3 py-2">
@@ -216,7 +216,7 @@ export function VehicleTrackingDetail({ vehicleId }: { vehicleId: string }) {
 
           <Card className="p-4">
             <div className="flex flex-wrap items-end justify-between gap-3">
-              <h3 className="text-sm font-bold text-ink">Positions enregistrées</h3>
+              <h3 className={heading.sub}>Positions enregistrées</h3>
               <FilterChips
                 options={[{ value: 'off', label: 'Masquées' }, { value: '1', label: '1 h' }, { value: '6', label: '6 h' }, { value: '24', label: '24 h' }] as const}
                 value={historyWindow}
@@ -242,7 +242,7 @@ export function VehicleTrackingDetail({ vehicleId }: { vehicleId: string }) {
 
           <Card className="p-4">
             <div className="flex flex-wrap items-end justify-between gap-3">
-              <h3 className="text-sm font-bold text-ink">Trajets du jour</h3>
+              <h3 className={heading.sub}>Trajets du jour</h3>
               <div>
                 <label htmlFor="trip-day" className="sr-only">Jour</label>
                 <input id="trip-day" type="date" value={day} max={isoDay(new Date())} onChange={(event) => { setDay(event.target.value); setSelectedTripId(null); }} className="min-h-9 rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-ink focus:ring-4 focus:ring-ink/8" />

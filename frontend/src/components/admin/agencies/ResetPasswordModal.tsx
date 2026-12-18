@@ -1,5 +1,6 @@
 'use client';
 
+import { heading } from '@/lib/design/tokens';
 import React, { useState } from 'react';
 import {
   X,
@@ -75,7 +76,7 @@ export function ResetPasswordModal({
               <KeyRound className="h-5 w-5" />
             </div>
             <div>
-              <h2 id="reset-password-title" className="text-base font-bold text-slate-900">Réinitialiser le mot de passe</h2>
+              <h2 id="reset-password-title" className={heading.block}>Réinitialiser le mot de passe</h2>
               <p className="text-xs text-slate-500">{agency.name}</p>
             </div>
           </div>

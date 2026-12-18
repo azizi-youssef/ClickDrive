@@ -1,5 +1,6 @@
 'use client';
 
+import { heading } from '@/lib/design/tokens';
 import React, { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import Link from '@/components/i18n/LocalizedLink';
 import {
@@ -282,7 +283,7 @@ export function AgencyProfile({
 
         {practical.length > 0 && (
           <section aria-labelledby="agency-practical" className="mt-6 rounded-3xl border border-slate-200/90 bg-white p-5 max-lg:order-3 sm:p-6">
-            <h2 id="agency-practical" className="text-lg font-extrabold text-ink">
+            <h2 id="agency-practical" className={heading.dialog}>
               {p.practical}
             </h2>
             <dl className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -305,7 +306,7 @@ export function AgencyProfile({
           {/* À propos : uniquement si l'agence a rédigé une présentation */}
           {agency.description.trim() && (
             <section aria-labelledby="agency-about" className="rounded-3xl border border-slate-200/90 bg-white p-5 sm:p-6">
-              <h2 id="agency-about" className="flex items-center gap-2 text-lg font-extrabold text-ink">
+              <h2 id="agency-about" className={`flex items-center gap-2 ${heading.dialog}`}>
                 <Building2 className="h-5 w-5 text-slate-400" aria-hidden="true" />
                 {fmt(p.about, { agency: agency.name })}
               </h2>
@@ -319,7 +320,7 @@ export function AgencyProfile({
             aria-labelledby="agency-how"
             className={cn('rounded-3xl border border-slate-200/90 bg-white p-5 sm:p-6', !agency.description.trim() && 'lg:col-span-2')}
           >
-            <h2 id="agency-how" className="text-lg font-extrabold text-ink">
+            <h2 id="agency-how" className={heading.dialog}>
               {fmt(p.bookWith, { agency: agency.name })}
             </h2>
             <ol className={cn('mt-4 grid gap-4', !agency.description.trim() && 'sm:grid-cols-3')}>

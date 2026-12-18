@@ -1,4 +1,5 @@
 import React from 'react';
+import { heading } from '@/lib/design/tokens';
 import Link from 'next/link';
 import { bookingStatusLabel, bookingStatusTone } from '@/lib/bookings/status';
 import type { BadgeTone } from '@/components/ui/Badge';
@@ -222,7 +223,7 @@ export function SectionHeader({
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <h2 className="text-lg font-extrabold tracking-tight text-ink">{title}</h2>
+        <h2 className={heading.dialog}>{title}</h2>
         {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -252,7 +253,7 @@ export function AdminCard({
     >
       {title && (
         <div className="border-b border-slate-100 pb-3 mb-4">
-          <h3 className="text-[15px] font-extrabold text-ink">{title}</h3>
+          <h3 className={heading.block}>{title}</h3>
         </div>
       )}
       {children}

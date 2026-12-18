@@ -1,5 +1,6 @@
 'use client';
 
+import { heading } from '@/lib/design/tokens';
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { Camera, CheckCircle2, ImagePlus, Loader2, Save, Trash2, UserRound } from 'lucide-react';
@@ -171,7 +172,7 @@ export function AccountProfileSettings() {
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
       <div className="mb-5">
-        <h2 className="text-base font-bold text-slate-900">{c.title}</h2>
+        <h2 className={heading.block}>{c.title}</h2>
         <p className="mt-1 text-sm text-slate-500">
           {c.intro}
         </p>

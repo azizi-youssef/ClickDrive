@@ -1,5 +1,6 @@
 'use client';
 
+import { heading } from '@/lib/design/tokens';
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { cn, formatPrice } from '@/lib/utils';
@@ -179,7 +180,7 @@ export default function SubscriptionSettingsPage() {
 
                     <div>
                       <div className="flex items-baseline justify-between gap-2">
-                        <h3 className="text-base font-extrabold text-ink">{plan.name}</h3>
+                        <h3 className={heading.block}>{plan.name}</h3>
                         <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                           {plan.slug}
                         </span>
@@ -256,7 +257,7 @@ export default function SubscriptionSettingsPage() {
               <TrendingUp className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-ink">
+              <h3 className={heading.block}>
                 Simulateur de palier selon la flotte de l’agence
               </h3>
               <p className="text-xs text-slate-500">

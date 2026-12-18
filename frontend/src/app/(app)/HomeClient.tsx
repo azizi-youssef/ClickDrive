@@ -1,5 +1,6 @@
 'use client';
 
+import { heading } from '@/lib/design/tokens';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from '@/components/i18n/LocalizedLink';
 import Image from 'next/image';
@@ -251,7 +252,7 @@ export function HomeClient({
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-t from-[#05080D] via-transparent to-transparent" />
 
         <div className="page-container pb-8 pt-6 sm:pb-12 sm:pt-12 lg:pb-16 lg:pt-16">
-          <h1 className="max-w-3xl text-display text-white">
+          <h1 className="max-w-3xl text-balance text-display text-white">
             {t.hero.titleLead} {t.hero.titleAccent}
           </h1>
 
@@ -426,7 +427,7 @@ export function HomeClient({
               <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-red-100 text-red-600">
                 <AlertCircle className="h-6 w-6" />
               </div>
-              <h3 className="text-base font-bold text-slate-900">{home.featured.errorTitle}</h3>
+              <h3 className={heading.block}>{home.featured.errorTitle}</h3>
               <p className="mt-1.5 max-w-md text-xs leading-relaxed text-slate-600">
                 {home.featured.errorText}
               </p>
@@ -452,7 +453,7 @@ export function HomeClient({
               <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-white shadow-sm">
                 <Car className="h-6 w-6 text-slate-400" />
               </div>
-              <h3 className="text-base font-bold text-slate-900">{home.featured.emptyTitle}</h3>
+              <h3 className={heading.block}>{home.featured.emptyTitle}</h3>
               <p className="mt-1.5 max-w-md text-xs leading-5 text-slate-500">
                 {home.featured.emptyText}
               </p>

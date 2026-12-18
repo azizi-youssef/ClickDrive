@@ -297,7 +297,7 @@ export default async function ConfidentialitePage({ params }: PageProps<'/site-s
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section>
-      <h2 className="mb-4 text-xl font-bold text-slate-900 border-l-4 border-brand pl-4">{title}</h2>
+      <h2 className="mb-4 border-l-4 border-brand pl-4 text-h3 text-slate-900">{title}</h2>
       <div className="space-y-3">{children}</div>
     </section>
   );
