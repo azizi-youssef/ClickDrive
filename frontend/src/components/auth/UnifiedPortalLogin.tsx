@@ -7,6 +7,7 @@ import Link from '@/components/i18n/LocalizedLink';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AlertCircle, ArrowLeft, ArrowRight, Building2, Check, CheckCircle2, ChevronDown, Eye, EyeOff, Loader2, LockKeyhole, Mail, ShieldCheck, UserRound } from 'lucide-react';
 import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
+import { GoogleOneTap } from '@/components/auth/GoogleOneTap';
 import { verifyAdminPortalLogin, verifyAgencyPortalLogin } from '@/lib/auth/login-guard';
 import { LOGIN_PATH, canPortalAccessRedirect, isSafeRedirect, loginUrl, parseLoginPortal, portalForRole, PORTAL_DEFAULT_REDIRECT, type LoginPortal } from '@/lib/auth/login-portals';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';
@@ -532,6 +533,7 @@ function PortalLoginForm() {
               <div className="cd-oauth">
                 <div className="cd-oauth-divider">{s.or}</div>
                 <GoogleSignInButton variant="light" next={redirectUrl} label={s.google} />
+                <GoogleOneTap next={redirectUrl} />
               </div>
             )}
 

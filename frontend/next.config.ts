@@ -62,6 +62,9 @@ const mapOrigins = new Set<string>(
     !isProduction ? "https://tile.openstreetmap.org" : null,
   ].filter((origin): origin is string => Boolean(origin))
 );
+// Google One Tap (Google Identity Services) : ne s'ouvre à accounts.google.com que si l'identifiant client est défini
+const googleOneTap = Boolean(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID?.trim());
+const gsi = "https://accounts.google.com/gsi/";
 const mapSources = mapOrigins.size > 0 ? ` ${[...mapOrigins].join(" ")}` : "";
 
 const supabaseHttps = [...supabaseHosts].map((host) => `https://${host}`).join(" ");
@@ -100,16 +103,18 @@ const securityHeaders = [
     value: [
       "default-src 'self'",
       // Scripts : 'unsafe-inline' requis par les scripts inline de Next.js ; 'unsafe-eval' seulement en dev (Fast Refresh)
-      `script-src 'self' 'unsafe-inline'${isProduction ? "" : " 'unsafe-eval'"}${analyticsOrigin ? ` ${analyticsOrigin}` : ""}`,
+      `script-src 'self' 'unsafe-inline'${isProduction ? "" : " 'unsafe-eval'"}${analyticsOrigin ? ` ${analyticsOrigin}` : ""}${googleOneTap ? ` ${gsi}client` : ""}`,
       // Styles: self + inline (Tailwind generates inline styles)
-      "style-src 'self' 'unsafe-inline'",
+      `style-src 'self' 'unsafe-inline'${googleOneTap ? ` ${gsi}style` : ""}`,
       // Polices auto-hébergées (next/font/local)
       "font-src 'self'",
       // Images: self + stockage Supabase du projet + Unsplash + data URIs
       // + photos de profil des comptes Google (lh3.googleusercontent.com et variantes lhN)
       `img-src 'self' data: blob: ${supabaseHttps} https://images.unsplash.com https://*.googleusercontent.com${mapSources}`,
       // Connections: self + API & Realtime du projet Supabase
-      `connect-src 'self' ${supabaseHttps} ${supabaseWss}${analyticsOrigin ? ` ${analyticsOrigin}` : ""}${mapSources}`,
+      `connect-src 'self' ${supabaseHttps} ${supabaseWss}${analyticsOrigin ? ` ${analyticsOrigin}` : ""}${mapSources}${googleOneTap ? ` ${gsi}` : ""}`,
+      // Cadre de l'invite One Tap (Google Identity Services)
+      ...(googleOneTap ? [`frame-src ${gsi}`] : []),
       // Workers: self
       "worker-src 'self' blob:",
       // Aucun plugin (Flash, applets…)

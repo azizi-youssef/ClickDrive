@@ -28,6 +28,7 @@ import { cn } from '@/lib/utils';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';
 import { fetchClientAuthProfile, signOutEverywhere, type ClientAuthProfile } from '@/lib/auth/client';
 import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
+import { GoogleOneTap } from '@/components/auth/GoogleOneTap';
 import { loginUrl } from '@/lib/auth/login-portals';
 import { ReviewModal } from '@/components/shared/ReviewModal';
 import { AccountProfileSettings } from '@/components/shared/AccountProfileSettings';
@@ -383,6 +384,7 @@ export default function AccountPage() {
                 {c.emailLogin}
               </Link>
               <GoogleSignInButton variant="light" next={href('/account')} label={c.googleLogin} />
+              <GoogleOneTap next={href('/account')} />
             </div>
           </div>
         )}
